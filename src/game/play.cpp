@@ -4739,7 +4739,10 @@ void sell_item(int i, pic::Canvas& c)
 #endif
     say_item(c, t);
     item_at = i;
-    ask_yes_no(c, Ask::SellDeal, iw(profile::kDeal));
+    // (the Cheats' Merchant: "Deal?" starts on Yes - Tom, 2026-11-28; the
+    // games' own shops on their originals' word)
+    if (cheat == Cheat::Merchant) ask_yes_first(c, Ask::SellDeal, iw(profile::kDeal));
+    else ask_yes_no(c, Ask::SellDeal, iw(profile::kDeal));
 }
 
 void identify_item(int i, pic::Canvas& c)

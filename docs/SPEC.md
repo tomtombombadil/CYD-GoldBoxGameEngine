@@ -2997,7 +2997,8 @@ a PC, PortMaster handhelds):
     ITEM blocks every script's shop sets out - `ecl::find_shops`, SAVE 1
     into the shop word with a TREASURE before the COMBAT; Darkness,
     Treasures, Death Knights, Dark Queen: every SHOP n list of the
-    program), each kind once, on the heap while open (Curse 72, Pool 88,
+    program); its Sell's "Deal?" starts on Yes (Tom, 2026-11-28 - the
+    games' own shops keep their originals' word), each kind once, on the heap while open (Curse 72, Pool 88,
     Darkness 144, Treasures 167 goods); Buy / View (Sell, Id) / Appraise
     as the game's shops; the goods' own prices - factor 16, the games'
     ordinary shops' (Tom, 2026-11-01: not Curse's / Death Knights'
