@@ -3613,7 +3613,7 @@ ui::Rect comfort_qmark(const ui::Rect& cell)
 }
 
 const char* const kComfortNames[kComforts] = {"Game Font",       "Icon Gallery",    "Large Icon",     "More Characters",
-                                              "Icon Portrait",   "Show Rolls",      "Camp Fix",       "Companion Views",
+                                              "Icon Portrait",   "Show Rolls",      "Camp Fix",       "Crystal Ball",
                                               "Max Hit Points",  "Quick Actions",   "Auto Join Items", "Savegame Info",
                                               "Keep Memorizing", "Coin Exchange",   "Flasks of Oil",
                                               "Character Info",  "No Race Limits",  "Thrown Strength", "Scroll Bundles"};
@@ -3674,7 +3674,7 @@ const char* comfort_help_text(int c)
         return "Save Which Game shows the slots that hold a save in white, the empty ones in grey. While "
                "Save or Load Which Game asks, the text box above the menu tells of the highlighted slot's "
                "save - when it was saved (on a device with a clock), where the party is, each member's "
-               "levels, hit points and state - and the Companion's Party view shows that party. Off: as "
+               "levels, hit points and state - and the Crystal Ball's Party view shows that party. Off: as "
                "the original.";
     case kCNoRaceLimits:
         return "A cheat: no race stops a class's levels - an elf fighter trains past level 7, a new character "
@@ -3716,7 +3716,7 @@ const char* comfort_help_text(int c)
                "Memorize asks \"Memorize these spells?\" with them and its Rest learns them. Off: as the "
                "originals - the list is forgotten when the camp breaks.";
     case kCCompanion:
-        return "480x320: a tap on the Companion panel beside the game (the map) shows the party - each "
+        return "480x320: a tap on the Crystal Ball panel beside the game (the map) shows the party - each "
                "member's icon, name, hit points with a bar and what ails or helps them - and, in a fight, "
                "the whole battlefield: green the party and allies, red the enemies, grey walls, blinking "
                "those asleep, held or down, the game screen's part outlined in blue. A fight starts on the "
@@ -6586,7 +6586,7 @@ const char* set_name(const SetEntry& e)
     case kScale: return "Asset Viewer";
     case kLogs: return "Logs";
     case kHand: return cfg->left_hand ? "Left Handed" : "Right Handed";
-    case kStrip: return "Companion Strip";
+    case kStrip: return "Crystal Ball Strip";
     default: return "";
     }
 }
@@ -6622,7 +6622,7 @@ const char* set_help_text(const SetEntry& e)
         return "Turns the picture upside down, for a board standing the other way up. Touch turns with it.";
     case kScale:
         return "Dev Tools' Resource Test: its pictures 1:1 or 1.5 times their size. The game itself is always "
-               "shown 1:1, with the Companion panel beside it.";
+               "shown 1:1, with the Crystal Ball panel beside it.";
     case kStrip:
         return "On: the game against the screen's left edge and, beside it, the party (classes, hit points, "
                "what ails them) over the map - in a fight the battlefield - drawn at the screen's full "
@@ -6911,7 +6911,7 @@ void draw_set_entry(const ui::Rect& cell, const SetEntry& e)
         case kRotate: ui::key2(r, "Rotate 180", cfg->flipped ? "On" : "Off", lit(cfg->flipped)); break;
         case kCalibrate: ui::key(r, "Recalibrate Touch"); break;
         case kHand: ui::key(r, cfg->left_hand ? "Left Handed" : "Right Handed"); break;
-        case kStrip: ui::key2(r, "Companion Strip", cfg->no_strip ? "Off" : "On", lit(!cfg->no_strip)); break;
+        case kStrip: ui::key2(r, "Crystal Ball Strip", cfg->no_strip ? "Off" : "On", lit(!cfg->no_strip)); break;
         case kScale: ui::key2(r, "Asset Viewer", cfg->scale_15x ? "1.5x" : "1:1", lit(cfg->scale_15x)); break;
         case kLogs: ui::key(r, "Logs"); break;
         case kInfo: draw_info(r); break;
