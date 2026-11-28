@@ -3954,8 +3954,11 @@ const Profile kProfiles[] = {
      // menu's ("Pick Character " "Select" first); the icon editor (GAME.OVR
      // 0x17E16): its five menus (whole lists), "old", "ready   action",
      // "new", "is this icon ok? ", the grey squares COMSPR 15; Level 1-5
+     // Exit to DOS (party menu GAME.OVR 0x146A6, camp Save 0x1064F): "Quit
+     // to DOS " (DS 0x199F), "game not saved. quit anyway? " (DS 0x19C8)
      .alter = {.menu = 0xD167, .select = 0, .place = 0,
-               .words = {0, kP | 0xC83A, kP | 0xBF6D, kP | 0xBF96, 0, 0, 0, 0, kP | 0xC863},
+               .words = {0, kP | 0xC83A, kP | 0xBF6D, kP | 0xBF96, 0, 0, 0, 0, kP | 0xC863,
+                         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, kP | 0xB80F, kP | 0xB838},
                .icon_menu = {0xD02F, 0xD05D, 0xD08B, 0xD0B9, 0xD0E7},
                .icon_words = {kP | 0xBB95, kP | 0xBB43, kP | 0xBB6C, 0, 0, 0, 0, kP | 0xBBBE},
                .level_menu = kP | 0xD190, .level_base = 1, .order_list = 0xCD58, .speed_list = 0xCD81,

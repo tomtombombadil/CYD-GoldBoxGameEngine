@@ -2611,7 +2611,10 @@ void pm_flags(bool on[])
             on[i] = pt->count > 0 && (vm->get(0x7EA8) & 0xFF) != 0;
             break;
         case 'H':                               // Human Change: with training, a human with no former class
-            on[i] = pt->sel() && (vm->get(0x7EA8) & 0xFF) != 0 && create::can_change(*pt->sel());
+            // (Darkness: wherever Train is - its party menu GAME.OVR 0x14264 copies
+            // Train's flag; the member is checked once picked, 0x1446C; DOSBox)
+            on[i] = pt->sel() && (vm->get(0x7EA8) & 0xFF) != 0 &&
+                    (d->prof->game == games::Game::PoolsOfDarkness || create::can_change(*pt->sel()));
             break;
         case 'K':                               // Champions' Knight Change Classes: where training is, a knight below the Rose
             on[i] = false;
@@ -4213,7 +4216,7 @@ void draw_list(pic::Canvas& c, const char* prompt, const char* what)
 // 16 items), Join, in a shop Sell (player characters) and Id; Exit.
 
 enum class Ask : uint8_t { None, Overwrite, Drop, DropSure, Reroll, SaveNew, OverwriteNew, DropItem, SellDeal, IdDeal,
-                          LeaveCoins, CureAnyway, PayCure, Train, MemorizeThese, StopRest, LoseIt, AlterDrop, QuitDos,
+                          LeaveCoins, CureAnyway, PayCure, Train, MemorizeThese, StopRest, LoseIt, AlterDrop, QuitDos, QuitAnyway,
                           ScribeThese, ScribeThese2, UseIt, PaladinCure, AlterSure, Knight, CampLoad, QDelete, QDeleteSure,
                           PartScroll };
 void ask_yes_no(pic::Canvas& c, Ask what, const char* prompt);
@@ -5329,6 +5332,15 @@ void aw(int i, char* out, size_t cap);
 bool quit_from_camp = false;         // (Pool: the camp's save asked "Quit TO DOS")
 bool quit_from_pm = false;           // (the Dark Queen's party menu Exit asked "Exit to DOS? ")
 bool camp_saved = false;             // (saved since this camp began: the Dark Queen's camp Load)
+// Darkness's party menu: saved and nothing else picked since ([0x94d5] - set by
+// its save routine GAME.OVR 0x138D2, cleared after every party menu choice but
+// Save and Exit, 0x143F7); quit once the save asked by "game not saved. quit
+// anyway?" No is done or left (0x146E4: the save, then the quit)
+bool pm_saved = false;
+bool quit_after_save = false;
+// Darkness: its camp's Save asks "Quit to DOS" whether a game was saved or
+// the save was left (GAME.OVR 0x1064F)
+bool dk_camp_quit() { return d->prof->alter.words[profile::kNotSavedQuit] != 0; }
 void save_tap(int x, int y, pic::Canvas& c)
 {
     if (y < text::kMenuTapTop) return;
@@ -5352,6 +5364,12 @@ void save_tap(int x, int y, pic::Canvas& c)
         memlog::note(m);
     }
     back_from_save(c);
+    if (ok && screen == Screen::PartyMenu) pm_saved = true;
+    if (quit_after_save) {
+        quit_after_save = false;
+        exit_wanted = true;
+        return;
+    }
     if (ok && screen == Screen::Camp) camp_saved = true;     // (the Dark Queen's camp Load asks no more)
     if (!ok) {
         char t[48];
@@ -6519,6 +6537,8 @@ void ask_yes_no(pic::Canvas& c, Ask what, const char* prompt)
     dk_slot = -1;
     // (Darkness's camp "Lose it?" lights Yes - GAME.OVR 0x2AFCB: 0x108:0x43 with 'Y')
     if (what == Ask::LoseIt && kept_hl()) menu.selected = 0;
+    // (Darkness's "Do you wish to train?" lights Yes - GAME.OVR 0x18D54: 0x108:0x43 with 'Y'; DOSBox)
+    if (what == Ask::Train && d->prof->game == games::Game::PoolsOfDarkness) menu.selected = 0;
     // (the camp's "Memorize these spells?" on Yes, every game - Tom, 2026-10-31; set below too)
     const bool yes_first = what == Ask::MemorizeThese;
     // (Gateway's questions start on Yes - its question routine, seg 0x116
@@ -13035,10 +13055,31 @@ bool alter_drop_dk(Ask what, char k, pic::Canvas& c)
 
 bool alter_yes_no(Ask what, char k, pic::Canvas& c)
 {
-    if (what != Ask::AlterDrop && what != Ask::QuitDos && what != Ask::AlterSure) return false;
+    if (what != Ask::AlterDrop && what != Ask::QuitDos && what != Ask::AlterSure && what != Ask::QuitAnyway) return false;
+    if (what == Ask::QuitAnyway) {
+        // (Darkness: "game not saved. quit anyway?" - Yes leaves, No asks
+        // "Save which game" and leaves after it - GAME.OVR 0x146C3; DOSBox)
+        screen = Screen::PartyMenu;
+        if (k == 'Y') {
+            exit_wanted = true;
+            return true;
+        }
+        draw_party_menu(c);
+        quit_after_save = true;
+        ask_save(c);
+        return true;
+    }
     screen = Screen::Alter;
     if (d->prof->alter.pick && what != Ask::QuitDos) return alter_drop_dk(what, k, c);
     if (what == Ask::QuitDos) {
+        if (k == 'Y' && quit_from_pm && dk_camp_quit() && !pm_saved && pt->count) {
+            // (Darkness: a party not saved since - GAME.OVR 0x146B9)
+            quit_from_pm = false;
+            char t[40];
+            aw(profile::kNotSavedQuit, t, sizeof t);
+            ask_yes_no(c, Ask::QuitAnyway, t);
+            return true;
+        }
         if (k == 'Y') exit_wanted = true;
         if (quit_from_pm) {
             quit_from_pm = false;
@@ -13813,6 +13854,7 @@ void pm_choose_key(char key, pic::Canvas& c)
     }
     const bool was_picked = pm_picked;      // (the member was just picked at "Pick Character")
     pm_picked = false;
+    if (key != 'S' && key != 'E') pm_saved = false;     // (Darkness's [0x94d5]: GAME.OVR 0x143EB)
     switch (key) {
     case 'L':
         if ((darkness_files() || hl()) && d->prof->party.load_from && !load_where) {
@@ -13858,8 +13900,10 @@ void pm_choose_key(char key, pic::Canvas& c)
         return;
     case 'E':
         // (the Dark Queen asks first: "Exit to DOS? " Yes No - DQK.EXE's
-        // party menu, DOSBox; the others leave at once)
-        if (hl() && d->prof->alter.words[profile::kCampQuitToDos]) {
+        // party menu, DOSBox; Darkness "Quit to DOS " Yes No, then "game not
+        // saved. quit anyway?" - GAME.OVR 0x146A6, DOSBox; the others leave
+        // at once)
+        if ((hl() || dk_camp_quit()) && d->prof->alter.words[profile::kCampQuitToDos]) {
             char t[32];
             aw(profile::kCampQuitToDos, t, sizeof t);
             quit_from_pm = true;
@@ -13938,6 +13982,11 @@ void pm_choose_key(char key, pic::Canvas& c)
         start_modify(c);
         return;
     case 'H':
+        if (!create::can_change(*pt->sel())) {
+            // (Darkness: a member who can't change - nothing; DOSBox)
+            draw_party_menu(c);
+            return;
+        }
         start_change(c);
         return;
     case 'K':
@@ -21588,6 +21637,16 @@ bool back(pic::Canvas& c)
     }
     if (screen == Screen::SaveWhich) {
         back_from_save(c);
+        if (quit_after_save) {
+            // (Darkness: the save left - the quit all the same, GAME.OVR 0x146E9)
+            quit_after_save = false;
+            exit_wanted = true;
+        } else if (screen == Screen::Camp && dk_camp_quit()) {
+            char t[32];
+            aw(profile::kCampQuitToDos, t, sizeof t);
+            quit_from_camp = true;
+            ask_yes_no(c, Ask::QuitDos, t);
+        }
         return true;
     }
     // Esc on a game question is its No; on the shop's own screens, back to the shop

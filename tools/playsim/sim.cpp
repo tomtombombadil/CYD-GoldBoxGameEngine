@@ -1502,6 +1502,31 @@ int main(int argc, char** argv)
             const int v = atoi(getenv("SETHP"));
             for (int i = 0; i < play::pt->count; ++i) play::pt->m[i].rec[0x78] = play::pt->m[i].rec[0x1A4] = static_cast<uint8_t>(v);
         }
+        if (getenv("QUITTEST")) {
+            // QUITTEST=keys: at the party menu, each key in turn - '.' = Esc, a
+            // digit: a party row, a capital: the party menu's line (elsewhere
+            // the shown menu's word), small: the shown menu's word (the Exit
+            // to DOS questions, Save which game, Pick Character's Select);
+            // the state after each
+            auto tap_w = [](char k) { for (int i = 0; i < play::menu.count; ++i) if (text::key(play::menu, i) == k) { int cx, cy; text::item_cell(play::menu, i, &cx, &cy); play::tap(cx * 8 + 2, cy * 8 + 2, C); return true; } return false; };
+            if (getenv("HALL")) { play::vm->set(0x7EA8, strtol(getenv("HALL"), nullptr, 0)); play::tap(16, 4 * 8 + 2, C); }   // (HALL=mask: a training hall's party menu)
+            if (getenv("PMSEL")) play::tap(16, (4 + atoi(getenv("PMSEL"))) * 8 + 2, C);
+            shot("quit_start");
+            for (const char* q = getenv("QUITTEST"); *q; ++q) {
+                if (*q == '.') play::back(C);
+                else if (*q >= '0' && *q <= '9') play::tap(16, (4 + (*q - '0')) * 8 + 2, C);   // (a party row)
+                else if (play::screen == play::Screen::PartyMenu && *q >= 'A' && *q <= 'Z') pm_tap_line(*q);
+                else if (!tap_w(*q >= 'a' ? *q - 32 : *q)) printf("  (no %c in [%s%s])\n", *q, play::menu.prompt, play::menu.s);
+                settle();
+                const bool ex = play::exit_requested();
+                printf("  quittest %c: screen %d [%s%s] sel %d%s\n", *q, (int)play::screen, play::menu.prompt, play::menu.s,
+                       play::menu.selected, ex ? " EXIT" : "");
+                char nm[16];
+                snprintf(nm, sizeof nm, "quit%d", (int)(q - getenv("QUITTEST")));
+                shot(nm);
+                if (ex) break;
+            }
+        }
         if (getenv("KNIGHT")) {
             // KNIGHT=n: a training hall's party menu (0x7EA8 set), character n,
             // the Krynn games' Knight Change; KNIGHTYES=1 then takes Change
@@ -1704,9 +1729,10 @@ int main(int argc, char** argv)
                 const char* note = play::menu.prompt;
                 char said[64];
                 snprintf(said, sizeof said, "%s", note);
+                { char tg[24]; snprintf(tg, sizeof tg, "train_ask%d", i); shot(tg); }
                 if (asked) play::yes_no_key('Y', C);
                 const bool learning = play::screen == play::Screen::SpellList;
-                if (learning) { play::sl.sel = 0; play::learn_tap('L', C); }
+                if (learning) { shot("train_learn"); if (!getenv("TRAINSEL")) play::sl.sel = 0; play::learn_tap('L', C); }
                 printf("  %-15s exp %u ready %02X con %2d:", nm, (unsigned)ch.exp(), play::trainer ? create::ready_classes(ch, play::trainer->tables) : 0, ch.rec[0x11 + 2 * (4)]);
                 for (int k = 0; k < classes::kClasses; ++k)
                     if (ch.level(k) > 0) printf(" c%d %d->%d", k, lv0[k], ch.level(k));

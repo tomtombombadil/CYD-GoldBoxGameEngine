@@ -2147,8 +2147,18 @@ the Project as claude/TODO.md.
       training hall's "NOT ENOUGH EXPERIENCE" (DOSBox: Phlan's hall at 6,2, the menu line, then the screen
       redrawn). LEFT: the arena's third south ogre - the original's rank widths are left over from the fight
       before (stale memory, not reproducible); the temple Remove Curse of Treasures / Death Knights (their
-      temples' code not read - the cure as before); the "will become" page with a trainable member (not
-      compared).
+      temples' code not read - the cure as before).
+      DONE v0.226.7 (DOSBox side by side, save A's party, Abagail given 3,000,000 experience, Phlan's hall at
+      6,2): the "will become" page ("ABAGAIL WILL BECOME: A LEVEL 13 MAGIC-USER"), then 92 -> 93 hit points,
+      1,500,000 experience, level 13 - the same in the engine; "Do you wish to train?" now lights Yes as the
+      original (GAME.OVR 0x18D54); Human Change Classes is on the hall's menu wherever Train is (the original
+      checks the member once picked - one who can't change: nothing, DOSBox); the party menu's Exit to DOS asks
+      "Quit to DOS" Yes No, then for a party not saved since its last choice "game not saved. quit anyway?" -
+      No asks Save Which Game and quits after it (or after Esc there) (GAME.OVR 0x146A6, DOSBox); the camp's
+      Save asks "Quit to DOS" after the save, also when the save was left by Esc (0x1064F, DOSBox). The learn
+      list starts on its first line (the original: its last) - Tom's highlight rule, kept.
+- [ ] Treasures / Gateway / Death Knights: do their party menu's Exit to DOS, camp Save and "Do you wish
+      to train?" ask as Darkness's (see v0.226.7)? Their programs not read for it.
 - [x] Darkness 256 colours on the S3 / C5 (merged, branch darkness-vga):
       matches DOSBox's VGA mode. DONE 2026-11-15 (playsim, both depths):
       the overland arena fight - 6 against 1 on grass, the monster there,
@@ -2660,8 +2670,8 @@ the Project as claude/TODO.md.
       carries one of those spells (testchars' item lists); PoolRad's camp
       Animate Dead stands the dead up as its own stand-up routine (ovr23
       0xb0:0x8e - full hit points, "gets back up"); the Dark Queen's party
-      menu Exit asks "Exit to DOS? " (the only game with that question -
-      the others' "Quit to DOS" is the camp's save).
+      menu Exit asks "Exit to DOS? " (Darkness's asks "Quit to DOS" too since
+      v0.226.7 - its own; the others' "Quit to DOS" is the camp's save).
 - [x] Death Knights: "fighter 1's turn without Move (moves 0, rec move 6)"
       (2026-11-07): the check's blind spot, not the engine - the turn began
       while navcheck's probe settled and the next monkey action (its own

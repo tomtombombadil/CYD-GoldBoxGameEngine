@@ -162,6 +162,7 @@ enum AlterWord {
     kWillBeGone, kDropFromParty, kQuitToDos, kBidsFarewell, kDumped, kRelief,
     kPicsOn, kAnimOn, kAnimOff, kPicsOff, kPicsExit,             // Pics: "Pics on  " ... "Exit"
     kCampQuitToDos,                                              // Pool: the camp save's "Quit TO DOS " (0: kQuitToDos)
+    kNotSavedQuit,                                               // Darkness: the party menu's "game not saved. quit anyway? "
     kAlterWords
 };
 
