@@ -2087,7 +2087,7 @@ the Project as claude/TODO.md.
 - [ ] PortMaster session (v0.226.3): Darkness now opens on its intro movie (Screen::Movie before the titles) -
       the port's no-Companion-on-the-titles rule (`play::titles()` is false then) should cover it too; the new
       Game Fix Monsters' Items needs nothing there (fix_info).
-- [ ] **Pools of Darkness** (started 2026-10-17; facts: the Project's
+- [x] **Pools of Darkness** (wrapped up v0.226.7, 2026-11-28 - every open point below done or explained; started 2026-10-17; facts: the Project's
       claude/darkness_facts.md; SPEC 6d). Done: the survey (program and
       overlay layout, files, saves, the scripts' operand counts);
       v0.118.0 the profile (Play off), scripts' counts, the title in its
@@ -2158,7 +2158,8 @@ the Project as claude/TODO.md.
       Save asks "Quit to DOS" after the save, also when the save was left by Esc (0x1064F, DOSBox). The learn
       list starts on its first line (the original: its last) - Tom's highlight rule, kept.
 - [ ] Treasures / Gateway / Death Knights: do their party menu's Exit to DOS, camp Save and "Do you wish
-      to train?" ask as Darkness's (see v0.226.7)? Their programs not read for it.
+      to train?" ask as Darkness's (see v0.226.7)? Their programs not read for it. And Treasures' / Death
+      Knights' temple Remove Curse (their temples' code not read - the cure as before).
 - [x] Darkness 256 colours on the S3 / C5 (merged, branch darkness-vga):
       matches DOSBox's VGA mode. DONE 2026-11-15 (playsim, both depths):
       the overland arena fight - 6 against 1 on grass, the monster there,
