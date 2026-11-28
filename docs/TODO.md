@@ -1094,16 +1094,24 @@ the Project as claude/TODO.md.
       in a maze fight (GAME.OVR 0x7468-0x74E2: a member not running dropped only while the
       maze word, +0x402 = 0x4D01, is 0 - the same offset as 0xCA1E's no-Flee test); the
       engine dropped them in a maze fight too. By the code only (no fled maze fight played).
-- [ ] Gateway, from the PortMaster session's play-through (2026-11-16, DOSBox
+      v0.227.0: (d) done by the code - the end loop (0x736D) runs after the fight-end effects (0x723E, DS 0x379's
+      20 - Charm Person's 0x0B among them, its handler putting the member back) and drops a member still on the
+      enemies' side (0x197 = 1): the engine now drops such a member (Gateway only), the charmed come back as
+      before. Still open (a) - (c): they need the ending / a field's west or east edge reached in DOSBox.
+- [x] Gateway, from the PortMaster session's play-through (2026-11-16, DOSBox
       beside the engine at Ascore's arena, v0.203.11): (1) done, v0.205.1:
       no "Flee" question in a maze fight only (GAME.OVR 0xCA1E). (2) done,
-      v0.205.1. (3) `Tables::field_ends_at_map` and
-      `party_left` are Gateway's only - Treasures (the same family) and the
-      others: unchecked. (4) the Trainer cheat's level-ups gave the
-      magic-users no new spells (level 6, only first-level ones) - the
-      game's own halls? (5) after a town is entered from the overland's
-      Move the menu line still reads "Move (Use arrow keys): Exit" until
-      the next step.
+      v0.205.1. (3) moved to Treasures' list below. (4) v0.227.0: not the
+      engine - the playsim's training test chose the list's first LINE, a
+      level's heading (id 0), so nothing was learned; with the list's own
+      highlight a magic-user learns a spell a level and the list holds 2nd /
+      3rd level ones as the slots come (TTHREE 2 -> 6: Burning Hands, Charm
+      Person, Reduce, Friends learned; "can memorize 4 2 2"); the engine now
+      ignores Learn on a heading. (5) v0.227.0: a new block (a town entered
+      from the wilderness) ends Gateway's move mode - by the play-through's
+      DOSBox report, not seen again here.
+- [ ] Treasures (from Gateway's list): `Tables::field_ends_at_map` and `party_left` are Gateway's only - Treasures
+      (the same family) and the others unchecked.
 - [ ] Curse play-through (Tom, 2026-11-16; the Project's claude/playthrough_curse.md; Tom's
       tactics: a line, the best-armoured on the corners, casters behind, missiles for all,
       Sleep / Hold Person / Stinking Cloud, focus fire). 2026-11-17: Tilverton, sewers,
@@ -2157,9 +2165,16 @@ the Project as claude/TODO.md.
       No asks Save Which Game and quits after it (or after Esc there) (GAME.OVR 0x146A6, DOSBox); the camp's
       Save asks "Quit to DOS" after the save, also when the save was left by Esc (0x1064F, DOSBox). The learn
       list starts on its first line (the original: its last) - Tom's highlight rule, kept.
-- [ ] Treasures / Gateway / Death Knights: do their party menu's Exit to DOS, camp Save and "Do you wish
+- [ ] Treasures / Death Knights: do their party menu's Exit to DOS, camp Save and "Do you wish
       to train?" ask as Darkness's (see v0.226.7)? Their programs not read for it. And Treasures' / Death
       Knights' temple Remove Curse (their temples' code not read - the cure as before).
+      Gateway DONE v0.227.0 (GAME.OVR, DOSBox): the party menu's Exit asks "Quit to DOS " then, not saved since
+      its last choice (0x6BA2), "Game NOT saved.  Quit anyway? " - No saves (Save Which Game) and goes back to
+      the party menu, it doesn't quit (0x26D3D-0x26DAB); the camp's Save asks "Quit TO DOS " after the save or
+      its Esc (0x21A3D). Those, the party menu's Drop / Are you sure, Alter's Drop from party / last member's
+      quit and the temple's cure anyway are its second question routine (0x116:0x3E) - they start on No
+      (DOSBox: Quit to DOS, Game NOT saved, Drop NAME forever?); its other questions on Yes as before (Train's
+      too: 0x116:0x39).
 - [x] Darkness 256 colours on the S3 / C5 (merged, branch darkness-vga):
       matches DOSBox's VGA mode. DONE 2026-11-15 (playsim, both depths):
       the overland arena fight - 6 against 1 on grass, the monster there,
@@ -2308,13 +2323,19 @@ the Project as claude/TODO.md.
       2026-10-24 (above: the VGA files drawn in 16 colours through their
       own EGA tables). Also: the Krynn games' sound is an EA driver
       (SOUND.DAX / MIDI.DAX), not decoded yet.
-- [ ] Gateway to the Savage Frontier (v0.144.0, SPEC 6e): PLAYABLE (Play
+- [x] Gateway to the Savage Frontier (done v0.227.0 - the behaviour pass below; the ending's (a) - (c) above stay open; v0.144.0, SPEC 6e): PLAYABLE (Play
       on) - matches DOSBox through Yartar, the wilderness, the vault, shops,
       fights; its GOG journal table (v0.142.0). behave gateway is light
       (creation 1084 cases, 48 menu states) - Claude: a deeper behaviour
       pass (spells, monsters, items, as Curse's sweeps). Music: its title
       song since v0.197.0; the
-      wilderness start selects ARNOLD where the original has MERL.
+      wilderness start selects ARNOLD where the original has MERL - v0.227.0: the original's
+      leftover pointer (DS 0x56A8, kept from before the load and put back by the wilderness step,
+      GAME.OVR 0xD94 / 0x3F6C), pointing where the new party's records happen to lie - not followed
+      (a 3D save loads with its first member selected in both, DOSBox). Behaviour pass v0.227.0
+      (tools/devkit/game_pass.sh gateway): behave gateway 3/0, matrix 209/0, levels 14/0 (its oracle
+      now: lv_oracle.py gateway), economy 13/0, features 26/0, rules4 47/0, fightfuzz seeds 1-3, campfuzz,
+      navcheck, saveload, monkey - no rule breaks, no sanitizer reports.
 - [ ] Treasures of the Savage Frontier: PLAYABLE since v0.145.0 (Play
       on) - the 256-colour parchment, the clock's years and old age, the
       journal (83 entries; the PDF reader takes several pictures a page),

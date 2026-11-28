@@ -3958,7 +3958,7 @@ const Profile kProfiles[] = {
      // to DOS " (DS 0x199F), "game not saved. quit anyway? " (DS 0x19C8)
      .alter = {.menu = 0xD167, .select = 0, .place = 0,
                .words = {0, kP | 0xC83A, kP | 0xBF6D, kP | 0xBF96, 0, 0, 0, 0, kP | 0xC863,
-                         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, kP | 0xB80F, kP | 0xB838},
+                         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, kP | 0xB80F, kP | 0xB838, kP | 0xB80F},
                .icon_menu = {0xD02F, 0xD05D, 0xD08B, 0xD0B9, 0xD0E7},
                .icon_words = {kP | 0xBB95, kP | 0xBB43, kP | 0xBB6C, 0, 0, 0, 0, kP | 0xBBBE},
                .level_menu = kP | 0xD190, .level_base = 1, .order_list = 0xCD58, .speed_list = 0xCD81,
@@ -4185,8 +4185,12 @@ const Profile kProfiles[] = {
      // Alter: "Order Drop Speed Icon Level Exit" (Level as Secret's: "Novice
      // ... Champion"), the icon editor's menus as Curse's
      .alter = {.menu = kP | 0x58B0, .select = kP | 0x58DA, .place = kP | 0x5903,
+               // (the camp's Save asks "Quit TO DOS " after it, also after Esc -
+               // GAME.OVR 0x21A3D; the party menu's Exit "Quit to DOS ", then for a
+               // party not saved since its last choice "Game NOT saved.  Quit
+               // anyway? " - No saves, then the menu again: 0x26D3D)
                .words = {0, 0x20609, 0x20637, 0x20A5C, 0x20A6A, 0x20A81, 0x20A89, 0x20A91, 0x20A97, 0x207CF, 0x207DC,
-                         0x207C1, 0x207EE, 0x20800, 0x20815},
+                         0x207C1, 0x207EE, 0x20800, 0x20815, 0, 0, 0, 0, 0, 0x217A7, 0x268A8, 0x2689B},
                .icon_menu = {kP | 0x5BD4, kP | 0x5BFD, kP | 0x5C26, kP | 0x5C4F, kP | 0x5C78},
                .icon_words = {0x2A70C, 0x2A710, 0x2A71F, 0x2A723, 0x2A729, 0x2A742, 0x2A747, 0x2A76C},
                .level_menu = kP | 0x592C, .icon_box = 25},

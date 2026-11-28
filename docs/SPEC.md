@@ -1906,6 +1906,14 @@ the titles). No intro files: straight to the titles.
 
 ## 6e. Gateway to the Savage Frontier (Tom, 2026-10-23: started after Darkness)
 
+**Leaving** (v0.227.0, GAME.OVR, DOSBox): the party menu's Exit asks "Quit to
+DOS " and, not saved since the menu's last choice, "Game NOT saved.  Quit
+anyway? " - No opens Save Which Game and then the party menu again; the
+camp's Save asks "Quit TO DOS " after the save (or its Esc). These and the
+party menu's / Alter's drops and the temple's "cure anyway" start on No
+(its question routine 0x116:0x3E), its other questions on Yes. Darkness
+the same, but its No saves and then quits (SPEC 6d).
+
 **Under water** (v0.196.13-16; the Dark Queen has its own, its game byte
 0x3C - `Battle::underwater`): Gateway's script word 0x4CF7 (its game
 block's +0x3EE, set by ECL2's fights) = `Battle::gw_water` - nothing

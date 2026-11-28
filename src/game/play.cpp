@@ -5341,9 +5341,9 @@ bool camp_saved = false;             // (saved since this camp began: the Dark Q
 // anyway?" No is done or left (0x146E4: the save, then the quit)
 bool pm_saved = false;
 bool quit_after_save = false;
-// Darkness: its camp's Save asks "Quit to DOS" whether a game was saved or
-// the save was left (GAME.OVR 0x1064F)
-bool dk_camp_quit() { return d->prof->alter.words[profile::kNotSavedQuit] != 0; }
+// Darkness, Gateway: the camp's Save asks "Quit to DOS" whether a game was
+// saved or the save was left (Darkness GAME.OVR 0x1064F, Gateway 0x21A3D)
+bool quit_asks() { return d->prof->alter.words[profile::kNotSavedQuit] != 0; }
 void save_tap(int x, int y, pic::Canvas& c)
 {
     if (y < text::kMenuTapTop) return;
@@ -6546,7 +6546,13 @@ void ask_yes_no(pic::Canvas& c, Ask what, const char* prompt)
     const bool yes_first = what == Ask::MemorizeThese;
     // (Gateway's questions start on Yes - its question routine, seg 0x116
     // entry 0x39, GAME.OVR 0x46203; DOSBox)
-    if (gateway()) menu.selected = 0;
+    // - but its second question routine, entry 0x3E, starts on No: Quit to
+    // DOS (party menu, camp, Alter's last member), Game NOT saved, Drop from
+    // party, the party menu's Drop / Are you sure, the temple's cure anyway -
+    // GAME.OVR's eleven calls; DOSBox: the Quit questions)
+    if (gateway() && what != Ask::QuitDos && what != Ask::QuitAnyway && what != Ask::AlterDrop && what != Ask::Drop &&
+        what != Ask::DropSure && what != Ask::CureAnyway)
+        menu.selected = 0;
     // Pool's question routine (START seg 0x3C5 entry 0x39) takes the
     // prompt's colour and Yes's / No's - the lit one white: its callers light
     // Yes only for "pay for cure", "Lose it?" and "Use it?" (ovr5 +0x157,
@@ -11202,6 +11208,7 @@ bool open_learn(pic::Canvas& c)
 void learn_tap(char k, pic::Canvas& c)
 {
     if (k == 'L' && sl.sel >= 0) {
+        if (!sl.id[sl.sel]) return;         // (a level's heading: nothing to learn)
         magic::learn(*pt->sel(), sl.id[sl.sel]);
         sl.choosing = false;
     sl.fighting = false;
@@ -13061,22 +13068,23 @@ bool alter_yes_no(Ask what, char k, pic::Canvas& c)
     if (what != Ask::AlterDrop && what != Ask::QuitDos && what != Ask::AlterSure && what != Ask::QuitAnyway) return false;
     if (what == Ask::QuitAnyway) {
         // (Darkness: "game not saved. quit anyway?" - Yes leaves, No asks
-        // "Save which game" and leaves after it - GAME.OVR 0x146C3; DOSBox)
+        // "Save which game" and leaves after it - GAME.OVR 0x146C3; DOSBox;
+        // Gateway's the same but back at the party menu after the save)
         screen = Screen::PartyMenu;
         if (k == 'Y') {
             exit_wanted = true;
             return true;
         }
         draw_party_menu(c);
-        quit_after_save = true;
+        quit_after_save = !gateway();       // (Gateway: the save, then its menu again - GAME.OVR 0x26DA0)
         ask_save(c);
         return true;
     }
     screen = Screen::Alter;
     if (d->prof->alter.pick && what != Ask::QuitDos) return alter_drop_dk(what, k, c);
     if (what == Ask::QuitDos) {
-        if (k == 'Y' && quit_from_pm && dk_camp_quit() && !pm_saved && pt->count) {
-            // (Darkness: a party not saved since - GAME.OVR 0x146B9)
+        if (k == 'Y' && quit_from_pm && quit_asks() && !pm_saved && pt->count) {
+            // (Darkness / Gateway: a party not saved since - GAME.OVR 0x146B9 / 0x26D6A)
             quit_from_pm = false;
             char t[40];
             aw(profile::kNotSavedQuit, t, sizeof t);
@@ -13906,9 +13914,9 @@ void pm_choose_key(char key, pic::Canvas& c)
         // party menu, DOSBox; Darkness "Quit to DOS " Yes No, then "game not
         // saved. quit anyway?" - GAME.OVR 0x146A6, DOSBox; the others leave
         // at once)
-        if ((hl() || dk_camp_quit()) && d->prof->alter.words[profile::kCampQuitToDos]) {
+        if ((hl() && d->prof->alter.words[profile::kCampQuitToDos]) || d->prof->alter.words[profile::kPmQuitToDos]) {
             char t[32];
-            aw(profile::kCampQuitToDos, t, sizeof t);
+            aw(d->prof->alter.words[profile::kPmQuitToDos] ? profile::kPmQuitToDos : profile::kCampQuitToDos, t, sizeof t);
             quit_from_pm = true;
             ask_yes_no(c, Ask::QuitDos, t);
             return;
@@ -16075,6 +16083,10 @@ void handle(ecl::Stop r)
         // (no map edge tried in it: coab's facts, sub_29677)
         d->gs.moved = false;
         vm->set(0x7ED5, 0);
+        // (Gateway: a new block - a town entered from the wilderness - ends
+        // the move mode; its menu line the block's own, as the original -
+        // DOSBox beside the engine, 2026-11-16)
+        if (gateway()) moving = false;
         run_entry(4, Then::NewFirst);
         return;
     }
@@ -21644,7 +21656,7 @@ bool back(pic::Canvas& c)
             // (Darkness: the save left - the quit all the same, GAME.OVR 0x146E9)
             quit_after_save = false;
             exit_wanted = true;
-        } else if (screen == Screen::Camp && dk_camp_quit()) {
+        } else if (screen == Screen::Camp && quit_asks()) {
             char t[32];
             aw(profile::kCampQuitToDos, t, sizeof t);
             quit_from_camp = true;

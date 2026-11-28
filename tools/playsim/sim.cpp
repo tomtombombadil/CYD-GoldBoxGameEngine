@@ -1732,7 +1732,7 @@ int main(int argc, char** argv)
                 { char tg[24]; snprintf(tg, sizeof tg, "train_ask%d", i); shot(tg); }
                 if (asked) play::yes_no_key('Y', C);
                 const bool learning = play::screen == play::Screen::SpellList;
-                if (learning) { shot("train_learn"); if (!getenv("TRAINSEL")) play::sl.sel = 0; play::learn_tap('L', C); }
+                if (learning) { shot("train_learn"); play::learn_tap('L', C); }      // (the list's own first spell - sl.sel 0 is a level's heading)
                 printf("  %-15s exp %u ready %02X con %2d:", nm, (unsigned)ch.exp(), play::trainer ? create::ready_classes(ch, play::trainer->tables) : 0, ch.rec[0x11 + 2 * (4)]);
                 for (int k = 0; k < classes::kClasses; ++k)
                     if (ch.level(k) > 0) printf(" c%d %d->%d", k, lv0[k], ch.level(k));

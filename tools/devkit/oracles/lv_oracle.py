@@ -5,8 +5,9 @@
 # spell slots, thief skills - from the original program's own tables read
 # from the player's files, composed by the rules of the Project's
 # behaviour_facts.md (classes) - never the engine's.
-# Usage: lv_oracle.py [curse|darkness|treasures]
-#   curse: every value (behaviour_facts.md's class rules);
+# Usage: lv_oracle.py [curse|gateway|darkness|treasures]
+#   curse, gateway: every value (behaviour_facts.md's class rules; Gateway's
+#   tables at its own places);
 #   darkness / treasures: the experience, the last level and the hit points
 #   only (darkness_create_facts.md 43.1 and the class records - its THAC0,
 #   saves, attacks, slots and thief skills' compositions are not in the facts
@@ -44,15 +45,26 @@ if game in ('darkness', 'treasures'):
     w.row('hpfam', 1)
     w.done()
     sys.exit(0)
-if game != 'curse':
+if game not in ('curse', 'gateway'):
     sys.exit('lv_oracle.py: no facts for %s here' % game)
 
-DSB = 0xABE0
-THAC0, MAXHD, TBASE, TRACE, TDEX = 0x3E3A, 0x3EBB, 0x3EC0, 0x3F20, 0x3F33
-RECORDS, SAVES, HPCOUNT, HPDICE = 0x429B, 0x45BE, 0x081A, 0x0822
-ds = gb.DS(gb.image('curse'), DSB)
-w = gb.Writer('lv_curse')
-w.c('behave levels oracle (Curse) - tools/devkit/oracles/lv_oracle.py')
+if game == 'curse':
+    DSB = 0xABE0
+    THAC0, MAXHD, TBASE, TRACE, TDEX = 0x3E3A, 0x3EBB, 0x3EC0, 0x3F20, 0x3F33
+    RECORDS, SAVES, HPCOUNT, HPDICE = 0x429B, 0x45BE, 0x081A, 0x0822
+    ds = gb.DS(gb.image('curse'), DSB)
+    CAP = None
+else:
+    # Gateway: Curse's program one step on - the same tables at its own places
+    # (gateway_behave_facts.md 1, profile.cpp's Gateway rules), training's last
+    # level a class at DS 0x1498 (cleric / magic-user 6, ranger 7, the rest 8)
+    DSB = 0x4C70
+    THAC0, MAXHD, TBASE, TRACE, TDEX = 0x49BC, 0x4A3E, 0x4A43, 0x4AA3, 0x4AB6
+    RECORDS, SAVES, HPCOUNT, HPDICE = 0x4E3C, 0x515F, 0x1032, 0x103A
+    ds = gb.DS(gb.image('gateway', 'GAME.EXE'), DSB)
+    CAP = 0x1498
+w = gb.Writer('lv_' + game)
+w.c('behave levels oracle (%s) - tools/devkit/oracles/lv_oracle.py' % game)
 CLASSES = (0, 2, 3, 4, 5, 6)
 FRP = (2, 3, 4)
 FIXED = {0: 2, 2: 3, 3: 3, 4: 2, 5: 1, 6: 2}        # past the hit dice (facts: assigned, not added)
@@ -111,6 +123,8 @@ for k in CLASSES:
     last = 1
     while xp(k, last + 1) > 0:
         last += 1
+    if CAP is not None:
+        last = min(last, ds.u8(CAP + k))
     w.row('class', k, 0, last)
     for L in range(1, last + 1):
         w.row('xp', k, 0, L, xp(k, L + 1) if L < last else -1)

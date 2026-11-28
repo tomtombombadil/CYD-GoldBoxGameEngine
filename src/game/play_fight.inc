@@ -6097,6 +6097,8 @@ void fight_back_to_game(pic::Canvas& c)
 // The effects that end with the fight, the party put back on its feet
 void fight_cleanup_party(combat::Result r)
 {
+    uint8_t gone[8];
+    int n_gone = 0;
     for (int i = 0; i < pt->count; ++i) {
         party::Character& ch = pt->m[i];
         const uint8_t charm = d->prof->fight.facts.charm;
@@ -6106,11 +6108,15 @@ void fight_cleanup_party(combat::Result r)
         // charm's effect; with Game Fixes it ends with the fight, as the later
         // games' lists and AD&D have it: Tom, 2026-11-11, Valhingen's vampire)
         if (charm && rules::fix(rules::kFixPCharm)) rules::remove_affects(ch, charm);
-        ch.rec[0x197] = 0;                              // (whatever happened: the party's side after a fight)
         for (uint8_t t : d->prof->fight.ends)
             // (Champions' bozak stun 0x6A: in the engine's list - Bozak Stun, Game Fixes)
             if (t && !(t == 0x6A && d->prof->game == games::Game::ChampionsOfKrynn && !rules::fix(rules::kFixBozak)))
                 rules::remove_affects(ch, t);
+        // (Gateway: a member still on the enemies' side once the fight's
+        // effects are gone - a charm's handler puts its own back - leaves the
+        // party: its end loop GAME.OVR 0x736D, after the effects' 0x723E)
+        if (gateway() && ch.rec[0x197] == 1 && r != combat::Lost && n_gone < 8) gone[n_gone++] = static_cast<uint8_t>(i);
+        ch.rec[0x197] = 0;                              // (whatever happened: the party's side after a fight)
         // Darkness's dragon fear (0x78, R17): the original keeps its -2 / -2
         // after the fight (no time, not in the list); with the fixes it ends
         // with the fight (Tom, 2026-10-23; SPEC 12)
@@ -6162,6 +6168,7 @@ void fight_cleanup_party(combat::Result r)
         if (rec[0x195] == party::Unconscious && rec[0x1A4] > 0) rec[0x195] = party::Okay;
         rec[0x196] = rec[0x195] == party::Okay || rec[0x195] == party::Animated;
     }
+    while (n_gone > 0) leave_party(gone[--n_gone]);
 }
 
 void open_treasure(pic::Canvas& c);
