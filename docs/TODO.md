@@ -3784,6 +3784,16 @@ the Project as claude/TODO.md.
       learnt from the pieces tesseract reads alone, every piece matched against them (Champions' map 80: 26 found,
       about 4 in 5 right - a two-digit number whose second digit touches a line reads as its first); still to do:
       check each map against its legend's numbers, then the matrix, the scan's legend reading, the key views.
+      **The design (2026-11-28)**: the matrix holds, per edition and map, each marker's number, its square(s) AND the
+      boxes on the book's pages where its entry's words are (page, x0, y0, x1, y1 - positions, no words); the scan
+      reads the words inside those boxes from the player's own PDF (pdf::TextReader, as the area names), a fix table
+      for misreads. Boxes found by tools/cluebook/legend.py (pdftotext -bbox-layout's blocks in reading order: a
+      section's MAP LOCATIONS heading, then entries 1, 2, 3 ...) - first run on Steam Champions: the run-of-the-mill
+      sections come out whole (Southern Outpost 26 of its 26+), but the text layer loses or splits numbers ("1 0",
+      a lone "0" for 10, a 6 or 7 gone), the map pages' KEY blocks and page numbers get in - so each book's result is
+      checked by hand and its gaps put right in the matrix. Then: the front end sends the marker under a tap, the
+      app shows its words; the handhelds' Key view (Map > Key > Party). Tom, 2026-11-28 12:39: a phone's map too
+      small to read the markers - the app's maximised map (APK 0.15.0) first.
 - [ ] Tom, 2026-11-27 20:14 (mock-ups): no legend under the map (Locked / Secret / One-way words gone - the symbols
       say it); an entrance to another area a shaded square, key word "Exit"; markers' numbers in their squares, the key
       a Companion view of its own on a handheld (Map > Key > Party), on Android a tap on a marker its text, elsewhere the
