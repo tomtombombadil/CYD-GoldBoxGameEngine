@@ -2149,7 +2149,7 @@ the Project as claude/TODO.md.
       before (stale memory, not reproducible); the temple Remove Curse of Treasures / Death Knights (their
       temples' code not read - the cure as before); the "will become" page with a trainable member (not
       compared).
-- [ ] Darkness 256 colours on the S3 / C5 (merged, branch darkness-vga):
+- [x] Darkness 256 colours on the S3 / C5 (merged, branch darkness-vga):
       matches DOSBox's VGA mode. DONE 2026-11-15 (playsim, both depths):
       the overland arena fight - 6 against 1 on grass, the monster there,
       the map back after; was: the overland arena fight (jumper ->
