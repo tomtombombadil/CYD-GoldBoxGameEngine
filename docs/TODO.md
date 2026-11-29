@@ -2329,9 +2329,20 @@ the Project as claude/TODO.md.
       Fixes: DK thief skills by race (each race its own row).
       [2026-11-29 review] Done: the JOURNAL blocks (Turef 67, Voice Wood 82, Dargaard Keep 96 / 97) and the intro
       (16) played through without a fault in the play-through (2026-11-23); effect 0x44 is Feeblemind by its own
-      handler (round 15, rules4 feeble; the drain-2 behind Game Fixes). Open: the temple - Death Knights' START.EXE
-      has "pay for cure?" (so have Darkness's / Treasures', whose cures the engine makes free from their code) - its
-      own temple routine to read, or DOSBox; Sivak morale / fleeing - what the original does to be found.
+      handler (round 15, rules4 feeble; the drain-2 behind Game Fixes). [2026-11-29, closed] The temple: free, as
+      the engine has it - "pay for cure? " (START.EXE DS 0x19DE) is referenced by no code in GAME.OVR or START
+      (its neighbour "cast cure anyway? " DS 0x19C9 is, mov di at GAME.OVR 0x41F4) - Darkness's family, whose
+      temple never asks a price. Sivaks: no special of their own (MON1SPC has no block 33; the record's plain),
+      their morale and fleeing are the game's general routines, checked from its code in rounds 15-19; a fight of
+      six (MONSWAP=1:33:6, FIGHTCHECK) won, 0 rule breaks.
+- [x] v0.236.1 Death Knights: Blink cast in camp says nothing (DOSBox 2026-11-29: Celeste's camp Blink - the
+      spell spent, effect 0x25 for 7 in the original's save, no words, where Haste's "is hasted" shows); the
+      engine's said "is blinking" (Gateway's taken over). kDeathKnightsCamp 0x2D's word 0.
+- [x] 2026-11-29 Death Knights: Soth's fight on Quick in the original (DOSBox, the play-through's save kn_f3_6 -
+      the engine's own save, loaded by the original - walked FFFLFFFLFFRFF, Quick for everyone): the party wiped
+      out, as on every seed in the engine. The fight is that hard on Quick in both; its parts (the death knights'
+      15th-level Fireballs v0.203.1, Soth's fear each turn v0.196.49, the AI's casting round 20) were checked
+      against the program before.
 - [x] v0.154.2: the Krynn games' race adjustments at creation - the
       originals never apply them (the code tests a loop counter left at
       Human; DOSBox: Champions' kender Dex unchanged): Game Fixes on only;
@@ -2804,7 +2815,7 @@ the Project as claude/TODO.md.
       camp the original reads the last fight's squares (left-over memory) - not followed. +0x21B6 is 0xB0:0x8E(member,
       its max hit points) - the stand-up itself, which the engine does; the power is spent before it as the
       engine's camp does. Nothing to change.] Death Knights' camp Blink taken as Gateway's
-      (its camp code not read). 2026-11-15 (gaps): no item of any game
+      (its camp code not read). [v0.236.1: Knights' camp Blink as the original - DOSBox: the effect, no words.] 2026-11-15 (gaps): no item of any game
       carries one of those spells (testchars' item lists); PoolRad's camp
       Animate Dead stands the dead up as its own stand-up routine (ovr23
       0xb0:0x8e - full hit points, "gets back up"); the Dark Queen's party
