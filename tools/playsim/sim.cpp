@@ -1110,6 +1110,9 @@ int main(int argc, char** argv)
             tap_word(r == 0 ? (keepq ? 'N' : 'Y') : (keepq ? 'Y' : 'N'));
         }
         printf("  input %d prompt [%s]\n", (int)play::input(), play::input_prompt);
+        printf("  book:");                     // (the spells in its book: the classes' and a Krynn god's specials)
+        for (int sp = 1; sp <= 126; ++sp) if (classes::in_book(play::mk->ch, sp)) printf(" %d", sp);
+        printf("\n");
         shot("name");
         for (const char* n = getenv("NAME") ? getenv("NAME") : "TESTER"; *n; ++n) play::input_key(*n, C);
         play::input_key('\n', C);

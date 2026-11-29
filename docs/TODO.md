@@ -695,8 +695,11 @@ the Project as claude/TODO.md.
       every character in every game's saves against the engine's own reckoning (RULECHECK: 0 slot differences,
       nine games); behave levels (slots by class, level, Wisdom / Intelligence, against the programs' tables);
       saveload 0 problems (nine games); host tests. Not checked in DOSBox: the Dark Queen's memorize screen
-      (its new Bonus line), Darkness's / Treasures' "spells OK?" list (Death Knights' family), whether a new
-      Krynn cleric gets the god's specials in its book at creation.
+      (its new Bonus line), Darkness's / Treasures' "spells OK?" list (Death Knights' family). [2026-11-29: a new
+      Krynn cleric gets the god's specials in its book at creation - Champions, a human cleric of Mishakal made in
+      DOSBox (Memorize: Special Remove Curse, Bless, Charm Person; 1st Bless, Cure Light Wounds, Detect Magic,
+      Protection from Evil, Resist Cold) and in the playsim (CREATE=6,0,0,3,0: book 1 3 5 6 8 104 105 106) - the
+      same.]
 - [ ] v0.210.6 (Tom, 2026-11-18 13:43: "let's try it"): the 5.0"'s touch chip reset with its start-up
       sync (v0.210.1's - INT held low, the better taps) except while music plays: as a song starts the
       I2S channel closes, the chip is reset RST only (INT never driven), the channel opens again; as it
