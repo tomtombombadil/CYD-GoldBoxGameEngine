@@ -16086,7 +16086,17 @@ void handle(ecl::Stop r)
         // (Gateway: a new block - a town entered from the wilderness - ends
         // the move mode; its menu line the block's own, as the original -
         // DOSBox beside the engine, 2026-11-16)
-        if (gateway()) moving = false;
+        if (gateway()) {
+            moving = false;
+            // (and the text window starts empty: the ending's "Victory is
+            // sweet" gone after its NEWECL to Yartar - DOSBox, the PortMaster
+            // session; NEWECL's handler GAME.OVR 0x185B loads the block with
+            // "Loading...Please Wait" on row 24, 0x9800)
+            text::clear(c, text::kTextArea);
+            w.col = w.r.x0;
+            w.row = w.r.y0;
+            dirty_rows(17, 22);
+        }
         run_entry(4, Then::NewFirst);
         return;
     }
