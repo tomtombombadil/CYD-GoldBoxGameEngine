@@ -1017,7 +1017,7 @@ the Project as claude/TODO.md.
       characters one by one).
 
 ## Claude
-- [x] v0.231.0 **Gateway's own item / spell code against Curse's** (Tom, 2026-11-29: "Fill that gap", then
+- [x] v0.232.0 **Gateway's own item / spell code against Curse's** (Tom, 2026-11-29: "Fill that gap", then
       "finish those up"). Compared: every routine of Gateway's GAME.OVR overlays for attacks (0x15FF5),
       spells (0x34AE3, each handler through the dispatch table at 0x3B46C), damage / effects (0x3C033), the
       items screens (0x2D8DB), names and status (0x3EB10) and camp magic / Fix (0x1EC90) against Curse's
