@@ -945,7 +945,7 @@ struct Fight {
     // "Flee" question at the edge, over as the first member leaves; the party
     // then faces the way it left (the script word 0x4CF9)
     bool     maze = false, maze_out = false, maze_told = false;
-    uint8_t  view_x0 = 0, view_x1 = 0, view_y0 = 0, view_y1 = 0;   // (Gateway: the squares with ground - the view's limits)
+    int8_t   ox = 0, oy = 0;            // (the party's square from the field's centre: Gateway's maze fights)
     uint8_t  maze_line = 0, maze_ran = 0;
     // Casting: the spell, the targets picked, how many more, an area's radius (-1: none)
     int      spell = 0;
@@ -1985,13 +1985,9 @@ void focus_at(int x, int y, int r)
     int cx = b.vx + 3, cy = b.vy + 3;
     if (x - cx > r || cx - x > r || r == 0xFF) cx = x;
     if (y - cy > r || cy - y > r || r == 0xFF) cy = y;
-    // (Gateway: a field that ends where the map does - the view stays on
-    // it. DOSBox, 2026-11-17: Ascore's arena at 3,15, the party on the
-    // field's last row but one - that last row the view's bottom row)
-    int x0 = 0, x1 = combat::kW - 1, y0 = 0, y1 = combat::kH - 1;
-    if (fg->t.field_ends_at_map && fg->view_y1 >= fg->view_y0 + 6 && fg->view_x1 >= fg->view_x0 + 6) {
-        x0 = fg->view_x0; x1 = fg->view_x1; y0 = fg->view_y0; y1 = fg->view_y1;
-    }
+    // (DOSBox, 2026-11-17: Ascore's arena at 3,15, the party on the field's last row but one - that last row
+    // the view's bottom row: the field's own edge)
+    const int x0 = 0, x1 = combat::kW - 1, y0 = 0, y1 = combat::kH - 1;
     if (cx < x0 + 3) cx = x0 + 3;
     if (cx > x1 - 3) cx = x1 - 3;
     if (cy < y0 + 3) cy = y0 + 3;
@@ -5859,34 +5855,26 @@ void fight_start(pic::Canvas& c)
     // (Gateway under water - its script word 0x4CF7: no tables and chairs,
     // GAME.OVR 0xF852 skips 0xEF50)
     const bool gw_under = d->prof->game == games::Game::GatewayToTheSavageFrontier && vm && vm->get(0x4CF7) != 0;
-    fg->t.field_ends_at_map = d->prof->game == games::Game::GatewayToTheSavageFrontier;
-    fg->maze = fg->t.field_ends_at_map && vm && vm->get(0x4D01) == 1 && !in_demo;
+    // (Gateway's maze fights - script word 0x4D01 = 1, Ascore's arena: the field is centred on the square in
+    // words 0x4CFE / 0x4D00 the script sets before each fight, the party placed at its own square from there
+    // - GAME.OVR 0x10C35 / 0x107EB; elsewhere, and in every other game - Treasures' 0xFFDB: its own square -
+    // on the party's. Until 2026-11-29 the engine took the arena's south way out for a field that ended at
+    // the map)
+    const bool gw_maze = d->prof->game == games::Game::GatewayToTheSavageFrontier && vm && vm->get(0x4D01) == 1;
+    fg->maze = gw_maze && !in_demo;
+    const int cx = gw_maze ? static_cast<int8_t>(vm->get(0x4CFE) & 0xFF) : d->gs.x;
+    const int cy = gw_maze ? static_cast<int8_t>(vm->get(0x4D00) & 0xFF) : d->gs.y;
+    fg->ox = static_cast<int8_t>(d->gs.x - cx);
+    fg->oy = static_cast<int8_t>(d->gs.y - cy);
+    if (gw_maze) plat::log("[fight] maze field centred at %d,%d (the party %+d,%+d)\n", cx, cy, fg->ox, fg->oy);
     if (b.indoors)
-        combat::build_indoors(b, fg->t, d->map, d->gs.x, d->gs.y, rng, !pool_files() && !d->prof->variant.vga && !gw_under);
+        combat::build_indoors(b, fg->t, d->map, cx, cy, rng, !pool_files() && !d->prof->variant.vga && !gw_under);
     else if (d->prof->variant.overland_map) combat::build_outdoors_pool(b, pool_place_flags(), rng);
     else if (darkness_files() || hl()) {
         combat::build_outdoors_dk(b, fg->t, vm->get(0x33) != 0, rng);   // (its own: facts L9)
         plat::log("[fight] outdoors: river %d, region %d\n", vm->get(0x33), vm->get(0x3A));
     }
     else combat::build_outdoors(b, fg->t, vm->get(0x4CA1) & 0xFF, rng);
-    // (Gateway's view limits: AFTER the builders. v0.203.12 put this block between the indoor builder and
-    // its "else" chain, so the outdoor builders ran after every indoor field in every game but Gateway -
-    // black floors with stray walls, Tom's Treasures fight, 2026-11-18 - and Gateway's wilderness got none)
-    if (fg->t.field_ends_at_map) {
-        int x0 = combat::kW, x1 = -1, y0 = combat::kH, y1 = -1;
-        for (int y = 0; y < combat::kH; ++y)
-            for (int x = 0; x < combat::kW; ++x)
-                if (b.ground[y][x]) {
-                    if (x < x0) x0 = x;
-                    if (x > x1) x1 = x;
-                    if (y < y0) y0 = y;
-                    if (y > y1) y1 = y;
-                }
-        if (x1 >= 0) {
-            fg->view_x0 = static_cast<uint8_t>(x0); fg->view_x1 = static_cast<uint8_t>(x1);
-            fg->view_y0 = static_cast<uint8_t>(y0); fg->view_y1 = static_cast<uint8_t>(y1);
-        }
-    }
     // (Pool: the field's scattered pieces - ovr11 +0x0 at both builders'
     // ends; DOSBox: Valjevo's fights)
     if (pool_files()) combat::pool_debris(b, fg->t, d->gs.script, rng);
@@ -6027,7 +6015,7 @@ void fight_start(pic::Canvas& c)
         const int apart = vm->fight_distance();
         plat::log("[fight] placed: facing %d, %d squares apart\n", d->gs.dir & 6, apart);
         combat::place(b, fg->t, d->gs.dir & 6, apart, b.indoors ? solid_side : nullptr, nullptr,
-                      darkness_files() ? vm->fight_sides() : 0);
+                      darkness_files() ? vm->fight_sides() : 0, fg->ox, fg->oy);
         // (the DAX games, a run's way from the party's facing as PoolRad's:
         // Champions GAME.OVR 0xCFC4 [0x6D87] - round 11; Curse 0xC54F
         // [0x722B], ... - round 15; Darkness, Treasures and Death Knights

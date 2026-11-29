@@ -567,6 +567,9 @@ static uint32_t world_hash()
     // fight drops it and the next 3D view reads it again)
     // (Gateway's big wall sets' far tiles: their contents, not where the
     // heap put them - a fight lets them go and reads them again)
+    // (NOWH=1: no hash - an AREA / BLOCK start into another area's walls can leave the world's far tiles
+    // pointing at another area's sets; 2026-11-29, Gateway's arena from save A)
+    if (getenv("NOWH")) return 0;
     static view3d::World w;
     memcpy(static_cast<void*>(&w), &play::d->world, sizeof w);
     uint32_t h = 2166136261u;
@@ -781,6 +784,12 @@ static void run_fight()
             }
             printf("  the 3D view's walls after the fight: %s\n", world_hash() == w0 ? "as before" : "CHANGED");
             printf("  after the fight: screen %d menu [%s%s] ground %d items, gold %d\n", (int)play::screen, play::menu.prompt, play::menu.s, play::ground->n, play::ground->money[3]);
+            if (getenv("GROUNDNAMES") && play::names)     // GROUNDNAMES=1: the treasure's items by name
+                for (int k = 0; k < play::ground->n; ++k) {
+                    char in[48];
+                    play::names->name(items::Item{play::ground->item[k]}, in, sizeof in);
+                    printf("    ground %d: %s\n", k, in);
+                }
             shot("after_fight");
         }
 

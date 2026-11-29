@@ -128,14 +128,13 @@ struct Sides {
     const geo::Map* m;
     int px, py;
     bool rooms = true;                  // tables and chairs in rooms (Curse's; Pool's builder has none)
-    bool ends = false;                  // (Gateway: the field ends where the map does - Tables::field_ends_at_map)
     // 0 open, 1 wall, 3 door (one square's own side)
     int code(int x, int y, int dir) const
     {
         // (the map's own size: the Dark Queen's maps reach 28 x 28 - until v0.217.3 16 x 16, and a fight past
         // its 16th column / row was all walls but the party's row: the monsters shut in pockets, no fight)
         if (x < 0 || y < 0 || x >= m->w || y >= m->h)
-            return ends || (y == py && (dir == 2 || dir == 6)) ? 0 : 1;
+            return y == py && (dir == 2 || dir == 6) ? 0 : 1;
         if (geo::wall(*m, x, y, dir) == 0) return 0;
         // (the Dark Queen's maps: a walled side with its low door bit is a door, 0 / 2 a wall - DQK.EXE
         // 0x2BD62 asks the step's own test, overlay 0x4A4; until 2026-11-27 its state 2 was a door here)
@@ -352,15 +351,13 @@ void build_indoors(Battle& b, const Tables& t, const geo::Map& m, int px, int py
 {
     memset(b.ground, 0, sizeof b.ground);
     b.indoors = true;
-    const Sides s{&m, px, py, rooms, t.field_ends_at_map};
+    (void)t;
+    // (every game, Gateway's and Treasures' too: walls round the map but in the centre's row - Gateway GAME.OVR
+    // 0xF18B / Treasures' 0xC64C, Curse's 0xDA50 the same code; until 2026-11-29 Gateway's field ended at the
+    // map - Ascore's arena, whose field is centred on a square of its script's, not the party's: place())
+    const Sides s{&m, px, py, rooms};
     for (int ddy = -2; ddy <= 2; ++ddy)
-        for (int ddx = -6; ddx <= 6; ++ddx) {
-            // (Gateway: a square off the map is no part of the field - its
-            // squares stay 0, the field's edge, the way out of the fight)
-            const int x = px + ddx, y = py + ddy;
-            if (t.field_ends_at_map && (x < 0 || y < 0 || x >= m.w || y >= m.h)) continue;
-            draw_block(b, s, x, y, ddx, ddy, d);
-        }
+        for (int ddx = -6; ddx <= 6; ++ddx) draw_block(b, s, px + ddx, py + ddy, ddx, ddy, d);
 }
 
 void build_outdoors_dk(Battle& b, const Tables& t, bool river, create::Dice& d)
@@ -718,7 +715,7 @@ void (*g_place_hook)(const Battle& b) = nullptr;
 void (*g_act_hook)(const Battle& b, int who, TestAct act, int target, int extra) = nullptr;
 #endif
 
-void place(Battle& b, const Tables& t, int facing, int distance, SolidSide solid, void* ctx, int sides)
+void place(Battle& b, const Tables& t, int facing, int distance, SolidSide solid, void* ctx, int sides, int ox, int oy)
 {
 #ifdef CYD_TEST_HOOKS
     struct Told {
@@ -763,7 +760,9 @@ void place(Battle& b, const Tables& t, int facing, int distance, SolidSide solid
         int size = f.rec[kSize] & 7;
         if (size < 1 || size > 4) size = 1;
         if (f.member >= 0) size = 1;
-        const int tx0 = team ? dist * geo::dx(f0 * 2) : 0, ty0 = team ? dist * geo::dy(f0 * 2) : 0;
+        // (ox / oy: the party's square from the field's centre - Gateway's maze fights, GAME.OVR 0x107EB: the
+        // party at its own square, the enemies `dist` on from it; 0 elsewhere)
+        const int tx0 = ox + (team ? dist * geo::dx(f0 * 2) : 0), ty0 = oy + (team ? dist * geo::dy(f0 * 2) : 0);
         bool placed = false;
         for (int at = 0; at < 4 && !placed; ++at) {
             int tx = tx0, ty = ty0;

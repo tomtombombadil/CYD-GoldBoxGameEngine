@@ -494,9 +494,13 @@
       first - never its own side (DOSBox, Treasures, a sling: self, foes at 12 13 14 15 16, self; ours went to
       the ally beside it). None in reach: every foe (our choice - the original not seen there). Checked: navcheck
       and fightfuzz, Darkness and Treasures, 0 problems; host tests.
-- [ ] Treasures: the Leilon potion of the guides not found among the loot. The overland fight's nearest foe is at
-      Range 13 in ours where the original showed 12 (other monsters, two squares wide - not compared like for
-      like). Darkness's outdoor fights: look at one beside the original.
+- [x] v0.234.0 Treasures: the Leilon potion - the walkthrough's "very useful potion ... after one of these
+      battles" (Leilon's six fixed fights behind hidden doors): Leilon's block (area 1, ECL 20) gives it at
+      0x93BA - monsters 0x1E / 0x35, TREASURE item 0x97, a "Potion" (the playsim: GROUNDNAMES=1 RUNAT=93BA).
+      The engine drops it; the play-through hadn't fought that one.
+- [ ] Treasures: the overland fight's nearest foe at Range 13 in ours where the original showed 12 (other
+      monsters, two squares wide - not compared like for like; needs the same encounter in DOSBox). Darkness's
+      outdoor fights: look at one beside the original.
 - [x] v0.211.4 (Tom, 2026-11-20, Gateway's first fight on the PortMaster port): **a fight's Speed menu.** (1) After
       Faster the highlight went back to the first word - Slower in Gateway's order - so the next press undid it: the
       prompt's number ("GameSpeed (4) :") made each speed a new menu to the kept-place rule. A prompt's numbers no
@@ -521,9 +525,8 @@
       (2) Overland fights were built from the 3D map (its walls are the rivers) and drawn with WILDCOM's pictures:
       every square a river bank. Now outdoors, as the original (grass, rocks, bushes, trees). (3) The overland's menu
       had Area; the original's is "Move Cast View Encamp Search Look".
-- [ ] Treasures, open from the same play-through: an overland fight's starting distance (the original showed a foe
-      at Range 21 - after stray keys, so not a clean reading; ours start next to the party); the Leilon potion the
-      guides speak of was not among the loot taken (AUTOLOOT) - which fight drops it?
+- [x] Treasures, from the same play-through: the overland start (ours no longer next to the party since
+      v0.211.8 - the open item above) and the Leilon potion (v0.234.0, above).
 
 - [x] v0.211.2 (the Secret play-through, 2026-11-20, the Black Circle HQ's door at 8,7): **Secret's locked doors
       stopped the party without a word** - its profile had no door words (the menu's words empty = the originals'
@@ -816,7 +819,9 @@ the Project as claude/TODO.md.
       builder in its GAME.OVR (Darkness's reads DS 0x097C[15]): which flags, if any, it uses.
 - [ ] For the PortMaster session (v0.209.1): play::Options `coin_exchange`, `oil_burns` (Enhancements now,
       `rules::enh`); kAdndItems is PoolRad's Flame Tongue only; Coin Exchange's old bit 0x20 is free.
-- [ ] Treasures play-through leftovers (2026-11-17): a fight page read "LORDSMAN goes down LORDSMAN" /
+- [x] (v0.234.0: the page is "LORDSMAN goes down" / "LORDSMAN is killed" - after a hit the dead's name again
+      and "is killed", as every original (PoolRad ovr14 +0x550 and the rest; play_fight.inc); the log of the time
+      printed two lines of three.) Treasures play-through leftovers (2026-11-17): a fight page read "LORDSMAN goes down LORDSMAN" /
       "COCKATRICE goes down COCKATRICE" in the playsim's PAGELOG (two pages joined, or a wrong second line?);
       "INVISIBILITY, 10' RADIU" in the spell book list (cut at the frame - the original's?). [the engine's: fixed v0.219.3]
 - [ ] Save Slot Info's map of the save (v0.208.0, with a side panel): the
@@ -1065,7 +1070,10 @@ the Project as claude/TODO.md.
       ready / unready (Darkness: Guy 4, was 7; Treasures: Maxwell 15, was 17).
       Not checked: monsters and NPCs from the monsters' files (their records
       carry Strength too - giants 18/00); the damage figure in DOSBox.
-- [ ] Treasures, small ones: "Cannot use <item>" is not shown for an item
+- [x] v0.234.0: Treasures' transfer says "Cannot use NAME" for each item left behind (GAME.OVR 0x16C65 - the
+      name its Gateway words 3, 2, 1, each with a space; twice the game's delay - 0x624:0x10BF), on the menu line
+      one after another once the character is added (the original's own place for it not seen; behave treasures
+      ONLY=transfer). Treasures, small ones: "Cannot use <item>" is not shown for an item
       left behind at the transfer (not seen: in DOSBox, 2026-11-27, Gateway's BRON, DURK, ELWYN, HALDAR, MARA,
       ZOLTAN came over with no such line - a character with an item Treasures drops is needed).
       [x] v0.221.15: Add Character's list marks the added "* " (DOSBox, Treasures from Gateway: "* BRON" with the
@@ -1138,8 +1146,17 @@ the Project as claude/TODO.md.
       ignores Learn on a heading. (5) v0.227.0: a new block (a town entered
       from the wilderness) ends Gateway's move mode - by the play-through's
       DOSBox report, not seen again here.
-- [ ] Treasures (from Gateway's list): `Tables::field_ends_at_map` and `party_left` are Gateway's only - Treasures
-      (the same family) and the others unchecked.
+- [x] v0.234.0 Treasures (from Gateway's list): `field_ends_at_map` and `party_left` - by the code. Treasures'
+      flee routine (GAME.OVR 0x27449, Gateway's 0x16E7F) sets no way-out word and has no maze: `party_left` stays
+      Gateway's. The indoor field: Gateway's side code (0xF18B) and Treasures' (0xC64C) are Curse's - walls round
+      the map but in the centre's row; there was no "field ends at the map". What the 2026-11-16 DOSBox check saw at
+      Ascore's arena is Gateway's MAZE fight: its field is centred on the square the arena's script sets before each
+      fight (words 0x4CFE / 0x4D00 - 4,13 for the first; GAME.OVR 0x10C35) and the party stands at its own square
+      from there (0x107EB: party - centre; the foes `dist` on from it) - so the party starts on the field's last rows
+      and walks off its edge. `field_ends_at_map` and its view limits are gone; `combat::place` takes the party's
+      offset. Treasures' centre is always the party's square (0xFFDB). Checked: the playsim at the arena (block 27,
+      MOVE AHEAD): "maze field centred at 4,13 (the party -1,+2)", the party on rows 23-24 with floor under them and
+      the field's edge below; behave, all nine games.
 - [ ] Curse play-through (Tom, 2026-11-16; the Project's claude/playthrough_curse.md; Tom's
       tactics: a line, the best-armoured on the corners, casters behind, missiles for all,
       Sleep / Hold Person / Stinking Cloud, focus fire). 2026-11-17: Tilverton, sewers,
@@ -2193,9 +2210,16 @@ the Project as claude/TODO.md.
       No asks Save Which Game and quits after it (or after Esc there) (GAME.OVR 0x146A6, DOSBox); the camp's
       Save asks "Quit to DOS" after the save, also when the save was left by Esc (0x1064F, DOSBox). The learn
       list starts on its first line (the original: its last) - Tom's highlight rule, kept.
-- [ ] Treasures / Death Knights: do their party menu's Exit to DOS, camp Save and "Do you wish
-      to train?" ask as Darkness's (see v0.226.7)? Their programs not read for it. And Treasures' / Death
-      Knights' temple Remove Curse (their temples' code not read - the cure as before).
+- [x] v0.234.0 Treasures / Death Knights: their party menu's Exit to DOS and camp Save are Darkness's code
+      (Treasures GAME.OVR 0x19D4A / 0x148D2, Knights 0x15505 / 0x117DB): "Quit to DOS " on No, then "game not
+      saved. quit anyway? " - No saves and quits. Knights' "do you wish to train?" lights Yes (0x19959). Treasures'
+      hall asks something else: **"Pay N platinum for training? "** (Yes first; 200 platinum a class trained -
+      0x1E499 / 0x1E5A0), the trainee pays; without it **"Who pays N pt? "** over the party, asked again for one
+      without, Exit: no training (0x1E5C9 / 0x1E633; its pay routine 0x31DAD: the platinum less N) - the engine had
+      trained free. Free with the Trainer cheat / the game won (the engine's train_free). Both temples' Remove
+      Curse call the spell's own routine as Darkness's (Treasures 0x496B -> 0x36353, Knights 0x45BB -> 0x2CD27):
+      0x2B taken, the curse with Game Fixes' Remove Curse. Checks: behave darkness / treasures / deathknights
+      ONLY=train,quit,temple.
       Gateway DONE v0.227.0 (GAME.OVR, DOSBox): the party menu's Exit asks "Quit to DOS " then, not saved since
       its last choice (0x6BA2), "Game NOT saved.  Quit anyway? " - No saves (Save Which Game) and goes back to
       the party menu, it doesn't quit (0x26D3D-0x26DAB); the camp's Save asks "Quit TO DOS " after the save or
@@ -2231,12 +2255,9 @@ the Project as claude/TODO.md.
       _CYD/<folder>/PROGRAM.BIN (by the scan, or the first Play on a card
       scanned before); QEMU: Play to title 6-35 s -> about 1 s.
 - [ ] Tom: time a game's start on a board after Rescan (QEMU says ~1 s).
-- [ ] Tom: Gateway test characters (gateway_itemtest.zip, 2026-10-24; made again and sent 2026-11-29, README
-      inside): into Gateway's SAVE folder, then Add Character -> ITEMTEST1-3.
-      Claude's side re-run 2026-11-29 (its 2026-10-24 test save was lost with the old scratch space; behave
-      items now finds the roles by class): every item of the game 1,924 checks and the three characters 104
-      checks, 0 failed.
-- [ ] Tom (2026-11-29, asked): Gateway in its VGA mode on the PortMaster port / Android app (and the PSRAM
+- [x] Tom: Gateway test characters - dropped (Tom, 2026-11-29: "I'm not doing that"). Claude's side stands: every
+      item of the game 1,924 checks and the three characters 104 checks, 0 failed (2026-11-29).
+- [ ] ON HOLD (Tom, 2026-11-29: after every other game's to-do list is done - Claude reminds him then): Gateway in its VGA mode on the PortMaster port / Android app (and the PSRAM
       boards) as a player's choice, EGA or VGA as the original's own setup offered (GAME.CFG E / V)? Unknown
       yet: what its pictures' 8- and 24-byte parts are and how GAME.EXE (no driver file) programs the palette -
       read the program, then check pixel for pixel in DOSBox VGA, as Darkness's VGA was.
@@ -2314,7 +2335,11 @@ the Project as claude/TODO.md.
       cache inside the State); the FileSource now in internal memory
       (heap_caps_malloc MALLOC_CAP_INTERNAL). viewer.cpp's are static,
       on the stack or under 4 KB (internal) - fine.
-- [ ] Tom's tests 2026-10-24 (12:14): Treasures' party menu shows no
+- [x] (reviewed 2026-11-29: done but the first map - the party menu marks the chosen member in every game
+      (draw_party_menu, CYD_MENU_HIGHLIGHT); the C5 sound v0.149.1; the introduction in two pictures (the
+      table's full-width piece, then columns); the journal viewer's Column / Whole / Turn; Volume as one key
+      v0.150.0. LEFT, below: Treasures' first map.)
+      Tom's tests 2026-10-24 (12:14): Treasures' party menu shows no
       highlighted character (View then shows whom?); the C5's sound still
       distorted, harsh, like static (v0.145.1's fix didn't cure it); the
       Treasures introduction entry in two pictures - the full-width first
@@ -2327,6 +2352,8 @@ the Project as claude/TODO.md.
       shipped; cleaned-up picture / the Companion's own pictures instead);
       Settings' Volume as one key: tap left -, right +, 5% steps, the small
       "Volume" label, the percentage between - and +, a mute symbol at 0.
+- [ ] Treasures' journal: its first map (entry 1, kMap) hard to read - a cleaned-up picture (nothing of the
+      journal's own may ship; made on the board from the player's copy) or the Crystal Ball's own map? Tom's pick.
 - [x] v0.149.1 (Tom, 2026-10-24 12:41: C5 sound fixed in every playable
       game): the C5's Curse / Secret sounds were also distorted - the
       output (PDM up-sampling / quarter scale).
@@ -2378,7 +2405,8 @@ the Project as claude/TODO.md.
       in DOSBox from edited saves. Game Fixes: everyone ages a year each
       game year (the originals - Darkness too - age no one until year 100).
       Open: the VGA colour cycling of PIC 130's crown sparkles (no cycle
-      facts yet); the post-fight old-age texts in DOSBox.
+      facts yet - goes with the VGA work, on hold); the post-fight old-age
+      texts (built from the code, ovl 0x62 +0x3F0 - not seen in DOSBox).
 - [x] Journal tables (v0.142.0): Secret 72 entries, Darkness 99 (its
       book has no entry 13), Gateway 62 - checked by eye; Darkness's
       mentions now offered at a key wait too. Small leftovers: neighbouring

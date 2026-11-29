@@ -375,6 +375,12 @@ struct Profile {
         // Character " "Select Exit" first (GAME.OVR; 0: the selected one);
         // training's "Who pays 1000 gp " (0: the trainee pays)
         uint32_t pick = 0, pick_menu = 0, who_pays = 0;
+        // Treasures: training costs train_pt platinum a class trained - "Pay " N
+        // " platinum for training? " (Yes first), then, when the trainee hasn't N,
+        // "Who pays " N " pt? " over the party (GAME.OVR 0x1E499 / 0x1E5A0 /
+        // 0x1E5C9; 0: no such cost)
+        uint32_t pay_train = 0, pay_train2 = 0, who_pays2 = 0;
+        uint16_t train_pt = 0;
         // Dark Queen: the party menu's entries as words (C strings -
         // text::kCString) in the engine's list order, instead of `items`
         const uint32_t* words = nullptr;

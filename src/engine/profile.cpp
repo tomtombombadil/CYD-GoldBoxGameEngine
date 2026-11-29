@@ -3716,7 +3716,10 @@ const Profile kProfiles[] = {
      // word lists, the icon editor's five menus (DS 0x35E6 on), "Novice Squire
      // Veteran Adept Champion" (DS 0x3747)
      .alter = {.menu = 0xF3FE, .select = 0, .place = 0,
-               .words = {0, kP | 0xEDBF, kP | 0xD359, kP | 0xD36E, 0, 0, 0, 0, kP | 0xEDD4},
+               // (Exit to DOS / the camp's Save as Darkness's - its code: GAME.OVR 0x15505 / 0x117DB,
+               // "Quit to DOS " DS 0x124C, "game not saved. quit anyway? " DS 0x1261)
+               .words = {0, kP | 0xEDBF, kP | 0xD359, kP | 0xD36E, 0, 0, 0, 0, kP | 0xEDD4,
+                         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, kP | 0xCF2C, kP | 0xCF41, kP | 0xCF2C},
                .icon_menu = {0xF2C6, 0xF2F4, 0xF322, 0xF350, 0xF37E},
                .icon_words = {kP | 0xD0D2, kP | 0xD0B2, kP | 0xD0C7, 0, 0, 0, 0, kP | 0xD0DD},
                .level_menu = kP | 0xF427, .level_base = 1, .order_list = 0xF0D5, .speed_list = 0xF0EA,
@@ -4291,7 +4294,11 @@ const Profile kProfiles[] = {
                .load_from = kP | 0xED9A, .load_sources = kP | 0xF2D6,
                // (Drop / Modify / View / Remove ask "Pick Character " "Select Exit" first - DOSBox,
                // 2026-11-14; they went straight on)
-               .pick = kP | 0xECF2, .pick_menu = kP | 0xF064},
+               .pick = kP | 0xECF2, .pick_menu = kP | 0xF064,
+               // (training: "Pay " / " platinum for training? " / "Who pays " / " pt? ", GAME.OVR
+               // 0x1DEE8-0x1DF10; 200 platinum a class - 0x1E499)
+               .who_pays = 0x1DF06, .pay_train = 0x1DEE8, .pay_train2 = 0x1DEED, .who_pays2 = 0x1DF10,
+               .train_pt = 200},
      // View Character's name tables (DS 0x0E8E classes, 0x1074 races, 0x10B4
      // alignments, 0x114E sex, 0x115C coins, 0x117E health), its words
      .view = {{0xD26E, 27, 18}, {0xD454, 9, 7}, {0xD494, 17, 9}, {0xD52E, 7, 2}, {0xD53C, 11, 3}, {0xD55E, 13, 9},
@@ -4374,7 +4381,7 @@ const Profile kProfiles[] = {
                     kP | 0xDA18, 0, 0, 0, kP | 0xECC8, kP | 0xDA42, 0, 0, 0, 0,
                     kP | 0xDA6C, 0x32307, 0, 0, 0, 0,
                     kP | 0xDA96, kP | 0xF03A, kP | 0xD99A, kP | 0xD970, 0x314D6,
-                    0x1DE89, 0, 0, 0x1DEA8, 0x1DEBE, 0x1DECC, 0x1DEDB, kP | 0xE27D, 0x1DF16,
+                    0x1DE89, 0, 0, 0x1DEA8, 0x1DEBE, 0x1DECC, 0x1DEDB, kP | 0xE276, 0x1DF16,
                     0, 0, 0, 0, 0, 0, 0, kP | 0xEAD0, 0, 0, 0, 0,
                     kP | 0xF54A, 0x6909, 0x6919, kP | 0xE70E, kP | 0xE738, 0x6C6C,
                     0x2E456, 0x2E465, 0x2E46A, 0x2E471, 0x2E477, 0x2E48C, 0x2E4AC, 0x2E4BC, 0x2E4E3,
@@ -4407,7 +4414,10 @@ const Profile kProfiles[] = {
                .level_word = 0, .effect_names = {text::kInNames, 38, 161}, .these_spells = 0,
                .scroll_types = {39, 40}, .scroll_count_at = 0x2F, .scroll_readers = true, .effects_shown = 0x1291E},
      .alter = {.menu = 0xF7C8, .select = 0, .place = 0,
-               .words = {0, kP | 0xEE6C, kP | 0xE56A, kP | 0xE594, 0, 0, 0, 0, kP | 0xEE96},
+               // (Exit to DOS / the camp's Save as Darkness's - the same code: GAME.OVR 0x19D4A / 0x148D2,
+               // "Quit to DOS " DS 0x19FE, "game not saved. quit anyway? " DS 0x1A28)
+               .words = {0, kP | 0xEE6C, kP | 0xE56A, kP | 0xE594, 0, 0, 0, 0, kP | 0xEE96,
+                         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, kP | 0xDDDE, kP | 0xDE08, kP | 0xDDDE},
                .icon_menu = {0xF690, 0xF6BE, 0xF6EC, 0xF71A, 0xF748},
                .icon_words = {kP | 0xE17A, kP | 0xE126, kP | 0xE150, 0, 0, 0, 0, kP | 0xE1A4},
                .level_menu = kP | 0xF7F1, .level_base = 1, .order_list = 0xF3A8, .speed_list = 0xF3D2,

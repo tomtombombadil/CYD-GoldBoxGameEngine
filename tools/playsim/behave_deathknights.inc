@@ -317,7 +317,7 @@ bool open_game()
     pc::card_root() = game_dir.substr(0, sl);
     static std::string folder;
     folder = game_dir.substr(sl + 1);
-    if (play::open(folder.c_str(), games::Game::DeathKnightsOfKrynn, C, nullptr)) return false;
+    if (const char* e = play::open(folder.c_str(), games::Game::DeathKnightsOfKrynn, C, nullptr)) return printf("  (open: %s)\n", e), false;
     for (int guard = 0; (play::screen == play::Screen::Title || play::screen == play::Screen::Movie) && guard < 40; ++guard) {
         if (play::screen == play::Screen::Movie) {          // (Darkness's intro: a tap, held until its keys count)
             play::tap(2, 2, C);
@@ -333,6 +333,101 @@ bool open_game()
     return play::screen == play::Screen::PartyMenu;
 }
 
+
+// Save A's party at the party menu
+void load_a()
+{
+    if (play::pt->count || !open_game()) return;
+    {
+        play::tap(24, (play::pm_row0() + pm_line('L')) * 8 + 2, C);
+        if (play::load_where) play::tap(((int)strlen(play::menu.prompt) + play::menu.start[0]) * 8 + 2, text::kMenuRow * 8 + 2, C);
+        const char* q = strchr(play::pm_saves, 'A');
+        if (q) tap_item(static_cast<int>(q - play::pm_saves));
+    }
+}
+
+// The party menu's Exit (ONLY=quit): "Quit to DOS " on No; No - the party menu again; Yes - a party not saved
+// since its last choice: "game not saved. quit anyway? " (No first), its No: Save Which Game, the quit after it
+// (Darkness GAME.OVR 0x146A6, Treasures' 0x19D4A, Death Knights' 0x15505 - the same code)
+void quit_check()
+{
+    load_a();
+    if (!play::pt->count) {
+        expect(P, "quit: a party", false);
+        return;
+    }
+    auto exit_tap = [] {
+        play::screen = play::Screen::PartyMenu;
+        play::draw_party_menu(C);
+        play::tap(24, (play::pm_row0() + pm_line('E')) * 8 + 2, C);
+    };
+    play::exit_wanted = false;
+    exit_tap();
+    const bool q1 = play::screen == play::Screen::YesNo && strcmp(play::menu.prompt, "Quit to DOS ") == 0;
+    const bool no1 = play::menu.selected == 1;
+    tap_word('N');
+    const bool back = play::screen == play::Screen::PartyMenu && !play::exit_wanted;
+    char w[160];
+    snprintf(w, sizeof w, "quit: Exit asks \"%s\" on No; No - the party menu again", play::menu.prompt);
+    expect(P, "quit: Exit asks \"Quit to DOS \" on No; No - the party menu again", q1 && no1 && back,
+           "asked %d no %d back %d", q1, no1, back);
+    exit_tap();
+    tap_word('Y');
+    char p2[48];
+    snprintf(p2, sizeof p2, "%s", play::menu.prompt);
+    const bool q2 = play::screen == play::Screen::YesNo && strcmp(p2, "game not saved. quit anyway? ") == 0 &&
+                    play::menu.selected == 1 && !play::exit_wanted;
+    tap_word('N');
+    const bool save = play::screen == play::Screen::SaveWhich && !play::exit_wanted;
+    snprintf(w, sizeof w, "quit: Yes, not saved - \"%s\" on No; No - Save Which Game", p2);
+    expect(P, w, q2 && save, "asked %d save %d (screen %d)", q2, save, (int)play::screen);
+    play::screen = play::Screen::PartyMenu;
+    play::exit_wanted = false;
+    // (its "do you wish to train?" lights Yes - GAME.OVR 0x19959: the question routine with [0x57C0], 'Y')
+    party::Character& tc = play::pt->m[0];
+    for (int k = 0; k < 4; ++k) tc.rec[0x127 + k] = static_cast<uint8_t>(30000000u >> (8 * k));
+    play::vm->set(0x7EA8, 0xFF);
+    play::pt->selected = 0;
+    play::train_character(C);
+    const bool tq = play::screen == play::Screen::YesNo && strstr(play::menu.prompt, "wish to train") && play::menu.selected == 0;
+    snprintf(w, sizeof w, "training: \"%s\" on Yes", play::menu.prompt);
+    expect(P, w, tq, "screen %d selected %d", (int)play::screen, play::menu.selected);
+    if (play::screen == play::Screen::YesNo) play::train_yes_no(play::Ask::Train, 'N', C);
+    play::end_training();
+}
+
+// The temple's Remove Curse (ONLY=temple): the Remove Curse spell's own routine (Darkness GAME.OVR 0x3DB1,
+// Treasures' 0x496B, Death Knights' 0x45BB) - effect 0x2B taken, the curse kept with Game Fixes' Remove Curse
+// off, taken with it on; "is un-cursed"
+void temple_curse(const char* P)
+{
+    if (!play::pt->count) {
+        expect(P, "temple: a party", false);
+        return;
+    }
+    const uint8_t curse = play::d->prof->cures.curse;
+    for (bool fix : {false, true}) {
+        rules::set_all(fix);
+        party::Character& ch = play::pt->m[0];
+        ch.n_affects = 0;
+        ch.rec[0x195] = party::Okay;
+        spells::add_affect(ch, 0x2B, 0, 0, false);
+        if (curse) spells::add_affect(ch, curse, 0, 0, false);
+        play::pt->selected = 0;
+        play::screen = play::Screen::PartyMenu;
+        play::open_heal(C);
+        play::dk_cure(8, C);
+        delete play::hw;
+        play::hw = nullptr;
+        const bool has2b = ch.has_affect(0x2B), hascurse = curse && ch.has_affect(curse);
+        char w[160];
+        snprintf(w, sizeof w, "temple: Remove Curse (Game Fixes %s) - 0x2B gone, the curse (0x%02X) %s", fix ? "on" : "off", curse,
+                 fix ? "gone" : "kept");
+        expect(P, w, !has2b && hascurse == (!fix && curse), "0x2B %d curse %d", has2b, hascurse);
+    }
+    rules::set_all(true);
+    play::screen = play::Screen::PartyMenu;
+}
 } // namespace bdkk
 
 static void behave_deathknights()
@@ -356,5 +451,7 @@ static void behave_deathknights()
     if (want("create")) creation();
     if (want("create")) b_krynn_stats_check(bdkk::m, P);
     if (want("train")) training();
+    if (want("quit")) quit_check();
+    if (want("temple")) { load_a(); temple_curse(P); }
     if (want("knights")) knights();
 }

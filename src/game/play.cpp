@@ -409,6 +409,11 @@ uint32_t note_until = 0;
 // in a row, each with its delay - the Dark Queen's "Can't use that
 // underwater" then "Not with that weapon", DQK.EXE 0x239A3)
 char note_next[48] = "";
+// Treasures' transfer: "Cannot use NAME" for each Gateway item left behind (its GAME.OVR 0x16C65: the
+// name its words 3, 2, 1, each with a space after, then twice the game's delay - 0x624:0x10BF); lines
+// apart by '\n', shown one after another on the menu line once the character is added
+char cant_use[200] = "";
+bool cant_use_on = false;            // (only while Add takes a character in - not its preview)
 bool     note_held = false;      // an error: stays until a tap (Tom, 2026-10-09)
 bool     resume_after_note = false;  // the script goes on once that error is tapped away
 bool     items_after_note = false;   // Pool: the items screen again once the shop's word has had its time
@@ -3291,7 +3296,27 @@ void gateway_to_treasures(party::Character& ch)
         }
         int k = 0;
         for (int j = 0; j < ch.n_items; ++j) {
+            uint8_t was[party::kItemSize];
+            memcpy(was, ch.items[j], sizeof was);
             if (!ok || !gate_item_to_treasures(ch.items[j], gw, types)) {
+                if (ok && cant_use_on) {
+                    // ("Cannot use " and the Gateway name: words 3, 2, 1 - each with its space)
+                    char line[80];
+                    size_t o = static_cast<size_t>(snprintf(line, sizeof line, "%sCannot use ", cant_use[0] ? "\n" : ""));
+                    for (int w = 3; w >= 1; --w) {
+                        const int cw2 = was[0x2E + w];
+                        if (!cw2) continue;
+                        const uint8_t* g = gw + (cw2 - 1) * 21;
+                        const int len = g[0] <= 20 ? g[0] : 20;
+                        if (o + len + 2 < sizeof line) {
+                            memcpy(line + o, g + 1, len);
+                            o += len;
+                            line[o++] = ' ';
+                            line[o] = 0;
+                        }
+                    }
+                    strlcat(cant_use, line, sizeof cant_use);
+                }
                 plat::log("[play] a Gateway item isn't taken to Treasures (type %d, words %d %d %d)\n", ch.items[j][0x2E],
                           ch.items[j][0x2F], ch.items[j][0x30], ch.items[j][0x31]);
                 continue;
@@ -4016,6 +4041,7 @@ void fight_move_prompt(pic::Canvas& c);
 
 void back_to_items(pic::Canvas& c);
 void note(pic::Canvas& c, const char* t);
+void cant_use_next(pic::Canvas& c);
 void redraw_menu(pic::Canvas& c)
 {
     if (note_next[0]) {
@@ -4023,6 +4049,10 @@ void redraw_menu(pic::Canvas& c)
         snprintf(t, sizeof t, "%s", note_next);
         note_next[0] = 0;
         note(c, t);
+        return;
+    }
+    if (cant_use[0]) {
+        cant_use_next(c);
         return;
     }
     note_until = 0;
@@ -4060,6 +4090,19 @@ void note(pic::Canvas& c, const char* t)
     // waits it once - Curse's START image 0x579F, the same in Secret,
     // Champions, Death Knights, Darkness; Pool's START.EXE 0x2233 -> 0x7E4E)
     note_until = plat::now_ms() + read_ms();
+    if (!note_until) note_until = 1;
+}
+
+// The next of Treasures' "Cannot use NAME" lines (cant_use): on the menu line for twice the delay
+void cant_use_next(pic::Canvas& c)
+{
+    char t[48];
+    const char* e = strchr(cant_use, '\n');
+    const size_t n = e ? static_cast<size_t>(e - cant_use) : strlen(cant_use);
+    snprintf(t, sizeof t, "%.*s", static_cast<int>(n < 40 ? n : 40), cant_use);
+    memmove(cant_use, e ? e + 1 : cant_use + n, strlen(e ? e + 1 : cant_use + n) + 1);
+    note(c, t);
+    note_until = plat::now_ms() + 2 * read_ms();
     if (!note_until) note_until = 1;
 }
 
@@ -4225,6 +4268,8 @@ bool view_yes_no(Ask what, char k, pic::Canvas& c);
 
 bool shop_yes_no(Ask what, char k, pic::Canvas& c);
 bool train_yes_no(Ask what, char k, pic::Canvas& c);
+bool train_go(char k, pic::Canvas& c);
+void ask_who_pays_pt(pic::Canvas& c);
 bool knight_yes_no(Ask what, char k, pic::Canvas& c);
 void start_knight(pic::Canvas& c);
 bool magic_yes_no(Ask what, char k, pic::Canvas& c);
@@ -6548,7 +6593,10 @@ void ask_yes_no(pic::Canvas& c, Ask what, const char* prompt)
     // (Darkness's camp "Lose it?" lights Yes - GAME.OVR 0x2AFCB: 0x108:0x43 with 'Y')
     if (what == Ask::LoseIt && kept_hl()) menu.selected = 0;
     // (Darkness's "Do you wish to train?" lights Yes - GAME.OVR 0x18D54: 0x108:0x43 with 'Y'; DOSBox)
-    if (what == Ask::Train && d->prof->game == games::Game::PoolsOfDarkness) menu.selected = 0;
+    // (Treasures' "Pay N platinum for training?" too - 0x1E5AA; Death Knights' "do you wish to train?" -
+    // GAME.OVR 0x19959: the question routine with 'Y')
+    if (what == Ask::Train && (d->prof->game == games::Game::PoolsOfDarkness || d->prof->party.train_pt ||
+                               d->prof->game == games::Game::DeathKnightsOfKrynn)) menu.selected = 0;
     // (the camp's "Memorize these spells?" on Yes, every game - Tom, 2026-10-31; set below too)
     const bool yes_first = what == Ask::MemorizeThese;
     // (Gateway's questions start on Yes - its question routine, seg 0x116
@@ -7481,8 +7529,18 @@ void add_character(int i, pic::Canvas& c)
     if (i < 0 || i >= d->guys || d->gy->added[i] || pt->count >= party::kMaxParty) return;
     party::Character& ch = pt->m[pt->count];
     add_info_drop();
-    if (!load_guy(i, ch)) return;
+    cant_use[0] = 0;
+    const int before = pt->count;
+    cant_use_on = true;
+    const bool read = load_guy(i, ch);
+    cant_use_on = false;
+    if (!read) {
+        cant_use[0] = 0;
+        return;
+    }
     add_checked(i, ch, c);
+    if (pt->count > before && cant_use[0]) cant_use_next(c);
+    else cant_use[0] = 0;
 }
 
 // The party's rules for a character read into the next party slot
@@ -9279,8 +9337,11 @@ void dk_cure(int i, pic::Canvas& c)
             // (the spell's routine - its temple's ov+0x4B0 calls 0xbb:0x4d: Darkness's
             // slip (effect 0x2B, Game Fixes: the curse), a cursed item put away, and
             // its words "is un-cursed" / "has an item un-cursed")
-            // (Darkness's - read; Treasures' / the Krynn games' temples not yet: their cure as before)
-            const spells::CampSpell* cs = d->prof->game == games::Game::PoolsOfDarkness ? camp_spell(0x2B) : nullptr;
+            // (Treasures' temple the same - GAME.OVR 0x4937, its spell routine 0x36353 Darkness's; Death
+            // Knights' 0x4587 calls its spell's 0x2CD27)
+            const games::Game g = d->prof->game;
+            const spells::CampSpell* cs = g == games::Game::PoolsOfDarkness || g == games::Game::TreasuresOfTheSavageFrontier ||
+                                          g == games::Game::DeathKnightsOfKrynn ? camp_spell(0x2B) : nullptr;
             MagicRules* mr = nullptr;
             if (!cs || !load_rules(mr)) {
                 rules::apply_cure(ch, rules::kRemoveCurse, f, rng);
@@ -13317,12 +13378,14 @@ void alter_tap(int x, int y, pic::Canvas& c)
 
 Making* trainer = nullptr;          // the rule tables while training
 int     train_mask = 0;
+int     train_pt = 0;                // Treasures: the platinum this training costs (party.train_pt a class)
 
 void end_training()
 {
     delete trainer;
     trainer = nullptr;
     train_mask = 0;
+    train_pt = 0;
 }
 
 void train_note(int word, pic::Canvas& c)
@@ -13429,10 +13492,36 @@ void train_character(pic::Canvas& c)
             snprintf(line, sizeof line, "%s%d %s", w1, ch.level(k) + 1, name_of(d->cls[0], 27, 18, k));
         }
         put(c, line, 6, row++, ink);
+        train_pt += d->prof->party.train_pt;
     }
     dirty(0, pic::kScreenH);
+    if (train_pt && !train_free()) {
+        // (Treasures: "Pay N platinum for training? " - GAME.OVR 0x1E5A0)
+        char a[12], b[32], q[48];
+        ow(d->prof->party.pay_train, a, sizeof a);
+        ow(d->prof->party.pay_train2, b, sizeof b);
+        snprintf(q, sizeof q, "%s%d%s", a, train_pt, b);
+        ask_yes_no(c, Ask::Train, q);
+        return;
+    }
     sw(profile::kWishTrain, w1, sizeof w1);
     ask_yes_no(c, Ask::Train, w1);
+}
+
+// Treasures: "Who pays N pt? " over the party (GAME.OVR 0x1E5C9) - the
+// trainee hasn't N platinum
+void ask_who_pays_pt(pic::Canvas& c)
+{
+    char a[16], b[12], q[40], words[16];
+    ow(d->prof->party.who_pays, a, sizeof a);
+    ow(d->prof->party.who_pays2, b, sizeof b);
+    snprintf(q, sizeof q, "%s%d%s", a, train_pt, b);
+    ow(d->prof->party.pick_menu, words, sizeof words);
+    train_who = pt->selected;
+    pm_pick_for = 'P';
+    text::build(menu, q, words);
+    menu.selected = 0;
+    show_menu_line(c);
 }
 
 bool open_learn(pic::Canvas& c);
@@ -13457,8 +13546,24 @@ bool train_yes_no(Ask what, char k, pic::Canvas& c)
     if (what != Ask::Train) return false;
     screen = Screen::PartyMenu;
     party::Character* ch = pt->sel();
+    if (k == 'Y' && ch && trainer && train_mask && train_pt && !train_free() && ch->money(4) < train_pt) {
+        // (Treasures: the trainee hasn't the platinum - someone else pays, or Exit: no training)
+        draw_party_menu(c);
+        ask_who_pays_pt(c);
+        return true;
+    }
+    return train_go(k, c);
+}
+
+// The training done (Yes) or not (the payer: train_payer, else the trainee)
+bool train_go(char k, pic::Canvas& c)
+{
+    party::Character* ch = pt->sel();
     if (k == 'Y' && ch && trainer && train_mask) {
-        if (!train_free() && d->prof->shop_words[profile::kTrainCost]) {
+        if (train_pt && !train_free()) {
+            party::Character& payer = train_payer >= 0 && train_payer < pt->count ? pt->m[train_payer] : *ch;
+            add_coins(payer, 4, -train_pt);
+        } else if (!train_free() && d->prof->shop_words[profile::kTrainCost]) {
             party::Character& payer = train_payer >= 0 && train_payer < pt->count ? pt->m[train_payer] : *ch;
             if (!coin_fix() || !rules::pay_any(payer, nullptr, 1000)) rules::pay(payer, 1000);
         }
@@ -14283,7 +14388,18 @@ void pm_tap(int x, int y, pic::Canvas& c)
         if (y >= text::kMenuTapTop) {
             const char k = text::key(menu, text::hit(menu, col));
             const char f = pm_pick_for;
-            if (k == 'S' && pt->sel() && f == 'P') {
+            if (k == 'S' && pt->sel() && f == 'P' && train_pt) {
+                // (Treasures: one with the platinum pays and the training goes on, else
+                // asked again - GAME.OVR 0x1E5C9 / 0x1E633)
+                if (pt->sel()->money(4) < train_pt) return;
+                pm_pick_for = 0;
+                train_payer = pt->selected;
+                if (train_who >= 0 && train_who < pt->count) pt->selected = train_who;
+                draw_party_menu(c);
+                pm_prompt(c);
+                train_go('Y', c);
+                train_payer = -1;
+            } else if (k == 'S' && pt->sel() && f == 'P') {
                 // who pays: one with 1000 gp's worth, else asked again
                 if (rules::gold_worth(*pt->sel(), pool_files()) < 1000) {
                     char t[48];
@@ -14305,6 +14421,10 @@ void pm_tap(int x, int y, pic::Canvas& c)
             } else if (k == 'E') {
                 pm_pick_for = 0;
                 train_payer = -1;
+                if (train_pt) {
+                    if (train_who >= 0 && train_who < pt->count) pt->selected = train_who;
+                    end_training();
+                }
                 draw_party_menu(c);
             }
             return;

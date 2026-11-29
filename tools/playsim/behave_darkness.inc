@@ -599,9 +599,212 @@ bool want_part(const char* s)
     const char* only = getenv("ONLY");
     return !only || strstr(only, s) || (strstr(only, "fights") && strcmp(s, "create") && strcmp(s, "kit") &&
                                         strcmp(s, "modify") && strcmp(s, "conhp") && strcmp(s, "change") &&
-                                        strcmp(s, "drain") && strcmp(s, "fixes") && strcmp(s, "field") && strcmp(s, "camp") && strcmp(s, "menus"));
+                                        strcmp(s, "drain") && strcmp(s, "train") && strcmp(s, "quit") && strcmp(s, "temple") && strcmp(s, "transfer") && strcmp(s, "fixes") && strcmp(s, "field") && strcmp(s, "camp") && strcmp(s, "menus"));
 }
 
+
+// Training's price (ONLY=train): Treasures charges 200 platinum a class trained - "Pay N platinum for training? "
+// on Yes, the trainee pays; without the platinum "Who pays N pt? " over the party, asked again for one without,
+// Exit: no training (GAME.OVR 0x1E499 / 0x1E5A0 / 0x1E5C9 / 0x1E633, its pay routine 0x31DAD: record 0x14B, the
+// platinum, less N). Darkness: no price, "Do you wish to train?" on Yes (GAME.OVR 0x18D54).
+void train_pay()
+{
+    char w[200];
+    auto exp32 = [](party::Character& c, uint32_t v) { for (int i = 0; i < 4; ++i) c.rec[0x127 + i] = static_cast<uint8_t>(v >> (8 * i)); };
+    auto plat = [](party::Character& c, int n) { c.rec[0xFB + 8] = static_cast<uint8_t>(n); c.rec[0xFC + 8] = static_cast<uint8_t>(n >> 8); };
+    auto levels = [](const party::Character& c) { int n = 0; for (int k = 0; k < classes::kClasses; ++k) n += c.level(k); return n; };
+    if (!pt->count && open_game()) {
+        // (save A's party loaded at the party menu - as dk_boot, without Begin)
+        play::tap(24, (play::pm_row0() + pm_line('L')) * 8 + 2, C);
+        if (play::load_where) play::tap(((int)strlen(play::menu.prompt) + play::menu.start[0]) * 8 + 2, text::kMenuRow * 8 + 2, C);
+        const char* q = strchr(play::pm_saves, 'A');
+        if (q) tap_item(static_cast<int>(q - play::pm_saves));
+    }
+    if (pt->count < 3) {
+        expect(P, "training: a party of three", false, "%d", pt->count);
+        return;
+    }
+    const int cost_one = BDK_GAME == 9 ? 200 : 0;
+    for (int round = 0; round < 4; ++round) {
+        for (int i = 0; i < pt->count; ++i) plat(pt->m[i], 0);
+        party::Character& ch = pt->m[0];
+        exp32(ch, 30000000);
+        if (round == 0) plat(ch, 3000);
+        if (round == 1) plat(pt->m[2], 3000);
+        if (round == 3) plat(pt->m[2], 3000);
+        vm->set(0x7EA8, 0xFF);
+        pt->selected = 0;
+        pm_pick_for = 0;
+        screen = Screen::PartyMenu;
+        const int lv0 = levels(ch);
+        train_character(C);
+        const bool asked = screen == Screen::YesNo;
+        const bool yes_first = asked && menu.selected == 0;
+        char prompt[48];
+        snprintf(prompt, sizeof prompt, "%s", menu.prompt);
+        if (round == 2) {
+            if (asked) train_yes_no(Ask::Train, 'N', C);
+            snprintf(w, sizeof w, "training: No - no training, nothing paid (\"%s\")", prompt);
+            expect(P, w, levels(ch) == lv0 && ch.money(4) == 0, "levels %d -> %d", lv0, levels(ch));
+            end_training();
+            continue;
+        }
+        if (asked) train_yes_no(Ask::Train, 'Y', C);
+        if (round == 0 || BDK_GAME != 9) {
+            const int n = levels(ch) - lv0;
+            snprintf(w, sizeof w, "training: \"%s\" on Yes, %d classes trained, %d platinum paid", prompt, n, n * cost_one);
+            char want[48];
+            snprintf(want, sizeof want, "Pay %d platinum for training? ", n * cost_one);
+            const bool words = BDK_GAME == 9 ? strcmp(prompt, want) == 0 : strstr(prompt, "wish to train") != nullptr;
+            expect(P, w, asked && yes_first && words && n > 0 && ch.money(4) == (round == 0 ? 3000 : 0) - n * cost_one,
+                   "asked %d yes %d n %d platinum %d", asked, yes_first, n, ch.money(4));
+            end_training();
+            if (BDK_GAME != 9) return;
+            continue;
+        }
+        // (Treasures, the trainee without the platinum: who pays)
+        const bool who = pm_pick_for == 'P' && strncmp(menu.prompt, "Who pays ", 9) == 0;
+        snprintf(prompt, sizeof prompt, "%s", menu.prompt);
+        pt->selected = 1;
+        tap_word('S');
+        const bool again = pm_pick_for == 'P' && levels(ch) == lv0;
+        if (round == 3) {
+            tap_word('E');
+            snprintf(w, sizeof w, "training: \"%s\" then Exit - no training, nothing paid", prompt);
+            expect(P, w, who && again && pm_pick_for == 0 && levels(ch) == lv0 && pt->m[2].money(4) == 3000 &&
+                   pt->selected == 0, "who %d again %d levels %d -> %d payer %d sel %d", who, again, lv0, levels(ch),
+                   pt->m[2].money(4), pt->selected);
+            end_training();
+            continue;
+        }
+        pt->selected = 2;
+        tap_word('S');
+        const int n = levels(ch) - lv0;
+        snprintf(w, sizeof w, "training: \"%s\" - asked again for one without, the payer pays %d", prompt, n * cost_one);
+        char want[32];
+        snprintf(want, sizeof want, "Who pays %d pt? ", n * cost_one);
+        expect(P, w, who && again && strcmp(prompt, want) == 0 && n > 0 && pt->m[2].money(4) == 3000 - n * cost_one &&
+               ch.money(4) == 0 && pt->selected == 0 && pm_pick_for == 0,
+               "who %d again %d n %d payer %d trainee %d sel %d", who, again, n, pt->m[2].money(4), ch.money(4), pt->selected);
+        end_training();
+    }
+}
+
+// Save A's party at the party menu
+void load_a()
+{
+    if (play::pt->count || !open_game()) return;
+    {
+        play::tap(24, (play::pm_row0() + pm_line('L')) * 8 + 2, C);
+        if (play::load_where) play::tap(((int)strlen(play::menu.prompt) + play::menu.start[0]) * 8 + 2, text::kMenuRow * 8 + 2, C);
+        const char* q = strchr(play::pm_saves, 'A');
+        if (q) tap_item(static_cast<int>(q - play::pm_saves));
+    }
+}
+
+// The party menu's Exit (ONLY=quit): "Quit to DOS " on No; No - the party menu again; Yes - a party not saved
+// since its last choice: "game not saved. quit anyway? " (No first), its No: Save Which Game, the quit after it
+// (Darkness GAME.OVR 0x146A6, Treasures' 0x19D4A, Death Knights' 0x15505 - the same code)
+void quit_check()
+{
+    load_a();
+    if (!play::pt->count) {
+        expect(P, "quit: a party", false);
+        return;
+    }
+    auto exit_tap = [] {
+        play::screen = play::Screen::PartyMenu;
+        play::draw_party_menu(C);
+        play::tap(24, (play::pm_row0() + pm_line('E')) * 8 + 2, C);
+    };
+    play::exit_wanted = false;
+    exit_tap();
+    const bool q1 = play::screen == play::Screen::YesNo && strcmp(play::menu.prompt, "Quit to DOS ") == 0;
+    const bool no1 = play::menu.selected == 1;
+    tap_word('N');
+    const bool back = play::screen == play::Screen::PartyMenu && !play::exit_wanted;
+    char w[160];
+    snprintf(w, sizeof w, "quit: Exit asks \"%s\" on No; No - the party menu again", play::menu.prompt);
+    expect(P, "quit: Exit asks \"Quit to DOS \" on No; No - the party menu again", q1 && no1 && back,
+           "asked %d no %d back %d", q1, no1, back);
+    exit_tap();
+    tap_word('Y');
+    char p2[48];
+    snprintf(p2, sizeof p2, "%s", play::menu.prompt);
+    const bool q2 = play::screen == play::Screen::YesNo && strcmp(p2, "game not saved. quit anyway? ") == 0 &&
+                    play::menu.selected == 1 && !play::exit_wanted;
+    tap_word('N');
+    const bool save = play::screen == play::Screen::SaveWhich && !play::exit_wanted;
+    snprintf(w, sizeof w, "quit: Yes, not saved - \"%s\" on No; No - Save Which Game", p2);
+    expect(P, w, q2 && save, "asked %d save %d (screen %d)", q2, save, (int)play::screen);
+    play::screen = play::Screen::PartyMenu;
+    play::exit_wanted = false;
+}
+
+// The temple's Remove Curse (ONLY=temple): the Remove Curse spell's own routine (Darkness GAME.OVR 0x3DB1,
+// Treasures' 0x496B, Death Knights' 0x45BB) - effect 0x2B taken, the curse kept with Game Fixes' Remove Curse
+// off, taken with it on; "is un-cursed"
+void temple_curse(const char* P)
+{
+    if (!play::pt->count) {
+        expect(P, "temple: a party", false);
+        return;
+    }
+    const uint8_t curse = play::d->prof->cures.curse;
+    for (bool fix : {false, true}) {
+        rules::set_all(fix);
+        party::Character& ch = play::pt->m[0];
+        ch.n_affects = 0;
+        ch.rec[0x195] = party::Okay;
+        spells::add_affect(ch, 0x2B, 0, 0, false);
+        if (curse) spells::add_affect(ch, curse, 0, 0, false);
+        play::pt->selected = 0;
+        play::screen = play::Screen::PartyMenu;
+        play::open_heal(C);
+        play::dk_cure(8, C);
+        delete play::hw;
+        play::hw = nullptr;
+        const bool has2b = ch.has_affect(0x2B), hascurse = curse && ch.has_affect(curse);
+        char w[160];
+        snprintf(w, sizeof w, "temple: Remove Curse (Game Fixes %s) - 0x2B gone, the curse (0x%02X) %s", fix ? "on" : "off", curse,
+                 fix ? "gone" : "kept");
+        expect(P, w, !has2b && hascurse == (!fix && curse), "0x2B %d curse %d", has2b, hascurse);
+    }
+    rules::set_all(true);
+    play::screen = play::Screen::PartyMenu;
+}
+
+// Treasures' transfer from Gateway (ONLY=transfer): an item left behind (its byte 0x3D 0x62 - GAME.OVR 0x16DC9)
+// says "Cannot use " and its Gateway name, words 3 2 1 each with a space (0x16C65 / 0x16CFD); one taken says nothing
+void transfer_check()
+{
+#ifdef BEHAVE_TREASURES
+    static party::Character ch;
+    ch = party::Character{};
+    ch.n_items = 2;
+    for (int k = 0; k < 2; ++k) {
+        ch.items[k][0x2E] = 1;                          // (a type the table takes)
+        ch.items[k][0x2F] = 0;
+        ch.items[k][0x30] = 0;
+        ch.items[k][0x31] = 0;
+    }
+    ch.items[1][0x3D] = 0x62;                           // (left behind)
+    ch.items[1][0x2F] = 1;                              // (Gateway's words 1 and 2: the name "<2> <1> ")
+    ch.items[1][0x30] = 2;
+    cant_use[0] = 0;
+    cant_use_on = true;
+    gateway_to_treasures(ch);
+    cant_use_on = false;
+    char w[200];
+    snprintf(w, sizeof w, "transfer: one item kept, one left behind - \"%s\"", cant_use);
+    int spaces = 0;
+    for (const char* q = cant_use + 11; *q; ++q) spaces += *q == ' ';
+    const size_t L = strlen(cant_use);
+    expect(P, w, ch.n_items == 1 && strncmp(cant_use, "Cannot use ", 11) == 0 && L > 13 && cant_use[L - 1] == ' ' &&
+                     !strchr(cant_use, '\n'), "%d items, %d spaces", ch.n_items, spaces);
+    cant_use[0] = 0;
+#endif
+}
 } // namespace bdark
 
 static void behave_darkness()
@@ -630,6 +833,10 @@ static void behave_darkness()
     if (want("modify")) modify();
     if (want("conhp")) conhp();
     if (want("change")) change();
+    if (want("train")) train_pay();
+    if (want("quit")) quit_check();
+    if (want("transfer")) transfer_check();
+    if (want("temple")) { load_a(); temple_curse(P); }
     dkfight::checks(want_part);
     dkleft::checks(want_part);
 }

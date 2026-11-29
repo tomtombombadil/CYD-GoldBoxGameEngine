@@ -64,11 +64,6 @@ struct StepCloud {
     bool    driven, save, hd7;
 };
 struct Tables {
-    // Gateway (the original in DOSBox, 2026-11-16, Ascore's arena at the
-    // map's last row): indoors the field ends where the map does - two
-    // steps south of the party's place the fighter was off the field and
-    // away, no wall there. The other games: walls round the map (coab).
-    bool field_ends_at_map;
     uint8_t ground[kGroundValues][4];   // move cost (0xFF: can't), eye height, obstacle height, picture
     uint8_t fallback[4][4];             // [team facing][attempt 1-3]: dungeon facing to move the start
     uint8_t formation[4][4];            // [team facing][attempt]: the formation's facing (dungeon facing)
@@ -1412,7 +1407,8 @@ const uint8_t* tile(const Battle& b, const Tables& t, int x, int y);
 // size 0) and out of the fight; downed party members leave a body.
 using SolidSide = bool (*)(void* ctx, int dir);
 // sides: Darkness's SETUP MONSTER sides (bits 0-3 N E S W; 0: ahead)
-void place(Battle& b, const Tables& t, int facing, int distance, SolidSide solid, void* ctx, int sides = 0);
+void place(Battle& b, const Tables& t, int facing, int distance, SolidSide solid, void* ctx, int sides = 0,
+           int ox = 0, int oy = 0);
 // Pool of Radiance's own (START.EXE ovr11 +0x1577, +0x19F5; checked side by
 // side): the same tables, but a square off the grid in one direction ends
 // the rank and the next one goes on (off in both: the next attempt), the
