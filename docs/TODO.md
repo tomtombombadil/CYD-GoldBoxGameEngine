@@ -2420,8 +2420,8 @@ the Project as claude/TODO.md.
       in DOSBox from edited saves. Game Fixes: everyone ages a year each
       game year (the originals - Darkness too - age no one until year 100).
       Open: the VGA colour cycling of PIC 130's crown sparkles (no cycle
-      facts yet - goes with the VGA work, on hold); the post-fight old-age
-      texts (built from the code, ovl 0x62 +0x3F0 - not seen in DOSBox).
+      facts yet - goes with the VGA work, on hold). (The post-fight old-age
+      texts: seen in DOSBox, v0.234.1.)
 - [x] Journal tables (v0.142.0): Secret 72 entries, Darkness 99 (its
       book has no entry 13), Gateway 62 - checked by eye; Darkness's
       mentions now offered at a key wait too. Small leftovers: neighbouring
