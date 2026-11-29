@@ -976,14 +976,21 @@ the Project as claude/TODO.md.
       Journal PDF tab (the book as text, Prev / Next through the pages,
       Zoom = text size). Also Curse SNEG's tavern tales. Send Logs if
       the scan log says the text couldn't be read (memory).
-- [ ] Claude: the Savage Frontier and Krynn SNEG journal PDFs (Project
+- [x] (2026-11-29) Claude: the Savage Frontier and Krynn SNEG journal PDFs (Project
       zips) through `journal::make_book` on the PC - their sections
       (Introduction, tavern tales) checked against pdftotext, as done
       for Pool / Curse / Secret / Darkness. Champions done 2026-11-29 (tools/devkit/tools/jbook t): entries 1-88
       and tales 1-57 all found; every section's text in pdftotext's (the PDF's check-box glyphs read as letters,
       "L7 Journal Entry 1", as pdftotext does); left: the map entries' label words (13, 23, 45, 63, 72, 81, 86 -
       the Companion's pictures stand for them), a map key's words at two entries' ends (44 "KEY 35 --- a~~",
-      73 "KRYNN'S BLOOD KEY"). Gateway, Treasures, Death Knights, the Dark Queen still to do.
+      73 "KRYNN'S BLOOD KEY"). Gateway, Treasures, Death Knights, the Dark Queen 2026-11-29 (jbook t / b, jcmp.py):
+      every numbered entry found (62, 83, 65, 67 - entry 13 isn't in the Death Knights or Dark Queen book at all;
+      none of the four has numbered tavern tales); their entries come from the Companion's Game.dat (all there:
+      62 / 83 / 65 / 68), the book adds only the Introductions - Gateway's clean, Treasures' OCR slips put right by
+      journal_fixes ("part}'1", "Uorkh"), the Dark Queen's shown as its page's picture (fix_picture, 2026-11-26).
+      The rest of the sections differ from pdftotext only by the columns' order. Seen, unused: the book's Death
+      Knights entry 10 stops after "Welcome to our city" (the line's period on its own baseline); Game.dat's entry
+      10 is the one shown and BOOK.TXT has the whole text.
 - [ ] The 5.0" boards (`TTB-CYD-GBGE_5.0in_Capacitive_ESP32-S3`, the
       FNK0115Q first; then the Hosyond - its back / box against the
       Freenove's): (1) the picture: 640x480 in the middle, black bars at
