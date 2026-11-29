@@ -1614,7 +1614,12 @@ the Project as claude/TODO.md.
       Delay(speed x 3) after each letter while DS 0xAE65 is set (0xCE96 /
       0xCF4E / 0xCF98), the game delay is Delay(speed x 100) (0xD369;
       speed = the game block's byte 0x12): both as the engine has them.
-- [ ] The Dark Queen's second delay (found 2026-11-29): DQK.EXE 0xD380 =
+- [x] (v0.239.1: its "Casts a Spell" pages, damage-from pages (0x8F04's - damage_text) and 0xB14E's
+      waiting pages wait table[speed] read from the program (profile delay_table, Page::qtable); the camp's
+      "The Whole Party Is Healed" and "...interrupted!" too. fx_check W3 reads the table from DQK.EXE:
+      fightfuzz FXCHECK at speeds 4 / 9, 131 such pages, 0 problems; Curse unchanged. Melee results keep
+      game delay x 2; a target going down (0x2B075, its fall picture) not told apart.)
+      The Dark Queen's second delay (found 2026-11-29): DQK.EXE 0xD380 =
       Delay(table[speed]), DS 0x1CD8 {10, 100, 250, 500, 1000, 1500, 2000,
       3000, 4000, 5000} ms, called at 0x65E7 / 0x6C76 / 0x920E / 0xB142 /
       0xB237 / 0xD353 / 0x59D6F - near "The Whole Party Is Healed", the

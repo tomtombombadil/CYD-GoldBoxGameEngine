@@ -197,6 +197,7 @@ struct Data {
     savegame::Header save;                 // the saved game loaded
     bool           loaded = false;
     char           cache_dir[128] = {};     // _CYD/<folder>: what the engine keeps beside a save
+    uint16_t       q_delays[10] = {};       // the Dark Queen's table delay by speed (profile delay_table)
     gbc_icons::Choices icon_picks;          // the Companion icons picked, by name (_CYD/<folder>/ICONS.TXT)
     int            gbc_pairs = -1;          // the Companion's icon pairs on the card (-1: not looked yet)
     int16_t        wall_block[3] = {-1, -1, -1}, wall_set[3] = {-1, -1, -1};   // the wall sets loaded (saves)
@@ -11730,6 +11731,7 @@ void rest_msg(pic::Canvas& c, const RestRun::Msg& m)
     put(c, spell_name(m.spell), 1, 20, 10);
 }
 
+uint32_t q_table_ms();
 void rest_tick(uint32_t now, pic::Canvas& c)
 {
     if (!rest.running || screen != Screen::Rest) return;
@@ -11741,6 +11743,10 @@ void rest_tick(uint32_t now, pic::Canvas& c)
     // was speed x 300 ms)
     const uint32_t delay = game_delay_ms();
     const uint32_t hold = CYD_READ_TIME && opts.read_time && delay < kReadMs ? kReadMs : delay;
+    // (the Dark Queen's "The Whole Party Is Healed" and "...interrupted!": its table delay - DQK.EXE 0x6556 /
+    // 0x6ADD call 0xD380; its "has memorized" the game delay)
+    const uint32_t qdelay = hl() ? q_table_ms() : delay;
+    const uint32_t qhold = CYD_READ_TIME && opts.read_time && qdelay < kReadMs ? kReadMs : qdelay;
     if (rest.pause_until) {
         rest.pause_until = 0;
         c.fill(8, 18 * 8, 38 * 8, 4 * 8, 0);
@@ -11750,9 +11756,10 @@ void rest_tick(uint32_t now, pic::Canvas& c)
             return;
         }
         if (rest.qi < rest.qn) {
+            const bool healed = rest.q[rest.qi].kind == 0;
             rest_msg(c, rest.q[rest.qi++]);
             dirty_rows(17, 22);
-            rest.pause_until = now + hold;
+            rest.pause_until = now + (healed ? qhold : hold);
             if (!rest.pause_until) rest.pause_until = 1;
             return;
         }
@@ -11771,7 +11778,7 @@ void rest_tick(uint32_t now, pic::Canvas& c)
             c.fill(8, 19 * 8, 38 * 8, 8, 0);
             put(c, t, 1, 19, 15);
             dirty_rows(17, 22);
-            rest.pause_until = now + hold;
+            rest.pause_until = now + qhold;
             if (!rest.pause_until) rest.pause_until = 1;
             return;
         }
@@ -11792,6 +11799,7 @@ void rest_tick(uint32_t now, pic::Canvas& c)
         for (int i = 0; i < pt->count; ++i)
             if (st.learnt[i]) rest.q[rest.qn++] = RestRun::Msg{2, static_cast<uint8_t>(i), static_cast<int16_t>(st.learnt[i])};
         bool said = rest.qn > 0;
+        const bool first_healed = said && rest.q[0].kind == 0;
         if (said) rest_msg(c, rest.q[rest.qi++]);
         // An encounter can break in
         const int period = vm->get(d->prof->magic.rest_period), chance = vm->get(d->prof->magic.rest_chance);
@@ -11822,7 +11830,7 @@ void rest_tick(uint32_t now, pic::Canvas& c)
         if (said) {
             dirty_rows(17, 22);
             draw_rest_time(c);
-            rest.pause_until = now + hold;
+            rest.pause_until = now + (rest.interrupted || first_healed ? qhold : hold);
             if (!rest.pause_until) rest.pause_until = 1;
             return;
         }
@@ -12140,6 +12148,15 @@ uint32_t read_ms(uint32_t times)
 {
     const uint32_t g = game_delay_ms() * times;
     return CYD_READ_TIME && opts.read_time && g < kReadMs ? kReadMs : g;
+}
+
+// The Dark Queen's second delay (DQK.EXE 0xD380): Delay(table[speed]) - its table read from the program
+// at the start (DS 0x1CD8: 10 ms at 0 ... 5,000 at 9)
+uint32_t q_table_ms()
+{
+    int speed = vm->get(0x4BFC) & 0xFF;
+    if (speed > 9) speed = 9;
+    return d->q_delays[speed];
 }
 
 uint32_t game_delay_ms()
@@ -14574,6 +14591,11 @@ void pm_tap(int x, int y, pic::Canvas& c)
 // folder from the game's configuration file
 __attribute__((noinline)) void load_party_text(dax::ByteSource& exe, const exepack::Info& info)
 {
+    if (d->prof->delay_table) {
+        uint8_t t[20] = {};
+        if (exepack::read(exe, info, d->prof->delay_table, t, sizeof t) == exepack::Status::Ok)
+            for (int i = 0; i < 10; ++i) d->q_delays[i] = static_cast<uint16_t>(t[2 * i] | t[2 * i + 1] << 8);
+    }
     const auto& pp = d->prof->party;
     // Item names: the words in the program, the types in ITEMS
     const auto& pi = d->prof->items;

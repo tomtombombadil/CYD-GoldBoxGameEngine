@@ -3424,12 +3424,17 @@ the game's Settings (As Original: all of them).
   a monster's steps wait nothing (150 ms each before). A script's text
   prints speed x 3 ms a letter (Pool x 10; 12 ms at every speed before;
   Treasures prints a page at once - its letter routine, GAME.EXE 0x6870,
-  has no wait, DOSBox; Gateway's / Dark Queen's letter waits not found -
-  theirs taken as x 3). A rest's messages ("has memorized", "Healed",
-  "interrupted") stay the game delay, as the originals' rest routine
-  (PoolRad GAME.OVR 0x2A332: speed x 225 ms; Curse 0x2B693 / 0x2B74B:
-  x 100; v0.196.2 - was ours, speed x 0.3 s), Readable Messages' 1 s
-  at least.
+  has no wait, DOSBox; Gateway's letter wait not found - taken as x 3;
+  the Dark Queen's read: x 3, its game delay x 100 - DQK.EXE's own
+  Delay(ms) counts its 72.8 Hz clock). A rest's messages ("has memorized",
+  "Healed", "interrupted") stay the game delay, as the originals' rest
+  routine (PoolRad GAME.OVR 0x2A332: speed x 225 ms; Curse 0x2B693 /
+  0x2B74B: x 100; v0.196.2 - was ours, speed x 0.3 s), Readable
+  Messages' 1 s at least. The Dark Queen has a second delay (DQK.EXE
+  0xD380, v0.239.1): table[speed] from its program (10, 100, 250, 500,
+  1,000 ... ms) - its "Healed" / "interrupted", and in fights "Casts a
+  Spell", the damage-from lines and the waiting 0xB14E lines ("lost a
+  spell" ...); its melee results the game delay x 2 as the others.
 - **Charm and lost levels in PoolRad** (Game Fixes, Tom 2026-11-11,
   Valhingen's vampire): PoolRad's fight end (no list of effects it takes
   away) keeps a charm's effect after the fight - with Game Fixes it ends

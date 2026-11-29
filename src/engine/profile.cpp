@@ -4715,7 +4715,8 @@ const Profile kProfiles[] = {
      // library names DS 0x2001 / 0x1E5D
      .music_ail = {.files = kQueenDs + 0x1F21, .seqs = kQueenDs + 0x1F31, .prefix = kQueenDs + 0x2461 + 13, .count = 8,
                    .driver = "ADLIB.ADV", .timbres = "INSTR.AD", .dir = "DISK1"},
-     .finale = kQueenFinal, .finale_steps = sizeof kQueenFinal / sizeof kQueenFinal[0], .finale_file = "FINAL.TLB"},
+     .finale = kQueenFinal, .finale_steps = sizeof kQueenFinal / sizeof kQueenFinal[0], .finale_file = "FINAL.TLB",
+     .delay_table = kQueenDs + 0x1CD8},
 };
 
 } // namespace

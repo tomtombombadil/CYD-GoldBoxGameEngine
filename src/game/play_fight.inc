@@ -853,6 +853,7 @@ struct Page {
     bool    clears = false;             // its wait clears 10-21 (res 0xB14E's wait: 0xB245) - a page going on after it starts on a blank box
     bool    blank = false;              // its own row on a blank box (the page before it cleared at its end)
     bool    keep_end = false;           // a page after it goes on below the page before it (DQK.EXE 0x25020's fall row)
+    bool    qtable = false;             // the Dark Queen: its wait the program's table delay (DQK.EXE 0xD380 - q_table_ms)
     int     lines = 0;
     uint8_t sound = 0;                  // the game's sound effect as it shows (0: none)
     Fx      fx[2];                      // then these, one after the other; then the page's wait
@@ -955,6 +956,7 @@ struct Fight {
     bool     pick_size = false;         // ... costs by size (Faerie Fire), else by Hit Dice
     bool     jump = false;              // the aim is Treasures' jumping boots' (tr_jump), not a spell
     bool     page_dropped = false;      // the last add_page found no room (its pictures / sound aren't set)
+    bool     qtable_next = false;       // the next page waits the Dark Queen's table delay (Page::qtable)
     bool     cont_next = false;         // the next add_page goes on below the last page shown
     int8_t   page_end = 10;             // the row after the last page shown's print (the originals' text row + 1)
     // The Dark Queen's full box (res 0xCD31 +0x1B9): the page's line and
@@ -2073,6 +2075,8 @@ void add_page(int who, const char* a, const char* b2 = nullptr, int whom = -1, c
     p.clears = false;
     p.blank = false;
     p.keep_end = false;
+    p.qtable = fg->qtable_next;
+    fg->qtable_next = false;
     fg->cont_next = false;
     p.fx[0] = p.fx[1] = Fx{};
     auto line = [&](const char* s, uint8_t col) {
@@ -2438,9 +2442,11 @@ void page_fx(pic::Canvas& c)
         if (fx_begin(c, p.fx[fg->fx_at])) return;
         ++fg->fx_at;
     }
-    fg->until = plat::now_ms() + game_delay_ms() * 2;
+    // (the Dark Queen's "Casts a Spell", damage-from and waiting 0xB14E pages: its table delay - DQK.EXE 0xD380)
+    const uint32_t wait = hl() && (p.qtable || p.clears) ? q_table_ms() : game_delay_ms() * 2;
+    fg->until = plat::now_ms() + wait;
     if (!fg->until) fg->until = 1;
-    CYD_TEST_FX(PageWait, game_delay_ms() * 2, 0);
+    CYD_TEST_FX(PageWait, wait, (hl() && (p.qtable || p.clears)) ? 1 : 0);
 }
 
 // The running picture done (or cut short by a tap): the field put back
@@ -3046,6 +3052,8 @@ void damage_text(int amount, int kind, char* t, size_t cap)
     else if (kind == 0x08) from = fw(profile::kFromMagic);
     if (amount == 1) snprintf(t, cap, "%s%s", fw(profile::kTakes1), from);
     else snprintf(t, cap, "%s%d%s%s", fw(profile::kTakes), amount, fw(profile::kPointsOfDamage), from);
+    // (the Dark Queen's damage report 0x8F04 waits its table delay - the page these words go on)
+    fg->qtable_next = hl();
 }
 
 void spell_pages(int caster, const combat::SpellLine* l, int n, const combat::FightSpell& fs, bool each);
@@ -3080,6 +3088,7 @@ void special_cast(int i, int sp, int at)
     const int ax = b.f[tg[0]].x, ay = b.f[tg[0]].y;
     if (fs->does == combat::SpellDoes::Fear || fs->does == combat::SpellDoes::Cone)
         nt = combat::cone(b, fg->t, i, ax, ay, 6, fs->does == combat::SpellDoes::Fear ? 3 : 2, tg, combat::kMaxFighters);
+    fg->qtable_next = hl();
     add_page(i, fw(profile::kCastsASpell));
     Fx e;
     e.kind = Fx::Fly;
@@ -6894,6 +6903,7 @@ bool fight_miscast(pic::Canvas& c, int sp)
     char t[40];
     snprintf(t, sizeof t, "%s%s", fw(profile::kSpellColon), spell_name(sp));
     status_line(c, t);
+    fg->qtable_next = hl();
     add_page(fg->cur, fw(profile::kCastsASpell));
     fg->spell = 0;
     f.moves = f.attacks[0] = f.attacks[1] = 0;
@@ -7300,6 +7310,7 @@ void blast_delay(int n, pic::Canvas& c)
     snprintf(t, sizeof t, "%s%s", fw(profile::kSpellColon), spell_name(sp));
     status_line(c, t);
     draw_fight(c);
+    fg->qtable_next = hl();
     add_page(i, fw(profile::kCastsASpell));
     add_page(i, fw(profile::kSetsBlast));
     auto& bl = fg->blast[slot];
@@ -7469,7 +7480,8 @@ void cast_now(pic::Canvas& c, bool forgotten)
         char t[40];
         snprintf(t, sizeof t, "%s%s", fw(profile::kSpellColon), spell_name(sp));
         status_line(c, t);
-        add_page(i, fw(profile::kCastsASpell));
+        fg->qtable_next = hl();
+    add_page(i, fw(profile::kCastsASpell));
     }
     draw_icon(c, i, true);
     // Where it flies: the square aimed at, else the first one it's for

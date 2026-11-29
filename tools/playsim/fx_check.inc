@@ -48,6 +48,25 @@ void bad(const char* rule, const std::string& what)
 }
 
 uint32_t delay_unit() { return pool ? 225u : 100u; }
+// The Dark Queen's second delay (DQK.EXE 0xD380's table by speed), read from the program in the game folder;
+// a page the engine says waits it (the hook's n = 1): its rule
+int q_table[10];
+bool q_table_read = false;
+uint32_t q_table_rule(int speed)
+{
+    if (!q_table_read) {
+        q_table_read = true;
+        const profile::Profile* pr = profile::first(games::Game::DarkQueenOfKrynn);
+        if (FILE* f = pr ? fopen((game_dir + "/DQK.EXE").c_str(), "rb") : nullptr) {
+            uint8_t t[20] = {};
+            if (fseek(f, static_cast<long>(pr->delay_table), SEEK_SET) == 0 && fread(t, 1, 20, f) == 20)
+                for (int i = 0; i < 10; ++i) q_table[i] = t[2 * i] | t[2 * i + 1] << 8;
+            fclose(f);
+        }
+    }
+    return static_cast<uint32_t>(q_table[speed < 0 ? 0 : speed > 9 ? 9 : speed]);
+}
+bool wait_table = false;
 
 // the fallen's size when last seen standing (a skull's footprint)
 int last_size[combat::kMaxFighters];
@@ -129,7 +148,8 @@ void hook(play::FxEv ev, uint32_t wait, int n)
         }
         if (wait_on && n > 0) {
             ++seen["W3 page wait"];
-            const uint32_t want = 2u * static_cast<uint32_t>(speed) * delay_unit();
+            if (wait_table) ++seen["W3 table delay page (the Dark Queen)"];
+            const uint32_t want = wait_table ? q_table_rule(speed) : 2u * static_cast<uint32_t>(speed) * delay_unit();
             const uint32_t got = g_now - wait_at;
             // (a tick's slack: the page shows on the first tick past its time, at least 1 ms)
             if (got != want && !(want == 0 && got <= 1)) {
@@ -195,6 +215,7 @@ void hook(play::FxEv ev, uint32_t wait, int n)
         wait_on = true;
         wait_at = g_now;
         wait_ms = wait;
+        wait_table = n == 1;
     }
     if (ev == FxEv::AttackPause) {
         pause_on = true;

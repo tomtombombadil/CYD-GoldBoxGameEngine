@@ -1016,6 +1016,9 @@ struct Profile {
     const ShowStep* finale = nullptr;
     int finale_steps = 0;
     const char* finale_file = nullptr;
+    // The Dark Queen's second delay (DQK.EXE 0xD380: Delay(table[speed]) - 10 u16 ms by speed 0-9, image
+    // offset; 0: none): its fights' "Casts a Spell", damage-from lines and the waiting 0xB14E lines
+    uint32_t delay_table = 0;
 };
 
 // The game's program file name (to look for it), or nullptr if no
