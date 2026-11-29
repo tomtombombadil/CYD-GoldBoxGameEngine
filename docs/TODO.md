@@ -192,7 +192,10 @@
       +3 on the save (handler tables read: Darkness 0xA7E6, Treasures 0x9E30, Knights 0xBE7E, Secret 0x87E6, Champions
       0x6B94). Host test. Death Knights' fire handler acts only when its event argument is 0 (cold's always) - the
       engine halves always; not looked into.
-- [ ] The Dark Queen's Resist Fire / Resist Cold: its .mon facts name neither - its DQK.EXE handlers not read yet.
+- [x] v0.237.1 The Dark Queen's Resist Fire / Resist Cold: DQK.EXE's handlers 0x4E084 (0x0A, cold) / 0x4E1A3 (0x14,
+      fire), on hook events 6 (damage) and 0xC (saves): the damage halved and +3 on the save, kind 2 / 1 - the DAX
+      games'; its facts now name them (host test). Both act only when their event argument ([bp+0xE]) is 0, as
+      Death Knights' fire handler - the engine halves always (not looked into, as there).
 - [x] v0.217.2 (the PortMaster session, 2026-11-25, Treasures set beside the original): **a step on Treasures'
       overland took ten minutes of its own** (a minute with Search off) besides the hours the script adds for the
       ground. The original, DOSBox, Search on, from the engine's save: 6,1 11:07 -> 7,1 22:07 -> 8,1 09:07 - whole
@@ -2364,7 +2367,7 @@ the Project as claude/TODO.md.
       Strength, Knight New Order's refusals straight back, the camp's cast
       screens, the Sivaks' black row. Left: the overland map's colour
       cycling (the water); a city's place box shows "x,y" (the original:
-      the time only); PROGRAM 1 (blocks 58 / 60) is the FINAL picture
+      the time only - kept, Tom 2026-11-29: as every other game; SPEC 12); PROGRAM 1 (blocks 58 / 60) is the FINAL picture
       show (v0.200.0); the events sweep's fights in blocks
       36 and 63 (a few of the party against dragons / 17 monsters) ran
       600+ rounds without an end (god mode - check they end in real play).

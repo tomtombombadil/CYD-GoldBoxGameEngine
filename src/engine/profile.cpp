@@ -2357,6 +2357,9 @@ constexpr combat::Facts kQueenFightFacts = {.held = {0x33, 0x34, 0x35, 0x1F}, .b
                         .need_magic = 0x67, 
                         .no_fire = 0x5D, .no_cold = 0x62,
                         .no_elec = 0x06, .absorb_elec = 0xAD,   // (the mound: electricity + 8 - 0x516D2)
+                        // (Resist Cold / Resist Fire: DQK.EXE's handlers 0x4E084 / 0x4E1A3 on hook events 6 and
+                        // 0xC - the damage halved, +3 on the save, cold kind 2 / fire kind 1 - the DAX games')
+                        .resist_cold = 0x0A, .resist_fire = 0x14,
                         .globe = 0x3F, .elf_sleep = 0x5F,
                         .no_paralyze = 0x9E,        // (the zombie's / mummy's 0x9E: event 9's 0x34 - 0x50CE3)
                         .detect = 0x18, .prot_evil_near = 0x2D,

@@ -3303,6 +3303,10 @@ a PC, PortMaster handhelds):
 
 ## 12. Where the engine differs from the original games (Tom, 2026-10-10: keep this list up to date)
 
+- **The Dark Queen's place box in a city (Tom, 2026-11-29)**: the original
+  shows only the time there; the engine shows the square and the time as
+  every other game does ("x,y N 00:00") - kept.
+
 - **Restoration with no class able to rise (PoolRad, Curse, Gateway;
   v0.214.9)**: when every class is at its race limit or its last level,
   the originals' routine (Curse GAME.OVR 0x31D1D, PoolRad 0x29C5B, Gateway

@@ -1267,7 +1267,8 @@ static void test_layout()
         for (games::Game g : {games::Game::PoolOfRadiance, games::Game::CurseOfTheAzureBonds,
                               games::Game::SecretOfTheSilverBlades, games::Game::PoolsOfDarkness,
                               games::Game::GatewayToTheSavageFrontier, games::Game::TreasuresOfTheSavageFrontier,
-                              games::Game::ChampionsOfKrynn, games::Game::DeathKnightsOfKrynn}) {
+                              games::Game::ChampionsOfKrynn, games::Game::DeathKnightsOfKrynn,
+                              games::Game::DarkQueenOfKrynn}) {     // (the Queen's: DQK.EXE 0x4E084 / 0x4E1A3)
             const profile::Profile* p = profile::first(g);
             CHECK(p && p->fight.facts.mon.resist_fire == 0x14 && p->fight.facts.mon.resist_cold == 0x0A);
         }
