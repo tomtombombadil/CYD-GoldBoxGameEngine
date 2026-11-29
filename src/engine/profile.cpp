@@ -2017,6 +2017,8 @@ constexpr combat::Facts kGatewayFacts = [] {
     g.cloud_still = true;               // (no spells / items from a cloud's square - GAME.OVR 0x16035)
     g.aim3_side = true;                 // (aim 3: the caster's whole side - GAME.OVR 0x1850E)
     g.fear_ward = 0x85;                 // (Fear: its holders unaffected - GAME.OVR 0x39B81)
+    g.dispel_keep[0] = 0x0D;            // (Dispel Magic leaves these - GAME.OVR 0x37FF3)
+    g.dispel_keep[1] = 0x3A;
     g.boulder_dodge = 0x78;
     g.boulder[0] = 0x57;
     g.boulder[1] = 0x58;
@@ -2397,7 +2399,7 @@ constexpr combat::Facts kQueenFightFacts = {.held = {0x33, 0x34, 0x35, 0x1F}, .b
                 // (taunted 0x8C - round 18: its Yell DQK.EXE 0x5FDB0 gives it,
                 // its finder's list 0x24550 and the finder 0x28BF8 ask it;
                 // Death Knights' 0x5B is its lightning breath here)
-                .hit_needs_damage = true, .hit_free = 0xB8, .face_about = true, .q_cloud_proof = 0x8F,
+                .hit_needs_damage = true, .hit_free = 0xB8, .q_cloud_proof = 0x8F,
                 // (round 16: its to-hit hooks - Invisible to Animals 0x45 is no
                 // bite here, the dragons' fear 0x64 terrifies, 0x78)
                 .q = {.hooks = true, .race_plus = 0x1A, .giants = 0x2F, .animals = 0x45, .dance = 0x76, .highlight = 0x47,
@@ -2407,7 +2409,7 @@ constexpr combat::Facts kQueenFightFacts = {.held = {0x33, 0x34, 0x35, 0x1F}, .b
                       .fire_dice = 0xA8, .magic_half = 0xA9, .fear_aura = 0xAB, .rot_guard = 0x32, .rot_shift = 5,
                       .dissolve = 0xBA, .fire_cold = 0xAE, .blow_half = 0xAF, .regen1 = 0xB5, .no_heal = 0xD7, .hold_ends = true, .engulf_not = 0x96,
                       .spore = 0xB6, .spent = 0xC2, .spore_proof = 0xB7, .spore_touch = 0xB8,
-                      .spore_ward = 0x4C, .spore_ill = 0xB9, .death_cast = {0xBC, 0xBD}, .death_spell = {0x57, 0x7C}},
+                      .spore_ward = 0x4C, .spore_ill = 0xB9, .face_east = 0xD5, .death_cast = {0xBC, 0xBD}, .death_spell = {0x57, 0x7C}},
                  .haste_mark = 0x20};       // (Haste's "ages once" mark - DQK.EXE 0x4E574)
 // The Dark Queen's spells (queen_facts_4.md 8): Darkness's numbers 1-126 and
 // their workings (its handler table DS 0xAF45 + 4 x spell shares handlers as
@@ -4182,7 +4184,8 @@ const Profile kProfiles[] = {
                kGatewayCamp.s, kGatewayCampN,
                {2, 0x2A, {0x22, 0x2B, 0x32}, {{0, 0}, {0x2C, 0x1F}, {0x39, 0}}, 0x0C, 0x17, 0x32, 0x36, 0x8F, 0x92,
                 {{0x28, 1, 6, 0, 10}, {0x39, 5, 4, 0, 1}, {0x3D, 5, 4, 0, 1}, {0x3B, 1, 4, 4, 10}, {0x3F, 1, 10, 10, 10},
-                 {0x43, 0, 0, 1440, 1}}},
+                 {0x43, 0, 0, 1440, 1}},
+                0, 0, 0, {0x0D, 0x3A}},             // (Dispel Magic leaves 0x0D / 0x3A - GAME.OVR 0x37FF3)
                kCurseSpellNamed, sizeof kCurseSpellNamed, kGatewayNamed.s, kGatewayNamedN,
                0xD2, 0x10,
                // (positional to kind_names / heading_word: C++20 doesn't mix designators)
@@ -4249,7 +4252,7 @@ const Profile kProfiles[] = {
                  .sf_pics = true,
                  .frame_base = 20,
                  .common_files = true, .party_menu_row = 15, .per_set_walls = true,
-                 .tile_wild = true, .move_prompt = 0x1BD9A},
+                 .tile_wild = true, .move_prompt = 0x1BD9A, .gw_fix = 0x2157E},
      .joined = kGatewayJoined, .n_joined = sizeof kGatewayJoined / sizeof kGatewayJoined[0],
      // Its vault (GAME.OVR overlay 0x4E7F): vault.dat in the save folder while
      // playing, vault.<slot> with each saved game; 7 coin counts, 63-byte items

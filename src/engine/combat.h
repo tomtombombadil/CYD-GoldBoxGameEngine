@@ -748,15 +748,13 @@ struct Facts {
     // The target's facing at each attack (round 24, from the originals'
     // attack set-up: Curse GAME.OVR 0x14D43, Gateway 0x17C5A, Secret 0x165B0,
     // Darkness 0x1FEFB, Treasures 0x27FB8, Champions 0x167AE, Knights 0x20663,
-    // PoolRad 0x1407F): the first `face_n` attacks of a round turn it to face
-    // the attacker (PoolRad 2 - its test is received < 3 - the rest 1);
-    // later ones leave it as it is - their "turn about" (+4) is overwritten
-    // by the icon's redraw with the old facing (the draw sets the facing:
-    // Curse 0x40C13, Gateway 0x4A271 ...). `face_about`: the engine's old
-    // rule (later attacks turn it about) - the Dark Queen's, not read in
-    // DQK.EXE yet
+    // PoolRad 0x1407F, the Dark Queen DQK.EXE 0x26636): the first `face_n`
+    // attacks of a round turn it to face the attacker (PoolRad 2 - its test
+    // is received < 3 - the rest 1); later ones leave it as it is - their
+    // "turn about" (+4) is overwritten by the icon's redraw with the old
+    // facing (the draw sets the facing: Curse 0x40C13, Gateway 0x4A271, the
+    // Dark Queen 0x2ACCB ...)
     uint8_t face_n = 1;
-    bool    face_about = false;
     // The Dark Queen's stinking cloud (DQK.EXE 0x805D, round 11): this effect
     // keeps one from breathing it (with the undead, the nauseous, flags 2 &
     // 0x18); coughing and nausea 1d4 + 1 each, data 0xFF. 0: the others' rule
@@ -873,6 +871,9 @@ struct Facts {
         // 0x9A8B): "explodes", then spell `death_spell` (0x57 Ice Storm / 0x7C
         // Meteor Swarm) at all within its area byte & 7 of the fallen one
         uint8_t spore = 0, spent = 0, spore_proof = 0, spore_touch = 0, spore_ward = 0, spore_ill = 0;
+        // A holder of this effect always faces east (2) - the Dark Queen's
+        // attack set-up DQK.EXE 0x266DF and its draw 0x2AD8C (effect 0xD5)
+        uint8_t face_east = 0;
         uint8_t death_cast[2] = {}, death_spell[2] = {};
     } q{};
     // Gateway to the Savage Frontier's (its effect handlers DS 0x826A on, the
@@ -940,6 +941,9 @@ struct Facts {
         // 0x85 - Gateway's Fear GAME.OVR 0x39B81, after the save; Curse's
         // 0x32A97 has no such test)
         uint8_t fear_ward = 0;
+        // Effects Dispel Magic never takes (GAME.OVR 0x37FF3, the set at
+        // cs:0x3459: 0x0D engulfed, 0x3A held fast); Curse's 0x31199 any
+        uint8_t dispel_keep[2] = {};
     } gw{};
     // An effect of held that the Yell's held routine doesn't list (round 19:
     // Death Knights' 0xCF:0x48 has 0x1F 0x34 0x35 - not the snake charm 0x33)

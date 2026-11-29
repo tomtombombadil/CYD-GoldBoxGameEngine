@@ -481,7 +481,8 @@ int cast(party::Party& p, int caster, int target, const CampSpell& cs, const cla
             for (int i = 0; i < c.n_affects;) {
                 const int data = c.affects[i][3], lvl = data & 0x0F;
                 const int chance = pw > lvl ? 50 + 5 * (pw - lvl) : pw < lvl ? 50 - 2 * (lvl - pw) : 50;
-                if (data == 0xFF || d.roll(100, 1) > chance) {
+                const bool kept = c.affects[i][0] && (c.affects[i][0] == f.dispel_keep[0] || c.affects[i][0] == f.dispel_keep[1]);
+                if (data == 0xFF || kept || d.roll(100, 1) > chance) {
                     ++i;
                     continue;
                 }
@@ -775,6 +776,103 @@ FixPlan fix_plan(const party::Party& p, const classes::Tables& t, const CampSpel
     // Less to heal than the healers can: a shorter rest
     if (lost < most_heal) most /= most_heal / lost;
     f.minutes = most;
+    return f;
+}
+
+int hp_lost_living(const party::Party& p)
+{
+    int n = 0;
+    for (int i = 0; i < p.count; ++i)
+        if (p.m[i].health() != party::Dead && p.m[i].hp_max() > p.m[i].hp()) n += p.m[i].hp_max() - p.m[i].hp();
+    return n;
+}
+
+int pending_minutes(const party::Party& p, const classes::Tables& t, const items::Names* names)
+{
+    int m = 0;
+    for (int i = 0; i < p.count; ++i) {
+        const party::Character& c = p.m[i];
+        // (0x2119F: the statuses of its set cs:0x24EF - okay, animated, unconscious, dying)
+        const int h = c.health();
+        if (h != party::Okay && h != party::Animated && h != party::Unconscious && h != party::Dying) continue;
+        for (int k = 0; k <= 0x50; ++k)
+            if (c.rec[0x1E + k] > 0x7F) m += t.spell_level(c.rec[0x1E + k] & 0x7F) * 15;
+        // ... and the spells being scribed from its scrolls (types of slot 11-13 - 0x3B275)
+        for (int j = 0; names && j < c.n_items; ++j) {
+            const int sl = names->type(c.items[j][0x2E]).slot;
+            if (sl < 11 || sl > 13) continue;
+            for (int k = 1; k <= 3; ++k)
+                if (c.items[j][0x3B + k] > 0x80) m += t.spell_level(c.items[j][0x3B + k] & 0x7F) * 15;
+        }
+    }
+    return m;
+}
+
+FixPlan fix_plan_gw(const party::Party& p, const classes::Tables& t, const CampSpell* camp, int n_camp, create::Dice& d,
+                    const uint8_t ill[3], const items::Names* names)
+{
+    FixPlan f;
+    const int lost = hp_lost_living(p);
+    // (0x21018: those who know Cure Disease - okay - against the diseased)
+    int healers = 0, sick = 0;
+    for (int i = 0; i < p.count; ++i) {
+        const party::Character& c = p.m[i];
+        if (c.health() == party::Okay && c.rec[0x79 + 39 - 1]) ++healers;
+        bool ill_now = false;
+        for (int k = 0; k < 3; ++k)
+            for (int a = 0; ill[k] && a < c.n_affects; ++a)
+                if (c.affects[a][0] == ill[k]) ill_now = true;
+        if (ill_now) ++sick;
+    }
+    const int cure_time = !healers || !sick ? 0 : sick <= healers ? 45 : ((sick - 1) / healers + 1) * 45;
+    f.cure_disease = healers > 0;
+    const int mem = pending_minutes(p, t, names);
+    if (!lost && !mem && !cure_time) {
+        f.nothing = true;
+        return f;
+    }
+    // The healers' time and healing as Curse's (fix_plan), but with the dead's
+    // lost points left out and the time scaled in proportion
+    int most = 0, most_heal = 0;
+    for (int i = 0; i < p.count; ++i) {
+        const party::Character& c = p.m[i];
+        if (c.health() != party::Okay) continue;
+        for (int k = 0; k <= 0x50; ++k) {
+            const int s = c.rec[0x1E + k];
+            if (!s || (s & 0x80)) continue;
+            for (int j = 0; j < n_camp; ++j)
+                if (camp[j].spell == s && camp[j].does == Does::Heal) f.heal += d.roll(camp[j].sides, camp[j].n) + camp[j].plus;
+        }
+        int time = 0, start = 0;
+        bool low = false, high = false, top = false;
+        for (int j = 0; j < n_camp; ++j) {
+            if (camp[j].does != Does::Heal) continue;
+            const int cls = t.spell_class(camp[j].spell), lv = t.spell_level(camp[j].spell);
+            if (cls < 0 || cls > 2 || lv < 1 || lv > t.slot_levels()) continue;
+            const int slots = classes::slots(c, cls, lv);
+            if (!slots) continue;
+            for (int k = 0; k < slots; ++k) f.heal += d.roll(camp[j].sides, camp[j].n) + camp[j].plus;
+            time += slots * lv * 15;
+            if (lv <= 2) low = true;
+            else high = true;
+            if (lv >= 5) top = true;
+        }
+        if (low) {
+            start = 240;
+            most_heal += 27;
+        }
+        if (high) {
+            start = 360;
+            most_heal += top ? 78 : 34;
+        }
+        if (time + start > most) most = time + start;
+    }
+    if (!most && !mem) {
+        f.minutes = 1440;                   // (0x21420: [0x8894] = 1 - a day)
+        return f;
+    }
+    if (most_heal && lost < most_heal) most = static_cast<int>(static_cast<long>(most) * lost / most_heal);
+    f.minutes = most + mem + cure_time;
     return f;
 }
 

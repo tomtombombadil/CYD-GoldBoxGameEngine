@@ -4354,6 +4354,12 @@ void ready_item(int i, pic::Canvas& c)
     uint8_t* r = ch.items[i];
     const items::Item it{r};
     char t[64];
+    // (Gateway: Ready on a scroll - its type's slot 11-13 - does nothing at
+    // all, GAME.OVR 0x2F1C1 through 0x3B275; Curse's readies it)
+    if (d->prof->game == games::Game::GatewayToTheSavageFrontier) {
+        const int sl = names->type(it.type()).slot;
+        if (sl >= 11 && sl <= 13) return;
+    }
     if (it.readied()) {
         if (it.cursed()) {
             note(c, d->w_cursed);
@@ -5617,6 +5623,7 @@ void end_magic();
 magic::Scrolls scroll_facts();
 void open_alter(pic::Canvas& c);
 void fix_party(pic::Canvas& c);
+bool gw_fix_round_end(pic::Canvas& c);
 bool keep_memorizing();             // (Settings' Keep Memorizing - below, with the options)
 
 extern bool cast_event;
@@ -11393,6 +11400,8 @@ struct RestRun {
     int  unit = 2;                  // being set: 2 minutes, 3 hours, 4 days
     bool running = false, from_magic = false, interrupted = false;
     bool fix = false;               // Fix's rest: `fix_heal` shared out at its end
+    int  fix_round = 0;             // (Gateway: its Fix's rounds, up to 4)
+    bool fix_cure = false;          // (Gateway: the diseases cured at the rest's end)
     bool ship = false;              // Treasures' PROGRAM 4: the script goes on after it
     int  fix_heal = 0;
     uint32_t pause_until = 0;       // a message stays a moment
@@ -11681,7 +11690,13 @@ void rest_tick(uint32_t now, pic::Canvas& c)
     draw_position(c);
     if (rest.left <= 0) {
         rest.running = false;
-        if (rest.fix) {
+        if (rest.fix && d->prof->variant.gw_fix) {
+            if (gw_fix_round_end(c)) {
+                draw_party(c, 17);
+                return;
+            }
+            draw_party(c, 17);
+        } else if (rest.fix) {
             spells::fix_heal(*pt, rest.fix_heal);
             draw_party(c, 17);
         }
@@ -11692,8 +11707,69 @@ void rest_tick(uint32_t now, pic::Canvas& c)
 // Fix (the camp's): the healers' rest, then their healing shared out (the
 // time as the games work it out; resting as Rest does - an encounter or
 // stopping early: no healing)
+// Gateway's (GAME.OVR 0x2158D): a round - "Nothing to fix" when nothing is
+// to do, else the rest its plan works out; at the rest's end the diseases
+// cured (by one who knows Cure Disease - 0x20EF8), the healing shared out,
+// and while hit points are still lost or spells still to be memorized
+// another round, up to 4 (fix_round_end)
+bool gw_fix_round(pic::Canvas& c, int round)
+{
+    const auto& m = d->prof->magic;
+    const spells::FixPlan f = spells::fix_plan_gw(*pt, mrules->tables, m.camp, m.n_camp, rng, m.facts.disease, names);
+    plat::log("[play] Fix (Gateway) round %d: %d minutes, %d hit points to share, cure %d, nothing %d\n", round, f.minutes, f.heal,
+              (int)f.cure_disease, (int)f.nothing);
+    if (f.nothing) {
+        if (round == 0) {
+            char t[40];
+            ow(d->prof->variant.gw_fix, t, sizeof t);
+            note(c, t);
+        }
+        return false;
+    }
+    rest = RestRun{};
+    rest.left = f.minutes;
+    rest.fix = true;
+    rest.fix_heal = f.heal;
+    rest.fix_round = round;
+    rest.fix_cure = f.cure_disease;
+    screen = Screen::Rest;
+    text::clear(c, text::kTextArea);
+    dirty_rows(17, 22);
+    rest.running = true;
+    magic::begin(rest.r);
+    rest.r.paladin_cure = profile::view_facts(d->prof->game).paladin_cure;
+    clear_menu_line(c);
+    draw_rest_time(c);
+    return true;
+}
+
+// Gateway's Fix after a round's rest (not interrupted): true if another began
+bool gw_fix_round_end(pic::Canvas& c)
+{
+    const auto& mf = d->prof->magic.facts;
+    if (rest.fix_cure)
+        for (int i = 0; i < pt->count; ++i)
+            for (int k = 0; k < 4; ++k)
+                if (mf.disease[k] && rules::remove_affects(pt->m[i], mf.disease[k]) > 0)
+                    for (uint8_t also : mf.disease_with[k])
+                        if (also) rules::remove_affects(pt->m[i], also);
+    spells::fix_heal(*pt, rest.fix_heal);
+    for (int i = 0; i < pt->count && names; ++i) rules::recalc(pt->m[i], *names, d->facts);
+    const int next = rest.fix_round + 1;
+    if (next >= 4 || (!spells::hp_lost_living(*pt) && !spells::pending_minutes(*pt, mrules->tables, names))) return false;
+    return gw_fix_round(c, next);
+}
+
 void fix_party(pic::Canvas& c)
 {
+    if (d->prof->variant.gw_fix) {
+        if (!load_magic()) {
+            error(c, magic_error());
+            return;
+        }
+        gw_fix_round(c, 0);
+        return;
+    }
     if (spells::hp_lost(*pt) <= 0) return;
     if (!load_magic()) {
         error(c, magic_error());

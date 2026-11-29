@@ -131,6 +131,9 @@ struct Facts {
     // before each word): no disease, the intellect back from this effect (its
     // Feeblemind's - the cures' - too with the Game Fixes); 0: the cures'
     uint8_t heal_feeble = 0;
+    // Effects Dispel Magic never takes (Gateway's, GAME.OVR 0x37FF3: a set at
+    // cs:0x3459 - 0x0D and 0x3A, those engulfed / held fast); 0: none
+    uint8_t dispel_keep[2] = {};
 };
 // A spell's time in minutes outside fights: the rolled ones as `f.timed`
 // says, else the spell table's (fixed + per level)
@@ -162,11 +165,25 @@ int item_power(const party::Character& user, const classes::Tables& t, int spell
 struct FixPlan {
     int minutes = 0;                    // the rest
     int heal = 0;                       // hit points to share out after it
+    bool nothing = false;               // (Gateway) "Nothing to fix"
+    bool cure_disease = false;          // (Gateway) everyone's diseases cured after the rest
 };
 int hp_lost(const party::Party& p);
 // The rest and the healing (dice rolled now) for the cure spells (the camp
 // table's Heal spells) held and memorized by the party's healers (okay)
 FixPlan fix_plan(const party::Party& p, const classes::Tables& t, const CampSpell* camp, int n_camp, create::Dice& d);
+// Gateway's Fix (GAME.OVR 0x2158D, one of its up to 4 rounds): as fix_plan
+// but the healers' time scaled by lost / their healing (0x212DE - Curse's
+// divides by their quotient), plus 15 minutes a level of each spell still
+// to be memorized or scribed in the party (0x2119F, `pending_minutes`), plus
+// 45 minutes a turn for those who know Cure Disease (record 0x79 + 38, the
+// okay ones) to cure the diseased (effects `ill`, 0x21018); nothing at all
+// to do: `nothing`; no healing time and nothing pending: a day's rest. The
+// lost hit points leave out the dead (0x210FD)
+FixPlan fix_plan_gw(const party::Party& p, const classes::Tables& t, const CampSpell* camp, int n_camp, create::Dice& d,
+                    const uint8_t ill[3], const items::Names* names);
+int hp_lost_living(const party::Party& p);
+int pending_minutes(const party::Party& p, const classes::Tables& t, const items::Names* names);
 // Shares `heal` out in party order, each up to their most; what's left
 int fix_heal(party::Party& p, int heal);
 
