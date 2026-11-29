@@ -2183,8 +2183,15 @@ the Project as claude/TODO.md.
       the speed x 100 ms (GAME.OVR 0x3961 -> START 0x540:0xBF7, DS 0x67D6 = the speed) as the engine;
       DOSBox showed ~0.08 s a frame - Turbo Pascal's Delay runs short there, not the game's rule. Secret's
       29 list: done.
-- [ ] The Dark Queen's own scroll bundles (DQK.EXE: "Too many Bundles!", "in Bundle", "Scroll Bundle won't
-      fit into Vault!") - not in the engine; the Scroll Bundles Enhancement leaves the Queen out until then.
+- [x] The Dark Queen's own scroll bundles (2026-11-29; the Project's claude/queen_bundle_facts.md): DQK.EXE
+      carries Secret's bundle code (type 0x49, the scrolls chained at item +0x39 and written after the bundle's
+      17-byte record; cast from a bundle 0x59AEE, Halve, Sell, Id's "Fool! ...", the vault's limits) but
+      nothing in the game makes one: its Join (0x5EB8A) only piles identical items - in DOSBox a Cleric and a
+      White Mage Scroll stay two scrolls -, no ITEM.DAT row is type 0x49, Death Knights (its import) has none.
+      The engine needs nothing for the original's play.
+- [ ] Tom: the Scroll Bundles Enhancement for the Queen too? It would make real Queen bundles (type 0x49 +
+      the scrolls after it, DQK's own file format - the original reads them and uses / halves / sells them).
+      Until asked, the Enhancement leaves the Queen out.
 - [x] Secret's years: its clock ages everyone a year at 100 years (DS 0x4C0A, GAME.OVR 0x2B912) - v0.226.1:
       `OpSet::year_limit` (Secret 100; Curse / PoolRad / Gateway / Champions 256 from their limit tables -
       every DAX clock ages everyone at its limit), Age with Time covers Secret.
