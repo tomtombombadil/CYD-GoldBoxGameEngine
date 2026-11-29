@@ -1,5 +1,6 @@
 #include "cluebook.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
@@ -235,10 +236,27 @@ void cut(const Map& m, const Page& pg, uint8_t* pic, int n, int sq)
 
 // A map put together from pieces: the book's numbers round each piece are the piece's own (the Sewers' rows run on
 // 16 - 47 down its strips), so the margin is cleared and the map's own 0 - 15 drawn there, above the columns and
-// left of the rows, in the books' blue (the engine's Clear font's digits)
+// left of the rows, in the book's own ink (its walls' colour - Champions' red, Curse's blue; the engine's Clear font's
+// digits)
 void numbers(uint8_t* pic, int n, int sq)
 {
     const int band = static_cast<int>(kMargin * sq);
+    uint8_t ink[3] = {40, 64, 160};
+    {
+        // (the walls' colour: the mean of the picture's strongly inked pixels, darkest half)
+        uint64_t sum[3] = {0, 0, 0}, count = 0;
+        for (int y = band; y < n - band; y += 2)
+            for (int x = band; x < n - band; x += 2) {
+                const uint8_t* p = pic + (static_cast<size_t>(y) * n + x) * 3;
+                const int mx = std::max(p[0], std::max(p[1], p[2])), mn = std::min(p[0], std::min(p[1], p[2]));
+                if ((p[0] + p[1] + p[2]) / 3 < 120 || (mx - mn > 90 && mn < 150)) {
+                    for (int c = 0; c < 3; ++c) sum[c] += p[c];
+                    ++count;
+                }
+            }
+        if (count > 50)
+            for (int c = 0; c < 3; ++c) ink[c] = static_cast<uint8_t>(sum[c] / count);
+    }
     for (int y = 0; y < n; ++y)
         for (int x = 0; x < n; ++x)
             if (x < band - 1 || y < band - 1 || x > n - band || y > n - band)
@@ -260,9 +278,9 @@ void numbers(uint8_t* pic, int n, int sq)
                 const int x = x0 + dx, y = y0 + dy;
                 if (x < 0 || y < 0 || x >= n || y >= n) continue;
                 uint8_t* p = pic + (static_cast<size_t>(y) * n + x) * 3;
-                p[0] = 40;
-                p[1] = 64;
-                p[2] = 160;
+                p[0] = ink[0];
+                p[1] = ink[1];
+                p[2] = ink[2];
             }
     };
     for (int i = 0; i < 16; ++i) {

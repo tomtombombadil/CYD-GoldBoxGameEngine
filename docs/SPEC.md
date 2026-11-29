@@ -3632,6 +3632,9 @@ the game's Settings (As Original: all of them).
   puts them together into the one picture, the margin's numbers drawn by the engine (the pieces' own run on - the
   Sewers' rows 16 - 47); each piece's name with its squares (the Crystal Ball names the piece the party is in).
   Found by tools/cluebook/piecefind.py / assign.py / piecewarp.py (pieces_<game>.json, checked by eye).
+  v0.229.0: pieces drawn inside other maps' blank places too (Curse's Shrine of Bane in Zhentil Keep, the Temple's
+  Level 2, Oxam's Tower round Dagger Falls; Champions' Throtl Temple, Kernen Base; Knights' Cekos; PoolRad's Sorcerer's
+  Island; Secret's Dungeon Levels 2 / 1); the margin's numbers in the book's own ink.
 - **Secret's outdoor fights** (v0.210.0): Secret has no terrain table
   (our facts); the engine read its flags from leftover memory, so its
   outdoor fields varied with what was there before (found by the toggle

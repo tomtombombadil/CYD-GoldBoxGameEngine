@@ -1,25 +1,528 @@
 {
-  "_": "Curse's maps drawn in pieces (tools/cluebook/piecefind.py and assign.py, checked by eye): each piece's page, where the map's square (0, 0) falls at 100 dpi if the piece's grid ran on (x, y), the squares it draws (rectangles x0, y0, x1, y1) and its name. Positions and our own names only.",
-  "GEO2.DAX:1": [
-    {"page": 6, "at": [295, 65], "rects": [[0, 0, 8, 16]], "name": "Tilverton City"},
-    {"page": 6, "at": [675, 70], "rects": [[8, 0, 16, 16]], "name": "Tilverton Thieves' Guild"}],
-  "GEO2.DAX:3": [
-    {"page": 7, "at": [99, 102], "rects": [[0, 0, 5, 16]], "name": "Tilverton Sewers"},
-    {"page": 7, "at": [221, 103], "rects": [[5, 0, 10, 16]], "name": "Tilverton Sewers"},
-    {"page": 7, "at": [392, 104], "rects": [[10, 0, 16, 16]], "name": "Tilverton Sewers"}],
-  "GEO5.DAX:50": [
-    {"page": 9, "at": [581, 73], "rects": [[0, 0, 6, 16]], "name": "The Village of Haptooth"},
-    {"page": 10, "at": [-11, 70], "rects": [[6, 0, 16, 16]], "name": "The Cave of the Dracolich"}],
-  "GEO5.DAX:51": [
-    {"page": 11, "at": [290, 2], "rects": [[0, 5, 8, 16]], "name": "The Wizard's Tower, Level 1"},
-    {"page": 11, "at": [126, 268], "rects": [[8, 6, 15, 13]], "name": "The Wizard's Tower, Level 2"},
-    {"page": 11, "at": [445, 104], "rects": [[9, 0, 15, 6]], "name": "The Wizard's Tower, Level 3"},
-    {"page": 11, "at": [550, 342], "rects": [[4, 0, 9, 5]], "name": "The Wizard's Tower, Level 4"},
-    {"page": 11, "at": [902, 102], "rects": [[0, 0, 4, 4]], "name": "The Wizard's Tower, Roof"}],
-  "GEO3.DAX:17": [
-    {"page": 13, "at": [610, 112], "rects": [[0, 0, 8, 16]], "name": "The Pit of Moander, Level 1"},
-    {"page": 13, "at": [672, 111], "rects": [[8, 0, 16, 16]], "name": "The Pit of Moander, Level 2"}],
-  "GEO4.DAX:37": [
-    {"page": 22, "at": [31, 18], "rects": [[0, 3, 16, 9], [0, 9, 11, 10], [0, 10, 3, 12]], "name": "Dagger Falls Dungeon"},
-    {"page": 22, "at": [31, 444], "rects": [[11, 9, 16, 10], [3, 10, 16, 12], [0, 12, 16, 16]], "name": "Dagger Falls Caverns"}]
+ "_": "Curse's maps drawn in pieces (tools/cluebook/piecefind.py and assign.py, checked by eye): each piece's page, where the map's square (0, 0) falls at 100 dpi if the piece's grid ran on (x, y), the squares it draws (rectangles x0, y0, x1, y1) and its name. Positions and our own names only.",
+ "GEO2.DAX:1": [
+  {
+   "page": 6,
+   "at": [
+    295,
+    65
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     8,
+     16
+    ]
+   ],
+   "name": "Tilverton City"
+  },
+  {
+   "page": 6,
+   "at": [
+    675,
+    70
+   ],
+   "rects": [
+    [
+     8,
+     0,
+     16,
+     16
+    ]
+   ],
+   "name": "Tilverton Thieves' Guild"
+  }
+ ],
+ "GEO2.DAX:3": [
+  {
+   "page": 7,
+   "at": [
+    99,
+    102
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     5,
+     16
+    ]
+   ],
+   "name": "Tilverton Sewers"
+  },
+  {
+   "page": 7,
+   "at": [
+    221,
+    103
+   ],
+   "rects": [
+    [
+     5,
+     0,
+     10,
+     16
+    ]
+   ],
+   "name": "Tilverton Sewers"
+  },
+  {
+   "page": 7,
+   "at": [
+    392,
+    104
+   ],
+   "rects": [
+    [
+     10,
+     0,
+     16,
+     16
+    ]
+   ],
+   "name": "Tilverton Sewers"
+  }
+ ],
+ "GEO5.DAX:50": [
+  {
+   "page": 9,
+   "at": [
+    581,
+    73
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     6,
+     16
+    ]
+   ],
+   "name": "The Village of Haptooth"
+  },
+  {
+   "page": 10,
+   "at": [
+    -11,
+    70
+   ],
+   "rects": [
+    [
+     6,
+     0,
+     16,
+     16
+    ]
+   ],
+   "name": "The Cave of the Dracolich"
+  }
+ ],
+ "GEO5.DAX:51": [
+  {
+   "page": 11,
+   "at": [
+    290,
+    2
+   ],
+   "rects": [
+    [
+     0,
+     5,
+     8,
+     16
+    ]
+   ],
+   "name": "The Wizard's Tower, Level 1"
+  },
+  {
+   "page": 11,
+   "at": [
+    126,
+    268
+   ],
+   "rects": [
+    [
+     8,
+     6,
+     15,
+     13
+    ]
+   ],
+   "name": "The Wizard's Tower, Level 2"
+  },
+  {
+   "page": 11,
+   "at": [
+    445,
+    104
+   ],
+   "rects": [
+    [
+     9,
+     0,
+     15,
+     6
+    ]
+   ],
+   "name": "The Wizard's Tower, Level 3"
+  },
+  {
+   "page": 11,
+   "at": [
+    550,
+    342
+   ],
+   "rects": [
+    [
+     4,
+     0,
+     9,
+     5
+    ]
+   ],
+   "name": "The Wizard's Tower, Level 4"
+  },
+  {
+   "page": 11,
+   "at": [
+    902,
+    102
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     4,
+     4
+    ]
+   ],
+   "name": "The Wizard's Tower, Roof"
+  }
+ ],
+ "GEO3.DAX:17": [
+  {
+   "page": 13,
+   "at": [
+    610,
+    112
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     8,
+     16
+    ]
+   ],
+   "name": "The Pit of Moander, Level 1"
+  },
+  {
+   "page": 13,
+   "at": [
+    672,
+    111
+   ],
+   "rects": [
+    [
+     8,
+     0,
+     16,
+     16
+    ]
+   ],
+   "name": "The Pit of Moander, Level 2"
+  }
+ ],
+ "GEO4.DAX:37": [
+  {
+   "page": 22,
+   "at": [
+    31,
+    18
+   ],
+   "rects": [
+    [
+     0,
+     3,
+     2,
+     9
+    ],
+    [
+     4,
+     3,
+     13,
+     4
+    ],
+    [
+     4,
+     4,
+     16,
+     9
+    ],
+    [
+     2,
+     6,
+     4,
+     9
+    ],
+    [
+     0,
+     9,
+     11,
+     10
+    ],
+    [
+     0,
+     10,
+     3,
+     12
+    ]
+   ],
+   "name": "Dagger Falls Dungeon"
+  },
+  {
+   "page": 22,
+   "at": [
+    31,
+    444
+   ],
+   "rects": [
+    [
+     11,
+     9,
+     16,
+     10
+    ],
+    [
+     3,
+     10,
+     16,
+     12
+    ],
+    [
+     0,
+     12,
+     16,
+     16
+    ]
+   ],
+   "name": "Dagger Falls Caverns"
+  },
+  {
+   "page": 21,
+   "at": [
+    586,
+    99
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     6,
+     3
+    ],
+    [
+     2,
+     3,
+     4,
+     6
+    ]
+   ],
+   "name": "Oxam's Tower, Level 1"
+  },
+  {
+   "page": 21,
+   "at": [
+    463,
+    275
+   ],
+   "rects": [
+    [
+     6,
+     0,
+     11,
+     3
+    ]
+   ],
+   "name": "Oxam's Tower, Level 2"
+  },
+  {
+   "page": 21,
+   "at": [
+    402,
+    333
+   ],
+   "rects": [
+    [
+     11,
+     0,
+     13,
+     3
+    ]
+   ],
+   "name": "Oxam's Tower, Level 2"
+  },
+  {
+   "page": 21,
+   "at": [
+    507,
+    98
+   ],
+   "rects": [
+    [
+     13,
+     0,
+     15,
+     2
+    ]
+   ],
+   "name": "Oxam's Tower, Level 3"
+  },
+  {
+   "page": 21,
+   "at": [
+    506,
+    160
+   ],
+   "rects": [
+    [
+     13,
+     2,
+     15,
+     4
+    ]
+   ],
+   "name": "Oxam's Tower, Level 4"
+  },
+  {
+   "page": 21,
+   "at": [
+    463,
+    266
+   ],
+   "rects": [
+    [
+     15,
+     2,
+     16,
+     4
+    ]
+   ],
+   "name": "Oxam's Tower, Level 5"
+  },
+  {
+   "page": 21,
+   "at": [
+    611,
+    256
+   ],
+   "rects": [
+    [
+     15,
+     0,
+     16,
+     1
+    ]
+   ],
+   "name": "Oxam's Tower, Level 6"
+  },
+  {
+   "page": 21,
+   "at": [
+    608,
+    324
+   ],
+   "rects": [
+    [
+     15,
+     1,
+     16,
+     2
+    ]
+   ],
+   "name": "Oxam's Tower, Level 7"
+  }
+ ],
+ "GEO4.DAX:32": [
+  {
+   "page": 15,
+   "at": [
+    20,
+    84
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     16,
+     8
+    ],
+    [
+     10,
+     8,
+     16,
+     16
+    ]
+   ],
+   "name": "Zhentil Keep"
+  },
+  {
+   "page": 15,
+   "at": [
+    590,
+    -88
+   ],
+   "rects": [
+    [
+     0,
+     8,
+     10,
+     16
+    ]
+   ],
+   "name": "The Shrine of Bane"
+  }
+ ],
+ "GEO6.DAX:67": [
+  {
+   "page": 19,
+   "at": [
+    26,
+    66
+   ],
+   "rects": [
+    [
+     8,
+     0,
+     16,
+     8
+    ],
+    [
+     0,
+     8,
+     16,
+     16
+    ]
+   ],
+   "name": "The Grand Ruined Temple, Level 1"
+  },
+  {
+   "page": 19,
+   "at": [
+    28,
+    438
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     8,
+     8
+    ]
+   ],
+   "name": "The Grand Ruined Temple, Level 2"
+  }
+ ],
+ "_c": 20
 }

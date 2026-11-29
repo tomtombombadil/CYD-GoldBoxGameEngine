@@ -47,7 +47,19 @@ if __name__ == '__main__':
     pages = [int(p) for p in sys.argv[4].split(',')]
     want = set(sys.argv[5].split(',')) if sys.argv[5] else None
     blocks = [b for b in geo_blocks(geo) if not want or b['name'] in want]
-    Ls = {p: page_lines(render(pdf, p, 100)) for p in pages}
+    # DOWN=2 (environment): the lines found at 100 dpi, then halved (a 2 x 2 block's most) - four times quicker,
+    # positions to 2 pixels; (x, y) in the results stay 100 dpi's
+    import os
+    down = int(os.environ.get('DOWN', '1'))
+    def lines(p):
+        L = page_lines(render(pdf, p, 100))
+        if down > 1:
+            h, w = L.shape[0] // down * down, L.shape[1] // down * down
+            L = L[:h, :w].reshape(h // down, down, w // down, down).max(axis=(1, 3))
+        return L
+    Ls = {p: lines(p) for p in pages}
+    Ls = {p: L for p, L in Ls.items() if L.mean() >= 0.02 / down}     # (pages with drawn lines enough)
+    c /= down
     shape = (max(L.shape[0] for L in Ls.values()), max(L.shape[1] for L in Ls.values()))
     PF = {p: fft.rfft2(L, s=shape) for p, L in Ls.items()}
     sizes = [tuple(map(int, z.split('x'))) for z in sys.argv[7].split(',')] if len(sys.argv) > 7 else None
@@ -58,12 +70,12 @@ if __name__ == '__main__':
         for r in rects(sizes=sizes):
             t, s = rect_template(H, V, r, c, M)
             ts, ss = t.sum(), max(s.sum(), 1)
-            if ts < (6 if sizes else 20) * c: continue
+            if ts < (6 if sizes else 20) * c: continue     # (c: this run's square)
             T = np.conj(fft.rfft2(t, s=shape)); S = np.conj(fft.rfft2(s, s=shape))
             for p, P in PF.items():
                 sc = fft.irfft2(P * T, s=shape, workers=-1) / ts - fft.irfft2(P * S, s=shape, workers=-1) / ss
                 i = np.unravel_index(np.argmax(sc), sc.shape)
-                res.append((float(sc[i]), p, bk['name'], r, int(i[1]) + M, int(i[0]) + M))
+                res.append((float(sc[i]), p, bk['name'], r, (int(i[1]) + M) * down, (int(i[0]) + M) * down))
         best = sorted([q for q in res if q[2] == bk['name']], reverse=True)[:4]
         print(bk['name'], [(round(a, 2), p, r, x, y) for a, p, _, r, x, y in best], flush=True)
     json.dump(res, open(sys.argv[6], 'w'))
