@@ -116,6 +116,26 @@ static void b_suit(party::Character& ch, const uint8_t* r)
     if (b_kind(r) == BNeedGiant) ch.rec[0x10] = ch.rec[0x11] = 19;
 }
 
+// Gateway ships no saved game, so save A is whatever party the tester made
+// (the 2026-10-24 one - ARNOLD, CLEO, MERL, THEA - was lost with the
+// scratch space): the roles by single class, the indexes as before when
+// a class is missing (0 cleric, 2 fighter, 5 magic-user, 6 thief)
+static void b_roles()
+{
+    int f = -1, c = -1, m = -1, t = -1;
+    for (int i = 0; i < play::pt->count; ++i) {
+        const int k = play::pt->m[i].cls();
+        if (k == 2 && f < 0) f = i;
+        if (k == 0 && c < 0) c = i;
+        if (k == 5 && m < 0) m = i;
+        if (k == 6 && t < 0) t = i;
+    }
+    if (f >= 0) kA = f;
+    if (c >= 0) bm_cl = c;
+    if (m >= 0) bm_mu = m;
+    if (t >= 0) bm_th = t;
+}
+
 // ---- A test character: party member `who` as loaded, no items, no effects
 static party::Character b_saved[party::kMaxParty];
 
@@ -2209,12 +2229,7 @@ static void behave_items()
         bm_cl = 3;
         bm_th = 5;
     }
-    if (gateway()) {                                // (its test save A: ARNOLD fighter, CLEO cleric, MERL
-        kA = 0;                                     // magic-user, THEA thief)
-        bm_mu = 4;
-        bm_cl = 1;
-        bm_th = 5;
-    }
+    if (gateway()) b_roles();                       // (no stock party: whatever save A holds - by class)
     // The records as the player gets them: an item the original got wrong
     // fixed when that's on (CYD_ITEM_FIXES; Pool's Flame Tongue)
     for (int k = 0; k < b_n_items; ++k)
@@ -2282,12 +2297,7 @@ static void behave_itemtest()
         bm_cl = 3;
         bm_th = 5;
     }
-    if (gateway()) {                                // (its test save A: ARNOLD fighter, CLEO cleric, MERL
-        kA = 0;                                     // magic-user, THEA thief)
-        bm_mu = 4;
-        bm_cl = 1;
-        bm_th = 5;
-    }
+    if (gateway()) b_roles();                       // (no stock party: whatever save A holds - by class)
     FILE* rep = getenv("ITEMTEST_REPORT") ? fopen(getenv("ITEMTEST_REPORT"), "w") : nullptr;
     find_guys();                                    // (the game's own characters, as its Add Character)
     pt->clear();
