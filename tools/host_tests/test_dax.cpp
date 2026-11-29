@@ -10587,7 +10587,7 @@ static void test_cluebook()
     for (int b = 0; b < cluebook::kBookCount; ++b)
         for (int i = 0; i < cluebook::kBooks[b].n; ++i) {
             const cluebook::Map& m = cluebook::kBooks[b].maps[i];
-            CHECK(m.x0 < m.x1 && m.y0 < m.y1 && m.x1 <= 16 && m.y1 <= 16);
+            CHECK(m.x0 < m.x1 && m.y0 < m.y1 && m.x1 <= m.w && m.y1 <= m.h);
             if (m.page == 0) {
                 // (squares the book leaves blank, drawn by the engine: never a map's first row)
                 CHECK(i > 0 && cluebook::kBooks[b].maps[i - 1].geo == m.geo &&
@@ -10598,7 +10598,7 @@ static void test_cluebook()
             cluebook::grid_point(m, m.x0, m.y0, &x0, &y0);
             cluebook::grid_point(m, m.x1, m.y1, &x1, &y1);
             CHECK(x0 >= -0.05f && x1 <= 1.05f && x1 > x0 && y1 > y0 && m.page >= 1);
-            CHECK(m.x0 < m.x1 && m.y0 < m.y1 && m.x1 <= 16 && m.y1 <= 16);
+            CHECK(m.x0 < m.x1 && m.y0 < m.y1 && m.x1 <= m.w && m.y1 <= m.h);
             for (int k = 0; k < i; ++k) {
                 const cluebook::Map& o = cluebook::kBooks[b].maps[k];
                 if (o.geo != m.geo || o.block != m.block) continue;
@@ -10614,6 +10614,26 @@ static void test_cluebook()
         for (int i = 0; curse && i < curse->n; ++i)
             if (curse->maps[i].geo == 2 && curse->maps[i].block == 3) ++pieces;
         CHECK(pieces == 3);     // (the Sewers' three strips)
+    }
+    {
+        // (the Dark Queen's: GEO.GLB's maps, their own sizes - Luminari's 24 x 27, its levels in pieces; every map
+        // 16 x 16 in the other books)
+        const cluebook::Book* q = cluebook::find(games::Game::DarkQueenOfKrynn, 32);
+        CHECK(q != nullptr);
+        int lum = 0;
+        for (int i = 0; q && i < q->n; ++i) {
+            const cluebook::Map& m = q->maps[i];
+            CHECK(m.geo == cluebook::kGlb);
+            if (m.block == 22 && m.page) {
+                ++lum;
+                CHECK(m.w == 24 && m.h == 27);
+            }
+        }
+        CHECK(lum >= 6);
+        for (int b = 0; b < cluebook::kBookCount; ++b)
+            if (cluebook::kBooks[b].game != games::Game::DarkQueenOfKrynn)
+                for (int i = 0; i < cluebook::kBooks[b].n; ++i)
+                    CHECK(cluebook::kBooks[b].maps[i].w == 16 && cluebook::kBooks[b].maps[i].h == 16);
     }
 }
 

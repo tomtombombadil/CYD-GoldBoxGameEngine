@@ -46,6 +46,11 @@ with ink - and its walls on the lines), as rectangles; the result checked by eye
 `piecewarp.py <game> <pdf>` fits each piece's grid (pwarp_<game>.json), which maketable.py turns into a row a
 rectangle. `makemaps.cpp` runs the engine's cluebook::make on the PC (the pictures: scratch only).
 
+The Dark Queen (GEO.GLB's maps, any size, no grid in its book): `glbtxt.cpp` (its maps as text), `queen.py search`
+(a map's walls against a page box's lines, any size and place), `pieces_QUEEN.json` (the places found, our names),
+`queen.py table` (the grids fitted, the Queen's rows written into cluebook_tables.cpp - maketable.py keeps them),
+`queen.py overlay` (each piece's walls over its page, to check by eye).
+
 Pieces inside maps already found (2026-11-28): `missing.py`-style check (a table map's squares whose game walls the
 drawing lacks), that region looked for on every page (a rectangle template, FFT); `piecefind.py` with DOWN=2 halves the
 pages for the strip search of every map left out (four times quicker). Each find is checked by eye: the page cut at

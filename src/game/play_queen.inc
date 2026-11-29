@@ -253,6 +253,9 @@ __attribute__((noinline)) void q_load_map(int id)
         if (hlib::find_entry(src, static_cast<uint16_t>(id), pos, n)) geo::load_hlib(src, pos, n, d->map);
         f.close();
     }
+    // (map_source: the cluebook's maps are kept by file and id - CM_GEO_<id>.IMG)
+    strlcpy(d->map_file, d->map.loaded ? "GEO.GLB" : "", sizeof d->map_file);
+    d->map_block = d->map.loaded ? id : -1;
     plat::log("[play] map %d of GEO.GLB: %s (%dx%d)\n", id, d->map.loaded ? "ok" : "missing", d->map.w, d->map.h);
 }
 

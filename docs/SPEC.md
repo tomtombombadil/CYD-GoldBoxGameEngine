@@ -3665,6 +3665,15 @@ the game's Settings (As Original: all of them).
   Radiance and Champions.
   v0.233.0: pieces drawn apart on a page or unwrapped across the map's edge, a spread's second picture (`Map::pic`);
   153 of the games' 199 maps have their cluebook's picture.
+  v0.239.0 (Tom, 2026-11-29: "go ahead with #1"): **the Dark Queen's** (its Steam cluebook) - GEO.GLB's maps, 10 x 10
+  to 39 x 20 squares, several levels packed in one (Luminari's pods, the Palace's rings, Hawkbluff's levels): `Map::w,
+  h` (16 x 16 for the rest), `Map::geo` = `kGlb`, the block GEO.GLB's id; the picture (w + 2.2) x (h + 2.2) squares;
+  `play::map_source` names "GEO.GLB" and the id. No grid printed in that book, so tools/cluebook/queen.py (search: a
+  map's walls against the page's lines, any size and place; table: grids fitted from the walls, each piece cut to the
+  squares its page shows, the rest left to the engine) from pieces_QUEEN.json (our own area names). 15 of its 20 maps
+  (36 levels and areas); not found: Naulidis, the Air Bubble, Hulderfolk Wood, Aldinanachru's Ground / Guest Room
+  Levels, the Tower of Flame's Levels 0 / 3, the Abyss, Hawkbluff's Level Three / Dungeon (the books' drawings and
+  the game's maps differ, or a map the search misses) - their squares drawn from the game's map.
 - **Secret's outdoor fights** (v0.210.0): Secret has no terrain table
   (our facts); the engine read its flags from leftover memory, so its
   outdoor fields varied with what was there before (found by the toggle

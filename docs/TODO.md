@@ -3914,7 +3914,12 @@ the Project as claude/TODO.md.
 - [x] A checking tool (tools/cluebook): each Steam cluebook map found and matched to its game map by itself.
 - [ ] Reading each side's symbol (wall / door / secret door / archway / stairs) reliably in every book's style -
       the dotted grid lines and room numbers fool the first tries.
-- [ ] Pools of Darkness: maps drawn as four quarters; the Dark Queen's (HLIB); the GOG cluebooks (Tom added them).
+- [ ] Pools of Darkness: maps drawn as four quarters (done v0.231.0); the GOG cluebooks (Tom added them).
+- [x] v0.239.0: the Dark Queen's Steam cluebook (tools/cluebook/queen.py, pieces_QUEEN.json): 15 of 20 maps.
+- [ ] The Dark Queen's left: Naulidis (p6), the Passageway / Air Bubble (p7), Hulderfolk Wood (p15), Aldinanachru's
+      Ground / Guest Room Levels (p23), the Tower of Flame Levels 0 / 3 (p25 - 26), the Abyss (p27), Hawkbluff Level
+      Three / Dungeon (p19 - 20); maps 2, 24, 26, 63, 66 unplaced. Blackwater Glade's piece takes in the page's text
+      under its map (its bounding rows).
 - [ ] The secret-door rule (play::map_secret: a passable side of a plain wall type, the step script asked) against
       the cluebooks' S-hooks. Found 2026-11-27: the map data can't tell a secret door from a door (both door code 1,
       the same both ways); the look is the wall type's picture. The cluebooks' symbols (Tom, 2026-11-27): a secret door is

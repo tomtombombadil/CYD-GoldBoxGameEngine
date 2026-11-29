@@ -210,18 +210,18 @@ int first_of(const Book& b, int i)
     return i;
 }
 
-// Row m's squares cut from its page into the picture (n x n, sq pixels a square, kMargin squares round the grid),
+// Row m's squares cut from its page into the picture (nw x nh, sq pixels a square, kMargin squares round the grid),
 // straightened by its grid; a whole map with its margin (the book's own row and column numbers), a piece only its
 // squares and a hair round them (its border line whole where it meets another piece)
-void cut(const Map& m, const Page& pg, uint8_t* pic, int n, int sq)
+void cut(const Map& m, const Page& pg, uint8_t* pic, int nw, int nh, int sq)
 {
     const bool whole = m.whole();
     constexpr float kHair = 0.07f;
-    for (int oy = 0; oy < n; ++oy)
-        for (int ox = 0; ox < n; ++ox) {
+    for (int oy = 0; oy < nh; ++oy)
+        for (int ox = 0; ox < nw; ++ox) {
             const float u = (ox + 0.5f) / sq - kMargin, v = (oy + 0.5f) / sq - kMargin;
             if (!whole && (u < m.x0 - kHair || u >= m.x1 + kHair || v < m.y0 - kHair || v >= m.y1 + kHair)) continue;
-            uint8_t* d = pic + (static_cast<size_t>(oy) * n + ox) * 3;
+            uint8_t* d = pic + (static_cast<size_t>(oy) * nw + ox) * 3;
             if (!whole && (d[0] != 255 || d[1] != 255 || d[2] != 255)) continue;   // (an earlier piece's line)
             float fx, fy;
             grid_point(m, u, v, &fx, &fy);
@@ -242,16 +242,16 @@ void cut(const Map& m, const Page& pg, uint8_t* pic, int n, int sq)
 }
 
 // The book's ink in a picture (its walls' colour): the mean of its strongly inked pixels; fallback a blue
-void ink_of(const uint8_t* pic, int n, int sq, uint8_t ink[3])
+void ink_of(const uint8_t* pic, int nw, int nh, int sq, uint8_t ink[3])
 {
     const int band = static_cast<int>(kMargin * sq);
     ink[0] = 40;
     ink[1] = 64;
     ink[2] = 160;
     uint64_t sum[3] = {0, 0, 0}, count = 0;
-    for (int y = band; y < n - band; y += 2)
-        for (int x = band; x < n - band; x += 2) {
-            const uint8_t* p = pic + (static_cast<size_t>(y) * n + x) * 3;
+    for (int y = band; y < nh - band; y += 2)
+        for (int x = band; x < nw - band; x += 2) {
+            const uint8_t* p = pic + (static_cast<size_t>(y) * nw + x) * 3;
             const int mx = std::max(p[0], std::max(p[1], p[2])), mn = std::min(p[0], std::min(p[1], p[2]));
             if ((p[0] + p[1] + p[2]) / 3 < 120 || (mx - mn > 90 && mn < 150)) {
                 for (int c = 0; c < 3; ++c) sum[c] += p[c];
@@ -263,18 +263,18 @@ void ink_of(const uint8_t* pic, int n, int sq, uint8_t ink[3])
 }
 
 // A map put together from pieces: the book's numbers round each piece are the piece's own (the Sewers' rows run on
-// 16 - 47 down its strips), so the margin is cleared and the map's own 0 - 15 drawn there, above the columns and
+// 16 - 47 down its strips), so the margin is cleared and the map's own 0 - 15 (0 - w - 1, 0 - h - 1) drawn there, above the columns and
 // left of the rows, in the book's own ink (its walls' colour - Champions' red, Curse's blue; the engine's Clear font's
 // digits)
-void numbers(uint8_t* pic, int n, int sq)
+void numbers(uint8_t* pic, int nw, int nh, int sq, int mw, int mh)
 {
     const int band = static_cast<int>(kMargin * sq);
     uint8_t ink[3];
-    ink_of(pic, n, sq, ink);
-    for (int y = 0; y < n; ++y)
-        for (int x = 0; x < n; ++x)
-            if (x < band - 1 || y < band - 1 || x > n - band || y > n - band)
-                memset(pic + (static_cast<size_t>(y) * n + x) * 3, 255, 3);
+    ink_of(pic, nw, nh, sq, ink);
+    for (int y = 0; y < nh; ++y)
+        for (int x = 0; x < nw; ++x)
+            if (x < band - 1 || y < band - 1 || x > nw - band || y > nh - band)
+                memset(pic + (static_cast<size_t>(y) * nw + x) * 3, 255, 3);
     const float k = 0.36f * sq / 7.0f;      // (a digit's 7 rows 0.36 of a square high)
     auto put = [&](int num, float cx, float cy) {
         const int digits = num >= 10 ? 2 : 1;
@@ -290,22 +290,20 @@ void numbers(uint8_t* pic, int n, int sq)
                 const int d = digits == 2 ? (which == 0 ? num / 10 : num % 10) : num;
                 if (!(font::kClearText[16 + d][gy] & (0x80 >> col))) continue;
                 const int x = x0 + dx, y = y0 + dy;
-                if (x < 0 || y < 0 || x >= n || y >= n) continue;
-                uint8_t* p = pic + (static_cast<size_t>(y) * n + x) * 3;
+                if (x < 0 || y < 0 || x >= nw || y >= nh) continue;
+                uint8_t* p = pic + (static_cast<size_t>(y) * nw + x) * 3;
                 p[0] = ink[0];
                 p[1] = ink[1];
                 p[2] = ink[2];
             }
     };
-    for (int i = 0; i < 16; ++i) {
-        put(i, (kMargin + i + 0.5f) * sq, kMargin * sq * 0.5f);
-        put(i, kMargin * sq * 0.5f, (kMargin + i + 0.5f) * sq);
-    }
+    for (int i = 0; i < mw; ++i) put(i, (kMargin + i + 0.5f) * sq, kMargin * sq * 0.5f);
+    for (int i = 0; i < mh; ++i) put(i, kMargin * sq * 0.5f, (kMargin + i + 0.5f) * sq);
 }
 
 // Rows k0 - k1 of a map: those with page 0 are squares the book leaves blank (a castle's maze) - their walls drawn
 // from the game's own map in the book's ink, a door a small box across its wall, as the books draw them
-void draw_blanks(const Book& b, int k0, int k1, uint8_t* pic, int n, int sq, Sink& out)
+void draw_blanks(const Book& b, int k0, int k1, uint8_t* pic, int nw, int nh, int sq, Sink& out)
 {
     bool any = false;
     for (int k = k0; k <= k1; ++k) any = any || b.maps[k].page == 0;
@@ -317,16 +315,16 @@ void draw_blanks(const Book& b, int k0, int k1, uint8_t* pic, int n, int sq, Sin
         return;
     }
     uint8_t ink[3];
-    ink_of(pic, n, sq, ink);
+    ink_of(pic, nw, nh, sq, ink);
     const int o = static_cast<int>(kMargin * sq + 0.5f);
     const int th = std::max(2, sq / 10);
     auto dot = [&](int x, int y) {
-        if (x < 0 || y < 0 || x >= n || y >= n) return;
-        memcpy(pic + (static_cast<size_t>(y) * n + x) * 3, ink, 3);
+        if (x < 0 || y < 0 || x >= nw || y >= nh) return;
+        memcpy(pic + (static_cast<size_t>(y) * nw + x) * 3, ink, 3);
     };
     auto white = [&](int x, int y) {
-        if (x < 0 || y < 0 || x >= n || y >= n) return;
-        memset(pic + (static_cast<size_t>(y) * n + x) * 3, 255, 3);
+        if (x < 0 || y < 0 || x >= nw || y >= nh) return;
+        memset(pic + (static_cast<size_t>(y) * nw + x) * 3, 255, 3);
     };
     // (first the books' faint dotted grid on those squares, as round the squares they draw)
     uint8_t faint[3];
@@ -337,12 +335,12 @@ void draw_blanks(const Book& b, int k0, int k1, uint8_t* pic, int n, int sq, Sin
         for (int y = m.y0; y <= m.y1; ++y)
             for (int px = o + m.x0 * sq; px <= o + m.x1 * sq; px += 3) {
                 const int py = o + y * sq;
-                if (px >= 0 && py >= 0 && px < n && py < n) memcpy(pic + (static_cast<size_t>(py) * n + px) * 3, faint, 3);
+                if (px >= 0 && py >= 0 && px < nw && py < nh) memcpy(pic + (static_cast<size_t>(py) * nw + px) * 3, faint, 3);
             }
         for (int x = m.x0; x <= m.x1; ++x)
             for (int py = o + m.y0 * sq; py <= o + m.y1 * sq; py += 3) {
                 const int px = o + x * sq;
-                if (px >= 0 && py >= 0 && px < n && py < n) memcpy(pic + (static_cast<size_t>(py) * n + px) * 3, faint, 3);
+                if (px >= 0 && py >= 0 && px < nw && py < nh) memcpy(pic + (static_cast<size_t>(py) * nw + px) * 3, faint, 3);
             }
     }
     for (int k = k0; k <= k1; ++k) {
@@ -425,7 +423,7 @@ int make(dax::ByteSource& src, games::Game game, Sink& out)
         int cur = 0, cur_pic = 0;      // (the page and picture in hand)
         Page pg;
         uint8_t* pic = nullptr;     // (the map's picture in hand - a map in pieces put together row by row)
-        int sq = 0, n = 0;
+        int sq = 0, nw = 0, nh = 0;
         for (int i = 0; i < book->n; ++i) {
             const Map& m = book->maps[i];
             const bool first = i == 0 || book->maps[i - 1].geo != m.geo || book->maps[i - 1].block != m.block;
@@ -470,23 +468,24 @@ int make(dax::ByteSource& src, games::Game game, Sink& out)
                     sq = static_cast<int>(std::lround((bx - ax) * pg.w / (m.x1 - m.x0)));
                     if (sq < 12) sq = 12;
                     if (sq > 64) sq = 64;
-                    n = static_cast<int>((16 + 2 * kMargin) * sq);
-                    pic = static_cast<uint8_t*>(malloc(static_cast<size_t>(n) * n * 3));
+                    nw = static_cast<int>((m.w + 2 * kMargin) * sq);
+                    nh = static_cast<int>((m.h + 2 * kMargin) * sq);
+                    pic = static_cast<uint8_t*>(malloc(static_cast<size_t>(nw) * nh * 3));
                     if (!pic) {
                         made = -2;
                         break;
                     }
-                    memset(pic, 255, static_cast<size_t>(n) * n * 3);
+                    memset(pic, 255, static_cast<size_t>(nw) * nh * 3);
                 }
-                cut(m, pg, pic, n, sq);
+                cut(m, pg, pic, nw, nh, sq);
             }
             if (last) {
-                draw_blanks(*book, first_of(*book, i), i, pic, n, sq, out);
+                draw_blanks(*book, first_of(*book, i), i, pic, nw, nh, sq, out);
                 bool pieced = false;    // (the book's own numbers kept round a whole map - its blanks drawn or not)
                 for (int k = first_of(*book, i); k <= i; ++k)
                     pieced = pieced || (book->maps[k].page != 0 && !book->maps[k].whole());
-                if (pieced) numbers(pic, n, sq);
-                const bool go = out.picture(book->maps[first_of(*book, i)], sq, n, n, pic);
+                if (pieced) numbers(pic, nw, nh, sq, m.w, m.h);
+                const bool go = out.picture(book->maps[first_of(*book, i)], sq, nw, nh, pic);
                 free(pic);
                 pic = nullptr;
                 ++made;
