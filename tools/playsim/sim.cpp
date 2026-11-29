@@ -632,6 +632,16 @@ static void run_fight()
                 }
             }
             if (play::fg) for (int i = 0; i < play::fg->b.n; ++i) { const auto& f = play::fg->b.f[i]; char nm[16] = {}; f.rec.read(reinterpret_cast<uint8_t*>(nm), 1, 15); printf("  fighter %d [%.15s] at %d,%d size %d icon %d px %p up %d rec141 %d 142 %d 144 %d hp %d/%d xp %d+%dx%d\n", i, nm, f.x, f.y, f.size, f.icon, (void*)play::fg->icon[f.icon].px[0], f.up(), (int)f.rec[0x141], (int)f.rec[0x142], (int)f.rec[0x144], (int)f.rec[0x1A4], (int)f.rec[0x78], (int)(f.rec[0x13C] | f.rec[0x13D] << 8), (int)f.rec[0x13E], (int)f.rec[0x12C]); }
+            if (play::fg && getenv("RANGES"))     // RANGES=1: each of the party's ranges to each foe (Aim's "Range =")
+                for (int i = 0; i < play::fg->b.party_size; ++i) {
+                    printf("  ranges from %d:", i);
+                    for (int k = play::fg->b.party_size; k < play::fg->b.n; ++k) {
+                        int sq = -1;
+                        combat::range(play::fg->b, play::fg->t, i, k, true, &sq);
+                        printf(" %d", sq);
+                    }
+                    printf("\n");
+                }
             int turns = 0, n = 0;
             const char* fops = getenv("FIGHTOPS");      // taps while the fight waits: letters, &rr rows; then Quick
             const uint32_t fight_t0 = g_now;            // (the fight's time on the game clock, at its results)

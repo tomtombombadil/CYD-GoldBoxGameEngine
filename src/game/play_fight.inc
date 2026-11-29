@@ -6243,6 +6243,17 @@ void old_age_next(pic::Canvas& c)
     switch (o[0]) {
     case 0:
         word(0, a, sizeof a);
+        if (darkness_files()) {
+            // (Treasures / Darkness: the panel's message routine - Treasures GAME.OVR 0x3F993, Darkness
+            // 0xec:0x84: the panel cleared from row 10, the name at row 10, "is looking very old" under it in
+            // colour 10, and no key - the next step at once; DOSBox, Treasures 2026-11-29: an old member's
+            // death steps each wait for a key, this line doesn't)
+            clear_panel(c, 10, 21);
+            panel_text(c, nm, 10, 11, 10);
+            panel_text(c, a[0] == ' ' ? a + 1 : a, 11, 10, 21);
+            old_age_next(c);
+            return;
+        }
         snprintf(t, sizeof t, "%s %s", nm, a);
         colour = 10;
         break;

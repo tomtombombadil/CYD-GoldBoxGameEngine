@@ -498,9 +498,18 @@
       battles" (Leilon's six fixed fights behind hidden doors): Leilon's block (area 1, ECL 20) gives it at
       0x93BA - monsters 0x1E / 0x35, TREASURE item 0x97, a "Potion" (the playsim: GROUNDNAMES=1 RUNAT=93BA).
       The engine drops it; the play-through hadn't fought that one.
-- [ ] Treasures: the overland fight's nearest foe at Range 13 in ours where the original showed 12 (other
-      monsters, two squares wide - not compared like for like; needs the same encounter in DOSBox). Darkness's
-      outdoor fights: look at one beside the original.
+- [x] v0.234.1 Treasures: the overland fight's nearest foe at Range 13 in ours where the original showed 12 -
+      compared like for like in DOSBox (Tom, 2026-11-29): five ogres (MON1 32) forced into the overland script's
+      tables (playsim POKE of 9D13 / 9DBB, RUNAT=80F1; the original from the same save): the original's ogres
+      stand at columns 34-38, row 23, Frazzle's ranges 16 16 17 17 (the fifth out of sight); ours the same
+      squares, RANGES=1 15 16 16 17 17. The placement is the original's (GAME.OVR 0xD898 transcribed,
+      /tmp/claude-0/t76/py/gen.py, gives the engine's squares); the 12 / 13 came from different monsters.
+      Darkness's outdoor fights: look at one beside the original (open).
+- [x] v0.234.1 Treasures / Darkness: old age's texts seen in DOSBox (a member aged past 120 by Haste): the death
+      steps (strain / crumples / grief) at row 14 with a key each - as ours; "is looking very old" (GAME.OVR
+      0x3F993, Darkness 0xec:0x84) is the panel's message - cleared from row 10, the name row 10, the text row
+      11 in colour 10, NO key: ours waited for one (play_fight.inc old_age_next). Tools: tools/devkit/dosbox
+      (dosrun.sh, live.sh, live_start.sh).
 - [x] v0.211.4 (Tom, 2026-11-20, Gateway's first fight on the PortMaster port): **a fight's Speed menu.** (1) After
       Faster the highlight went back to the first word - Slower in Gateway's order - so the next press undid it: the
       prompt's number ("GameSpeed (4) :") made each speed a new menu to the kept-place rule. A prompt's numbers no
