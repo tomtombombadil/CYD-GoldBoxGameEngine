@@ -642,6 +642,38 @@ void raise_dead()
     pt->m[1] = keep;
     expect(P, "X2 Raising the Dead: raised with Constitution kept (on), one point less (off - the original)",
            con[1] == 15 && con[0] == 14, "on Con %d, off Con %d (-1: not raised)", con[1], con[0]);
+    // ... one dead by poison, the rule off: Gateway's (GAME.OVR 0x3946B) keeps
+    // its Constitution and takes the poison's slowing and damage effects too;
+    // Curse's (0x324CF) takes the point either way
+    const rules::CureFacts& cu = d->prof->cures;
+    if (!cu.poisoned) return;
+    const bool gw = mrules->tables.lay.gateway();
+    int pcon = 0, left = 0;
+    adnd_both(rules::kAdndRaise, [&](bool on) {
+        if (on) return;
+        pt->m[1] = keep;
+        party::Character& c = pt->m[1];
+        c.rec[0x74] = 7;
+        c.ext[party::kExtRace] = 0;
+        c.rec[0x18] = c.rec[0x19] = 15;
+        c.rec[0x195] = party::Dead;
+        c.rec[0x78] = 0;
+        c.n_affects = 0;
+        spells::add_affect(c, cu.poisoned, 0, 0xFF, false);
+        if (cu.slow_poison) spells::add_affect(c, cu.slow_poison, 30, 0xFF, false);
+        if (cu.poison_damage) spells::add_affect(c, cu.poison_damage, 10, 0xFF, false);
+        pt->m[0].rec[0x109 + classes::Cleric] = 15;
+        spells::cast(*pt, 0, 1, *cs, mrules->tables, cu, d->prof->magic.facts, rng, lines, 24, 15, 0);
+        pcon = c.health() == party::Dead ? -1 : c.rec[0x19];
+        left = c.n_affects;
+    });
+    pt->m[1] = keep;
+    if (gw)
+        expect(P, "X2 Raise Dead on one dead by poison (rule off): Constitution kept, no poison effect left (Gateway GAME.OVR 0x3946B)",
+               pcon == 15 && left == 0, "Con %d (-1: not raised), effects left %d", pcon, left);
+    else if (d->prof->game == games::Game::CurseOfTheAzureBonds)
+        expect(P, "X2 Raise Dead on one dead by poison (rule off): a point of Constitution lost (Curse 0x324CF)", pcon == 14,
+               "Con %d (-1: not raised)", pcon);
 }
 
 // X18 Raising the Dead at the temple (1E rule; the Cheats' Healer = the

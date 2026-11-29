@@ -1982,6 +1982,10 @@ int start_round(Battle& b, create::Dice& d, Event* out, int cap)
             f.delay = f.moves = f.attacks[0] = f.attacks[1] = 0;
             continue;
         }
+        // (Gateway: standing in a cloud as the round starts - no spells, no items)
+        if (b.fx && b.fx->gw.cloud_still && f.x >= 0 && f.x < kW && f.y >= 0 && f.y < kH &&
+            (b.ground[f.y][f.x] == cloud_g(b) || b.ground[f.y][f.x] == poison_g(b)))
+            f.can_cast = f.can_use = false;
         // Hasted: a year older the first time ("ages"; the effect's data +
         // 0x10 marks it - listing ovr013:0BA5; 0x20 in Darkness's family -
         // Facts::haste_mark)
@@ -2861,19 +2865,22 @@ Attack attack(Battle& b, int a, int c, const items::Names* names, create::Dice& 
     // itself, sub_3F9DB): the attack is counted first - attacks received + 1,
     // and the angle between the target's facing (before it turns) and where
     // the attacker stands added to its facing changes (free attacks on one
-    // stepping away aren't counted). Then the target turns: to face the
-    // attacker on its first attack this round; on later ones (a normal
-    // attack) it turns about (+4) - the original does so for a target on the
-    // screen, and the engine brings every target into view before an attack.
+    // stepping away aren't counted). Then the target turns to face the
+    // attacker on the first attacks of the round (Facts::face_n: PoolRad's
+    // first two, the others' first); later ones leave its facing - the
+    // originals write a turn about (+4) there, but the target's redraw that
+    // follows puts the old facing back (round 24; the engine brings every
+    // target into view before an attack, as the originals redraw one in view).
     const int dir = direction(at.x, at.y, tg.x, tg.y);
     if (!from_behind) {
         ++tg.received;
         int turn = dir < 8 ? ((((dir + 4) & 7) - tg.facing) & 7) : 0;
         if (turn > 4) turn = 8 - turn;
         tg.turns = (tg.turns + turn) & 7;
-        if (tg.received < 2) {
+        const int face_n = b.fx ? b.fx->face_n : 1;
+        if (tg.received <= face_n) {
             if (dir < 8) tg.facing = (dir + 4) & 7;
-        } else {
+        } else if (b.fx && b.fx->face_about) {
             tg.facing = (tg.facing + 4) & 7;
         }
     }
@@ -3342,7 +3349,9 @@ Attack attack(Battle& b, int a, int c, const items::Names* names, create::Dice& 
             // A flask of oil burns (Tom, 2026-10-12: "the flasks of oil should
             // do fire damage" - the originals made it a plain 2d6 blow): its
             // blow is fire, so a troll it brings down stays down
-            const bool oil = item && names && names->oil() && item[0x2E] == names->oil() && rules::enh(rules::kEnhOil);   // (Flasks of Oil, an Enhancement)
+            // (Flasks of Oil, an Enhancement - Gateway's own rule whatever it says)
+            const bool oil = item && names && names->oil() && item[0x2E] == names->oil() &&
+                             (rules::enh(rules::kEnhOil) || (b.fx && b.fx->gw.oil_fire));
             const int blow_kind = oil ? 1 : flame ? 9 : 0;
             if (blow_kind) g_kind = blow_kind;
             if (bane) {
@@ -4815,7 +4824,8 @@ bool teleport(Battle& b, const Tables& t, int i, int x, int y)
     if (b.fx && hasx(f, b.fx->mon.held_fast))
         for (int c = 0; c < b.n; ++c) {
             Fighter& o = b.f[c];
-            const uint8_t holds[2] = {b.fx->mon.engulfing, b.fx->mon.hugging};
+            // (Gateway's stirge too - its Dimension Door, GAME.OVR 0x399CD: 0x96)
+            const uint8_t holds[3] = {b.fx->mon.engulfing, b.fx->mon.hugging, b.fx->gw.sucking};
             for (uint8_t h : holds) {
                 const int k = h ? find_aff(o, h) : -1;
                 if (k >= 0 && o.aff[k][3] == i) let_go(b, o, h);
@@ -5423,7 +5433,8 @@ int cast(Battle& b, const classes::Tables& st, int caster, int spell, const Figh
             Fighter& f = b.f[who[k]];
             if (!f.up() || who[k] == caster) continue;
             if (resisted(k, b.fx ? b.fx->fear : 0)) continue;
-            if (saving_throw(f, e.save, 0, d)) {
+            const bool saved = saving_throw(f, e.save, 0, d);
+            if (saved || (b.fx && b.fx->gw.fear_ward && hasx(f, b.fx->gw.fear_ward))) {
                 say(who[k], Did::Unaffected, 0);
                 continue;
             }
@@ -5747,6 +5758,11 @@ int cast(Battle& b, const classes::Tables& st, int caster, int spell, const Figh
             if (had(classes::MagicUser)) die = 4;
             if (had(classes::Cleric) || had(classes::Thief)) die = 6;
             if (had(classes::Fighter)) die = 8;
+            // (Gateway, GAME.OVR 0x3798B: a paladin or ranger d8 too, anyone else d4)
+            if (st.lay.gateway())
+                die = had(classes::Fighter) || had(classes::Paladin) || had(classes::Ranger) ? 8
+                    : had(classes::Cleric) || had(classes::Thief)                            ? 6
+                                                                                             : 4;
             if (!die) continue;
             const int bonus = d.roll(die, 1);
             int str = f.rec[0x11] + bonus, str00 = 0;

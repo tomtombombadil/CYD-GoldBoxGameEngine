@@ -659,12 +659,15 @@ void rules_checks()
         tr[0x1A0] = 4;
         tr[0x1A2] = 0;
         put(T, 20, 10, 2);                  // the thief west of the target
-        // One attack on it already (it faced that attacker); this one, the
-        // second, turns it about (the listing's sub_3F9DB) - to face east,
-        // away from the thief: straight behind it
+        // The attacks this round that turn it to face its attacker done
+        // already (Facts::face_n - PoolRad 2, the others 1), the last from
+        // the east: it faces east, away from the thief, and this attack
+        // leaves it so (round 24 - the originals' redraw keeps the facing):
+        // the thief is straight behind it
+        const int kFaced = b.fx ? b.fx->face_n : 1;
         for (int lv : {1, 4, 5, 8, 9, 12, 13}) {
             tr[0x10F] = static_cast<uint8_t>(lv);
-            ready_target(6, 1);
+            ready_target(2, kFaced);
             const combat::Attack at = stab({10, 3});
             const int mul = (lv - 1) / 4 + 2;
             expect(kPart, "backstab: rear AC - 4, damage x ((level - 1) / 4 + 2)", at.backstab && at.n == 1 && at.hits[0].hit &&
@@ -672,38 +675,38 @@ void rules_checks()
                    at.n ? at.hits[0].damage : -1, 3 * mul);
         }
         tr[0x10F] = 5;
-        ready_target(6, 1);
+        ready_target(2, kFaced);
         combat::Attack at = stab({9, 3});
         expect(kPart, "backstab: rear AC - 4 (54 - 4 = 50: a 9 + 40 misses)", at.backstab && at.n == 1 && !at.hits[0].hit);
         ready_target(2, 0);
         at = stab({20, 3});
         expect(kPart, "backstab: not on the first attack it receives (it turns to face them)", !at.backstab);
-        ready_target(4, 1);
+        ready_target(4, kFaced);
         at = stab({20, 3});
         expect(kPart, "backstab: not from the side", !at.backstab);
         // (the listing's sub_408D7: size byte & 0x7F <= 1 - a large one-square
         // creature, 0x81, can be backstabbed; a two-square one can't)
-        ready_target(6, 1);
+        ready_target(2, kFaced);
         mr[0xDE] = 0x81;
         at = stab({20, 3});
         const bool large1 = at.backstab;
-        ready_target(6, 1);
+        ready_target(2, kFaced);
         mr[0xDE] = 0x82;
         at = stab({20, 3});
         expect(kPart, "backstab: a one-square large target (0x81) yes, a two-square one (0x82) not", large1 && !at.backstab);
         tr[0x10F] = 0;
-        ready_target(6, 1);
+        ready_target(2, kFaced);
         at = stab({20, 3});
         expect(kPart, "backstab: not without thief levels", !at.backstab);
         tr[0x10F] = 5;
         hold(T, 38);
-        ready_target(6, 1);
+        ready_target(2, kFaced);
         at = stab({20, 3});
         expect(kPart, "backstab: not with a two-handed sword", !at.backstab);
         bool listed_ok = true;
         for (int w : orc["backstab_types"]) {
             hold(T, w);
-            ready_target(6, 1);
+            ready_target(2, kFaced);
             at = stab({20, 3});
             if (!at.backstab) {
                 listed_ok = false;
@@ -713,29 +716,35 @@ void rules_checks()
         expect(kPart, "backstab: with each of the thieves' weapons (drow long sword, club, dagger, broad / long / short sword)",
                listed_ok);
         bare(T);
-        // The facing in a round: the 1st attack turns it to its attacker, each
-        // later one about; a thief behind it backstabs as the 3rd, not the 2nd
+        // The facing in a round (round 24, the originals' attack set-up): the
+        // first face_n attacks turn it to its attacker, later ones leave it -
+        // no turn about. A fighter east of it attacks face_n times (it faces
+        // east), then the thief west of it: straight behind - a backstab
         const int O = T == 0 ? 1 : 0;           // (another member: the first attacker)
-        ready_target(2, 0);
+        ready_target(6, 0);
         put(O, 22, 10, 6);                  // a fighter east of it
-        b.f[O].attacks[0] = 1;
-        b.f[O].attacks[1] = 0;
-        dice_faces({1});
-        combat::attack(b, O, M, names, rng);
+        for (int k = 0; k < kFaced; ++k) {
+            b.f[O].attacks[0] = 1;
+            b.f[O].attacks[1] = 0;
+            dice_faces({1});
+            combat::attack(b, O, M, names, rng);
+        }
         const int f1 = b.f[M].facing;
         at = stab({20, 3});
         const int f2 = b.f[M].facing;
-        expect(kPart, "facing: the 1st attack faces the attacker; the 2nd (the thief behind it) turns it about - no backstab",
-               f1 == 2 && f2 == 6 && !at.backstab, "facing %d then %d", f1, f2);
-        // again: the fighter twice (faces it, then about), the thief 3rd: about again - its back to the thief
-        ready_target(2, 0);
-        for (int k = 0; k < 2; ++k) {
+        expect(kPart, "facing: the first attacks face the attacker; the next (the thief behind it) leaves it - a backstab",
+               f1 == 2 && f2 == 2 && at.backstab, "facing %d then %d, %s", f1, f2, at.backstab ? "backstab" : "no backstab");
+        // the fighter once more after those: no turn about - still its back to the thief
+        ready_target(6, 0);
+        for (int k = 0; k < kFaced + 1; ++k) {
             b.f[O].attacks[0] = 1;
             dice_faces({1});
             combat::attack(b, O, M, names, rng);
         }
+        const int f3 = b.f[M].facing;
         at = stab({20, 3});
-        expect(kPart, "facing: the thief as the 3rd attack (after two turns) backstabs", at.backstab, "facing %d", b.f[M].facing);
+        expect(kPart, "facing: a later attack doesn't turn it about (the thief after it backstabs)", f3 == 2 && at.backstab,
+               "facing %d", f3);
         b.f[O].size = 0;
         combat::occupancy(b);
     }

@@ -422,8 +422,12 @@ void oil()
         F(A).n_items = keep_n;
     }
     rules::set_enh(rules::kEnhAll);
-    expect(P, "Flasks of Oil: a regenerating monster a thrown flask brings down stays down (on); gets up again (off)",
-           !up[1] && up[0], "on: gets up %d; off: gets up %d", (int)up[1], (int)up[0]);
+    if (play::fg->b.fx->gw.oil_fire)    // (Gateway's own damage roll makes the blow fire - GAME.OVR 0x16281)
+        expect(P, "Flasks of Oil: Gateway's own rule - a regenerating monster a flask brings down stays down, on or off",
+               !up[1] && !up[0], "on: gets up %d; off: gets up %d", (int)up[1], (int)up[0]);
+    else
+        expect(P, "Flasks of Oil: a regenerating monster a thrown flask brings down stays down (on); gets up again (off)",
+               !up[1] && up[0], "on: gets up %d; off: gets up %d", (int)up[1], (int)up[0]);
 }
 
 // ---- Held Mid-Step (a Game Fix, every game): a fighter held when it steps
@@ -565,6 +569,146 @@ void stirge()
     rules::set_fixes_off(keep);
     expect(P, "Stirge and Squid: a latched stirge holds blood to drink (fix on: 0xCF), none (off - the original)",
            held[1] && held[0] && mins[1] == 0xCF && mins[0] == 0, "on %d/%d, off %d/%d", (int)held[1], mins[1], (int)held[0], mins[0]);
+}
+// ---- Gateway's round start in a cloud (GAME.OVR 0x16035): a fighter on a
+// stinking cloud's or a cloudkill's square as the round starts casts no
+// spells and uses no items that round; the others' games leave both
+void cloud_still()
+{
+    combat::Battle& b = play::fg->b;
+    const uint8_t cg = b.fx->cloud_ground ? b.fx->cloud_ground : combat::kCloudGround;
+    const uint8_t pg = b.fx->poison_ground ? b.fx->poison_ground : combat::kPoisonGround;
+    bool c[3], u[3];
+    const uint8_t grounds[3] = {cg, pg, 0};
+    for (int k = 0; k < 3; ++k) {
+        put(A, 0, 10, 10);
+        put(B, 1, 20, 10);
+        const uint8_t keep = b.ground[10][10];
+        if (grounds[k]) b.ground[10][10] = grounds[k];
+        combat::start_round(b, play::rng);
+        c[k] = F(A).can_cast;
+        u[k] = F(A).can_use;
+        b.ground[10][10] = keep;
+    }
+    if (b.fx->gw.cloud_still)
+        expect(P, "a cloud at the round's start: no spells, no items there (stinking cloud, cloudkill); both off it",
+               !c[0] && !u[0] && !c[1] && !u[1] && c[2] && u[2], "cloud %d/%d, cloudkill %d/%d, clear %d/%d", c[0], u[0], c[1], u[1],
+               c[2], u[2]);
+    else
+        expect(P, "a cloud at the round's start leaves spells and items (Curse's round start sets both - GAME.OVR 0x13368)",
+               c[0] && u[0] && c[1] && u[1] && c[2] && u[2], "cloud %d/%d, cloudkill %d/%d, clear %d/%d", c[0], u[0], c[1], u[1],
+               c[2], u[2]);
+}
+// ---- A spell aimed 3 (Gateway's Prayer): Gateway's target routine (GAME.OVR
+// 0x1850E) gives it to the caster's whole side, none picked; the others pick
+// (aim & 3) + 1 (Curse's 0x15599). Through the player's own cast (begin_targeting)
+void aim3()
+{
+    combat::Battle& b = play::fg->b;
+    int sp = -1;
+    if (!play::mrules) play::load_magic();
+    if (!play::mrules) return (void)printf("  (matrix: aim 3 - no magic tables)\n");
+    for (int s = 1; s < play::mrules->tables.lay.spell_count && sp < 0; ++s) {
+        const combat::FightSpell* fs = play::fight_spell(s);
+        if ((spells::entry(play::mrules->tables, s).aim & 0x0F) == 3 && fs && fs->does == combat::SpellDoes::Prayer) sp = s;
+    }
+    if (sp < 0 || !b.fx->prayer) return (void)printf("  (matrix: aim 3 - no prayer aimed 3 in this game)\n");
+    put(A, 0, 10, 10);
+    put(1, 0, 10, 12);
+    put(B, 1, 20, 10);
+    play::fg->cur = A;
+    play::begin_targeting(C, sp);
+    const int n = play::fg->sp_n;
+    const bool both = has_aff(A, b.fx->prayer) && has_aff(1, b.fx->prayer) && !has_aff(B, b.fx->prayer);
+    if (b.fx->gw.aim3_side)
+        expect(P, "a spell aimed 3 (Prayer): the caster's whole side, none picked (Gateway GAME.OVR 0x1850E)", n == 2 && both,
+               "targets %d, prayer on caster %d, ally %d, foe %d", n, has_aff(A, b.fx->prayer), has_aff(1, b.fx->prayer),
+               has_aff(B, b.fx->prayer));
+    else
+        expect(P, "a spell aimed 3: four to pick (Curse's target routine 0x15599)", play::fg->sp_need == 4 && n == 0,
+               "need %d, targets %d", play::fg->sp_need, n);
+    b.f[1].size = 0;
+    combat::occupancy(b);
+}
+// ---- Strength's die by class (the fight's cast): Gateway (GAME.OVR 0x3798B)
+// d8 a fighter, paladin or ranger, d6 a cleric or thief, d4 anyone else;
+// Curse's (0x30C10) last that fits of magic-user d4, cleric / thief d6,
+// fighter d8 - a paladin or ranger alone none. The dice at their top
+void strength_die()
+{
+    const combat::FightSpell* fs = nullptr;
+    for (int i = 0; i < play::d->prof->fight.n_spells && !fs; ++i)
+        if (play::d->prof->fight.spells[i].does == combat::SpellDoes::Strength) fs = &play::d->prof->fight.spells[i];
+    if (!fs || !play::mrules) return (void)printf("  (matrix: Strength - no such spell in a fight)\n");
+    const bool gw = play::mrules->tables.lay.gateway();
+    // (class index, the die it should give: 0 none)
+    const int cls[3] = {classes::Paladin, classes::Ranger, classes::MagicUser};
+    const int want_gw[3] = {8, 8, 4}, want_cu[3] = {0, 0, 4};
+    int got[3];
+    for (int k = 0; k < 3; ++k) {
+        put(A, 0, 10, 10);
+        put(1, 0, 11, 10);
+        for (int c = 0; c < 8; ++c) F(1).rec[0x109 + c] = F(1).rec[0x111 + c] = 0;
+        F(1).rec[0x109 + cls[k]] = 5;
+        F(1).rec[0x10] = F(1).rec[0x11] = 9;
+        F(1).rec[0x1C] = F(1).rec[0x1D] = 0;
+        create::g_die_hook = [](int n) { return n - 1; };          // (every die at its top)
+        combat::SpellLine lines[8];
+        const int tg[1] = {1};
+        combat::cast(play::fg->b, play::mrules->tables, A, fs->spell, *fs, tg, 1, play::rng, lines, 8, 9);
+        dice_off();
+        const int type = spells::entry(play::mrules->tables, fs->spell).affect;
+        got[k] = 0;
+        for (int a = 0; F(1).n_aff && a < *F(1).n_aff; ++a)
+            if (F(1).aff[a][0] == type) got[k] = F(1).aff[a][3] - 100;
+    }
+    const int* want = gw ? want_gw : want_cu;
+    expect(P, gw ? "Strength's die: a paladin d8, a ranger d8, a magic-user d4 (Gateway GAME.OVR 0x3798B)"
+                 : "Strength's die: a paladin none, a ranger none, a magic-user d4 (Curse 0x30C10)",
+           got[0] == want[0] && got[1] == want[1] && got[2] == want[2], "paladin %d, ranger %d, magic-user %d", got[0], got[1],
+           got[2]);
+    F(1).size = 0;
+    combat::occupancy(play::fg->b);
+}
+// ---- Dimension Door out of a stirge's hold (Gateway GAME.OVR 0x399CD: the
+// holder's 0x96 / 0x90 / 0x8B on the one jumping let go): the stirge's
+// sucking gone, its victim free
+void door_stirge()
+{
+    const combat::Facts& fx = *play::fg->b.fx;
+    if (!fx.gw.sucking || !fx.mon.held_fast) return (void)printf("  (matrix: Dimension Door - no stirge in this game)\n");
+    put(A, 0, 10, 10);
+    put(B, 1, 11, 10);
+    add_aff(B, fx.gw.sucking, A);
+    add_aff(A, fx.mon.held_fast);
+    const bool jumped = combat::teleport(play::fg->b, play::fg->t, A, 15, 12);
+    expect(P, "Dimension Door out of a stirge's hold: the stirge lets go, the victim free (Gateway GAME.OVR 0x399CD)",
+           jumped && !has_aff(B, fx.gw.sucking) && !has_aff(A, fx.mon.held_fast), "jumped %d, stirge holds %d, held %d",
+           jumped, has_aff(B, fx.gw.sucking), has_aff(A, fx.mon.held_fast));
+}
+// ---- Fear on a holder of the death ward (Gateway GAME.OVR 0x39B81: 0x85's
+// holder unaffected, its save failed or not); without the ward it runs
+void fear_ward()
+{
+    const combat::Facts& fx = *play::fg->b.fx;
+    const combat::FightSpell* fs = nullptr;
+    for (int i = 0; i < play::d->prof->fight.n_spells && !fs; ++i)
+        if (play::d->prof->fight.spells[i].does == combat::SpellDoes::Fear) fs = &play::d->prof->fight.spells[i];
+    if (!fx.gw.fear_ward || !fs || !fx.fear || !play::mrules) return (void)printf("  (matrix: Fear's ward - not this game)\n");
+    bool feared[2];
+    for (int w = 0; w < 2; ++w) {
+        put(A, 0, 10, 10);
+        put(B, 1, 12, 10);
+        if (w) add_aff(B, fx.gw.fear_ward, 0xFF);
+        create::g_die_hook = [](int n) { return n == 20 ? 0 : -1; };     // (saves failed)
+        combat::SpellLine lines[8];
+        const int tg[1] = {B};
+        combat::cast(play::fg->b, play::mrules->tables, A, fs->spell, *fs, tg, 1, play::rng, lines, 8, 9);
+        dice_off();
+        feared[w] = has_aff(B, fx.fear);
+    }
+    expect(P, "Fear: a holder of the death ward (0x85) unaffected, one without runs (Gateway GAME.OVR 0x39B81)",
+           feared[0] && !feared[1], "without %d, with %d", feared[0], feared[1]);
 }
 // ---- Heal Cures Feeblemind (Death Knights): Heal on one feebleminded by its
 // Feeblemind - cured with the fix, kept (the original looks for another
@@ -1213,6 +1357,11 @@ void run()
     harm_fix();
     cleric_xp();
     stirge();
+    cloud_still();
+    aim3();
+    strength_die();
+    door_stirge();
+    fear_ward();
     heal_feeble();
     summon_room();
     bolt_len();

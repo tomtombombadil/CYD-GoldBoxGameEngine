@@ -75,6 +75,9 @@ struct Layout {
     // gw_race_limited) instead of Curse's; 0: none. Treasures has such a
     // table too (DS 0x6F92, its GAME.OVR 0x1E177) beside Darkness's rules
     uint16_t level_caps = 0;
+    // (Gateway's own shape: its level caps, Curse's tables otherwise -
+    // Treasures has caps too, with Darkness's rules)
+    bool gateway() const { return level_caps && !dk && !secret; }
     // Champions of Krynn's (champions_facts.md 4): Curse's shapes (8 class
     // columns, the knight in the monk's) but its race-indexed tables by its
     // own races (0 Silvanesti elf ... 6 human - the record's own race,

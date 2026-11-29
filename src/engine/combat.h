@@ -745,6 +745,18 @@ struct Facts {
     // 0x13F3C / 0x14B94 / 0x17A83: the target in the fight only)
     bool hit_needs_damage = false;
     uint8_t hit_free = 0;               // (the Dark Queen's 0xB8)
+    // The target's facing at each attack (round 24, from the originals'
+    // attack set-up: Curse GAME.OVR 0x14D43, Gateway 0x17C5A, Secret 0x165B0,
+    // Darkness 0x1FEFB, Treasures 0x27FB8, Champions 0x167AE, Knights 0x20663,
+    // PoolRad 0x1407F): the first `face_n` attacks of a round turn it to face
+    // the attacker (PoolRad 2 - its test is received < 3 - the rest 1);
+    // later ones leave it as it is - their "turn about" (+4) is overwritten
+    // by the icon's redraw with the old facing (the draw sets the facing:
+    // Curse 0x40C13, Gateway 0x4A271 ...). `face_about`: the engine's old
+    // rule (later attacks turn it about) - the Dark Queen's, not read in
+    // DQK.EXE yet
+    uint8_t face_n = 1;
+    bool    face_about = false;
     // The Dark Queen's stinking cloud (DQK.EXE 0x805D, round 11): this effect
     // keeps one from breathing it (with the undead, the nauseous, flags 2 &
     // 0x18); coughing and nausea 1d4 + 1 each, data 0xFF. 0: the others' rule
@@ -908,6 +920,26 @@ struct Facts {
         // d4 + 1 rounds run out (the boar: 0x63, then 0x5F)
         uint8_t fights_on = 0, falls_dead = 0;
         bool    mirror = false;
+        // A blow with a flask of oil is fire (damage type 1) in the original
+        // itself - Gateway's damage roll, GAME.OVR 0x16281: the readied
+        // weapon's type 0x56 -> [0x8255] = 1; Curse's has no such test
+        bool    oil_fire = false;
+        // A fighter whose round starts on a stinking cloud's or a cloudkill's
+        // square casts no spells and uses no items that round - Gateway's
+        // round start, GAME.OVR 0x16035 (its own square's ground through
+        // 0x4A3C3, direction 8): the combat bytes +1 / +2 = 0; Curse's sets
+        // them to 1 always
+        bool    cloud_still = false;
+        // A spell aimed 3 (its row's byte 6 & 0x0F; Gateway's Prayer) goes to
+        // every fighter on the caster's side, none picked - Gateway's fight
+        // target routine GAME.OVR 0x184A4 (+0x6A: the fighter list, those
+        // whose control byte 0x197 is the caster's); Curse's 0x15599 has no
+        // such case (aim 3 = four picked)
+        bool    aim3_side = false;
+        // Fear leaves a holder of this effect unaffected (its death ward,
+        // 0x85 - Gateway's Fear GAME.OVR 0x39B81, after the save; Curse's
+        // 0x32A97 has no such test)
+        uint8_t fear_ward = 0;
     } gw{};
     // An effect of held that the Yell's held routine doesn't list (round 19:
     // Death Knights' 0xCF:0x48 has 0x1F 0x34 0x35 - not the snake charm 0x33)

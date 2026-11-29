@@ -1906,6 +1906,17 @@ the titles). No intro files: straight to the titles.
 
 ## 6e. Gateway to the Savage Frontier (Tom, 2026-10-23: started after Darkness)
 
+**Its own rules where its code differs from Curse's** (2026-11-29, GAME.OVR
+routine by routine against Curse's - tools/devkit/tools/ovrmatch.py): a flask
+of oil's blow is fire (0x16281); one standing in a stinking cloud or a
+cloudkill as a round starts casts and uses nothing that round (0x16035); a
+spell aimed 3 (Prayer) goes to the caster's whole side, none picked
+(0x1850E); Strength gives a fighter, paladin or ranger d8, a cleric or thief
+d6, anyone else d4 (0x3798B); Raise Dead also takes the poison's slowing and
+damage, and one dead by poison loses no Constitution (0x3946B); Dimension
+Door frees one a stirge holds (0x399CD); Fear leaves a holder of the death
+ward (0x85) unaffected (0x39B81). (`Facts::gw`, `Layout::gateway()`.)
+
 **Leaving** (v0.227.0, GAME.OVR, DOSBox): the party menu's Exit asks "Quit to
 DOS " and, not saved since the menu's last choice, "Game NOT saved.  Quit
 anyway? " - No opens Save Which Game and then the party menu again; the

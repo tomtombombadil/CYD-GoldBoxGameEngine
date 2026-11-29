@@ -7,12 +7,21 @@
 # tables, which these sum to), the PHB's Wisdom bonus spells, Sleep's Hit
 # Dice costs and Enlarge's Strengths by caster level (the original's code,
 # coab's listing - spell_facts.md).
+# Usage: spells.py [curse|gateway] - Gateway's program is Curse's one step on:
+# the same tables at its own places (gateway_behave_facts.md 1, profile.cpp),
+# its spell code compared with Curse's by tools/devkit/tools/ovrmatch.py.
+import sys
 import gb
 
-BASE, SPELLS, RECORDS = 0xABE0, 0x37DC, 0x429B
-ds = gb.DS(gb.image('curse'), BASE)
+game = sys.argv[1] if len(sys.argv) > 1 else 'curse'
+if game == 'gateway':
+    BASE, SPELLS, RECORDS = 0x4C70, 0x435E, 0x4E3C
+    ds = gb.DS(gb.image('gateway', 'GAME.EXE'), BASE)
+else:
+    BASE, SPELLS, RECORDS = 0xABE0, 0x37DC, 0x429B
+    ds = gb.DS(gb.image('curse'), BASE)
 w = gb.Writer('spells')
-w.c('behave spells oracle (Curse) - tools/devkit/oracles/spells.py')
+w.c('behave spells oracle (%s) - tools/devkit/oracles/spells.py' % game)
 for s in range(1, 0x65):
     r = list(ds.bytes(SPELLS + s * 16, 16))
     r[2] = ds.s8(SPELLS + s * 16 + 2)      # (the range: signed, -1 = touch)

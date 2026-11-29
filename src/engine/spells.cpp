@@ -615,6 +615,13 @@ int cast(party::Party& p, int caster, int target, const CampSpell& cs, const cla
             if (had(classes::MagicUser)) die = 4;
             if (had(classes::Cleric) || had(classes::Thief)) die = 6;
             if (had(classes::Fighter)) die = 8;
+            // Gateway (GAME.OVR 0x3798B): d8 a fighter, paladin or ranger, d6 a
+            // cleric or thief, d4 anyone else - Curse's (0x30C10) none for a
+            // paladin or ranger without those classes
+            if (t.lay.gateway())
+                die = had(classes::Fighter) || had(classes::Paladin) || had(classes::Ranger) ? 8
+                    : had(classes::Cleric) || had(classes::Thief)                            ? 6
+                                                                                             : 4;
             if (!die) continue;
             const int bonus = d.roll(die, 1);
             int str = c.stat(0) + bonus, str00 = 0;
@@ -645,13 +652,22 @@ int cast(party::Party& p, int caster, int target, const CampSpell& cs, const cla
             if ((c.health() != party::Dead && c.health() != party::Animated) || c.rec[kConNow] == 0 ||
                 c.race() == f.elf_race)
                 continue;
+            // Gateway (GAME.OVR 0x3946B): the poison's slowing and its damage
+            // go too, and one dead by poison loses no Constitution - Curse's
+            // (0x324CF) takes the point either way
+            const bool gw = t.lay.gateway();
+            const bool by_poison = gw && find_affect(c, cures.poisoned) >= 0;
             cure(c, cures.animate_dead);
             cure(c, cures.poisoned);
+            if (gw) {
+                cure(c, cures.slow_poison);
+                cure(c, cures.poison_damage);
+            }
             c.rec[kHealth] = party::Okay;
             c.rec[kInCombat] = 1;
             // (the originals take a point of Constitution; Raising the Dead: none -
             // Tom, 2026-11-27: not for this game, though PHB p.12 has it)
-            if (!rules::adnd(rules::kAdndRaise)) {
+            if (!rules::adnd(rules::kAdndRaise) && !by_poison) {
                 if (c.rec[kConFull] == c.rec[kConNow]) --c.rec[kConFull];    // (no item raising it)
                 --c.rec[kConNow];
                 if (t.lay.dk) create::dk_con_recompute(c, t);          // (Darkness: the Constitution's hit points again)

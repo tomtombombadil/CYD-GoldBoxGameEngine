@@ -1595,6 +1595,7 @@ constexpr combat::Facts kPoolFacts = [] {
                     {0x61, 0x7C, 0x1A, 0x12, 0x2F, 0x30, 0},
                     {0x06, 0, 0, 0x59, 0x38, 0, 0x03, 0x48},
                     0, true, 0x32, true, true};
+    f.face_n = 2;                       // (its attack set-up: received < 3 - GAME.OVR 0x1408D)
     f.mon.half_fire = 0x5D;
     f.mon.shuns = 0x7E;
     f.mon.half_elec = 0x72;
@@ -2012,6 +2013,10 @@ constexpr combat::Facts kGatewayFacts = [] {
     g.half_edged = 0x73;
     g.holy = 0x75;
     g.holy_water = 0x55;                // Holy Water vial
+    g.oil_fire = true;                  // (a flask's blow is fire - GAME.OVR 0x16281)
+    g.cloud_still = true;               // (no spells / items from a cloud's square - GAME.OVR 0x16035)
+    g.aim3_side = true;                 // (aim 3: the caster's whole side - GAME.OVR 0x1850E)
+    g.fear_ward = 0x85;                 // (Fear: its holders unaffected - GAME.OVR 0x39B81)
     g.boulder_dodge = 0x78;
     g.boulder[0] = 0x57;
     g.boulder[1] = 0x58;
@@ -2392,7 +2397,7 @@ constexpr combat::Facts kQueenFightFacts = {.held = {0x33, 0x34, 0x35, 0x1F}, .b
                 // (taunted 0x8C - round 18: its Yell DQK.EXE 0x5FDB0 gives it,
                 // its finder's list 0x24550 and the finder 0x28BF8 ask it;
                 // Death Knights' 0x5B is its lightning breath here)
-                .hit_needs_damage = true, .hit_free = 0xB8, .q_cloud_proof = 0x8F,
+                .hit_needs_damage = true, .hit_free = 0xB8, .face_about = true, .q_cloud_proof = 0x8F,
                 // (round 16: its to-hit hooks - Invisible to Animals 0x45 is no
                 // bite here, the dragons' fear 0x64 terrifies, 0x78)
                 .q = {.hooks = true, .race_plus = 0x1A, .giants = 0x2F, .animals = 0x45, .dance = 0x76, .highlight = 0x47,

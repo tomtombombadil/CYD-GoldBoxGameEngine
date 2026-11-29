@@ -1012,10 +1012,11 @@ void fights()
         sp_put(sp_c, 0, 10, 12);
         sp_put(sp_t[0], 1, 11, 12);
         combat::Fighter& tg = F(sp_t[0]);
-        // (attacked once this round by one in front of it: the thief's blow, its
-        // second, turns it about - so it faces away from the thief, as the original)
-        tg.facing = (combat::direction(10, 12, 11, 12) + 4) & 7;
-        tg.received = 1;
+        // (attacked twice this round by one beyond it - PoolRad's first two
+        // attacks turn it to face their attacker, GAME.OVR 0x1408D: it faces
+        // away from the thief, and the thief's blow, its third, leaves it so)
+        tg.facing = combat::direction(10, 12, 11, 12);
+        tg.received = 2;
         for (int i = 0; i < th.n_items; ++i) th.items[i][0x34] = 0;     // nothing readied
         th.rec[0x199] = 100;
         th.attacks[0] = 1;

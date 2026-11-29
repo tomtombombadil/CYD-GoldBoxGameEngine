@@ -6972,7 +6972,9 @@ void begin_targeting(pic::Canvas& c, int sp)
         cast_now(c);
         return;
     }
-    if (e.targets == spells::kParty && d->prof->game == games::Game::DarkQueenOfKrynn) {
+    if ((e.targets == spells::kParty && d->prof->game == games::Game::DarkQueenOfKrynn) ||
+        (aim == 3 && fg->b.fx && fg->b.fx->gw.aim3_side)) {
+        // (Gateway: aim 3 is the caster's whole side - its target routine GAME.OVR 0x1850E)
         // Their whole side (the Dark Queen's own engine, not checked; the DAX
         // games aim these as any other - their fight's target routine reads
         // only byte 6, the aim: Curse GAME.OVR 0x155DB, the same in Pool,
