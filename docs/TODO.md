@@ -1614,9 +1614,9 @@ the Project as claude/TODO.md.
 - [ ] Cheats tab (2026-11-01): checked in the playsim for Pool, Curse,
       Secret, Darkness, Treasures, Gateway, Death Knights (Healer /
       Merchant / Sanctuary) - Champions since v0.212.1 (its outposts' menus; used all through its
-      play-through) - not yet for the Dark Queen (its save starts in
-      Palanthas's city menu; its Merchant reads the SHOP lists but not
-      the scripts' price words - 16 assumed). The 320x240 / 480x320 tab
+      play-through) - the Dark Queen's too (2026-11-29 review: the Healer / Merchant / Trainer / Sanctuary used all
+      through its play-through, 2026-11-25..27; the Merchant's factor 16 is every game's by Tom's choice -
+      2026-11-01, the goods' own prices). The 320x240 / 480x320 tab
       and keys only built, not seen on a board (QEMU has no screen).
 
 - [ ] Rule tests (2026-11-01; CLAUDE.md "Rule tests"): the fight checker
@@ -2045,7 +2045,7 @@ the Project as claude/TODO.md.
       and draws them in 16 colours itself (no EGA install, no scan step).
       Open: the 16 colours' RGB on the EGA screen for pictures whose
       colours start at 0 (TITLE's: their own 16?) - check in DOSBox.
-- [ ] **Dark Queen of Krynn** phase 3+ (Claude; facts queen_facts.md +
+- [x] (2026-11-29: long done - the Queen plays end to end, played through 2026-11-27) **Dark Queen of Krynn** phase 3+ (Claude; facts queen_facts.md +
       queen_facts_2.md, its section 12 the plan). Done in phase 2 (branch
       darkqueen2): DQK.EXE as a plain MZ (data segment file 0x63A20), the
       profile (being built), maps of any size, the 3D view / area map /
