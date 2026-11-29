@@ -1169,6 +1169,13 @@ static void sweep_events(int only)
                                geo::wall(d->map, x, y, 4) & 255, geo::wall(d->map, x, y, 6) & 255);
                     printf("\n");
                 }
+                // (each square's flags byte, plane 2 - its low six bits the step dispatch's event in the Krynn and
+                // Secret families' scripts)
+                for (int y = 0; y < d->map.h; ++y) {
+                    printf("  F");
+                    for (int x = 0; x < d->map.w; ++x) printf(" %02X", geo::flags(d->map, x, y) & 255);
+                    printf("\n");
+                }
             }
             int steps = 0, lost = 0, reentries = 0;
             // (the map's own size - the Dark Queen's up to 39 x 20; its overland

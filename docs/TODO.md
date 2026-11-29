@@ -164,6 +164,13 @@
       dispatch table - only after the gate guards let the party go (bluffed, 4C7E = FF) and 4C5C set; a party that
       fights at the gate gets the alarm instead; tavern tales are drawn at random (56 a matter of luck). Still open:
       the Keep's (block 49) 4th-floor events - 61 of its 105 texts unreached by the one-state sweep (its floors).
+      [Done 2026-11-29] The Keep is one 16 x 16 map, its floors parts of it: each square's event number read from
+      the map (sweep EVMAP's new F rows) - all 17 event squares whose texts the sweep hadn't shown, stepped into
+      from every side, start their events in the engine (the rest of their texts are the branches of their
+      questions, and the two secret doors need a search). The Neraka prison's 13 fights and Sanction's 3
+      (saves prison0 / sanction0 / sanc_guild) played again on Quick with the rule checker (FIGHTCHECK): every
+      one won, 0 rule breaks - the Prison Lord's (9 evil fighters, 2 thaumaturgists) in 7 rounds, the green
+      dragons' in 3.
 - [x] v0.214.2 (Tom, 2026-11-22: keep the S on every walk-through wall, option 1) **Tom: secret doors on the Crystal Ball map** (Tom, 2026-11-22: the kobold caves' marks weren't secret
       doors; then: "Don't mark secret doors only after they're found"): each passable side drawn as the area's plain
       wall has its square's step script run dry as a step that way (`ecl::Vm::probe`, the state put back - the
@@ -972,7 +979,11 @@ the Project as claude/TODO.md.
 - [ ] Claude: the Savage Frontier and Krynn SNEG journal PDFs (Project
       zips) through `journal::make_book` on the PC - their sections
       (Introduction, tavern tales) checked against pdftotext, as done
-      for Pool / Curse / Secret / Darkness.
+      for Pool / Curse / Secret / Darkness. Champions done 2026-11-29 (tools/devkit/tools/jbook t): entries 1-88
+      and tales 1-57 all found; every section's text in pdftotext's (the PDF's check-box glyphs read as letters,
+      "L7 Journal Entry 1", as pdftotext does); left: the map entries' label words (13, 23, 45, 63, 72, 81, 86 -
+      the Companion's pictures stand for them), a map key's words at two entries' ends (44 "KEY 35 --- a~~",
+      73 "KRYNN'S BLOOD KEY"). Gateway, Treasures, Death Knights, the Dark Queen still to do.
 - [ ] The 5.0" boards (`TTB-CYD-GBGE_5.0in_Capacitive_ESP32-S3`, the
       FNK0115Q first; then the Hosyond - its back / box against the
       Freenove's): (1) the picture: 640x480 in the middle, black bars at
@@ -2291,7 +2302,10 @@ the Project as claude/TODO.md.
       PDF reader now takes cross-reference / object streams; Rescan
       needed), the kapak's acid pool, "WHERE DO YOU WISH TO GO?" kept in
       shops / temple, its sound effects (the SSI driver in START.EXE, as
-      Secret's). The title music since v0.199.0; open: an in-game effect not yet compared with DOSBox.
+      Secret's). The title music since v0.199.0. In-game effects against DOSBox (2026-11-29, PC speaker): a fight on
+      Auto recorded (Ctrl+F6 capture) and each of its 35 sounds matched by its pitch track to the engine's
+      renders (SOUNDMODE=2 SOUNDTEST): hits (e7), the missiles' (e12), e6, deaths (e5), e8 - matches under 0.25
+      (tools/devkit/sound). Not compared: Tandy mode; which game event plays which effect (only the set).
 - [x] v0.151.0: the journal viewer (Column / Whole, Turn for maps,
       pieces at their own widths - Treasures' introduction; the book a
       column at a time; grey print to black, paper threshold 232, cubic
