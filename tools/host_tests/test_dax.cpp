@@ -10518,6 +10518,13 @@ static void test_cluebook()
     for (int b = 0; b < cluebook::kBookCount; ++b)
         for (int i = 0; i < cluebook::kBooks[b].n; ++i) {
             const cluebook::Map& m = cluebook::kBooks[b].maps[i];
+            CHECK(m.x0 < m.x1 && m.y0 < m.y1 && m.x1 <= 16 && m.y1 <= 16);
+            if (m.page == 0) {
+                // (squares the book leaves blank, drawn by the engine: never a map's first row)
+                CHECK(i > 0 && cluebook::kBooks[b].maps[i - 1].geo == m.geo &&
+                      cluebook::kBooks[b].maps[i - 1].block == m.block);
+                continue;
+            }
             float x0, y0, x1, y1;
             cluebook::grid_point(m, m.x0, m.y0, &x0, &y0);
             cluebook::grid_point(m, m.x1, m.y1, &x1, &y1);

@@ -1,6 +1,7 @@
 // cluebook::make on the PC: a cluebook PDF's maps as the device makes them - each picture a PPM in <out dir>, the
 // names on stdout. Build: g++ -std=c++17 -O2 -Isrc -o makemaps tools/cluebook/makemaps.cpp src/engine/*.cpp
-// Run: makemaps <cluebook.pdf> <game number (games::Game)> <out dir>. The pictures are the book's: scratch only.
+// Run: makemaps <cluebook.pdf> <game number (games::Game)> <out dir> [the game's DAX folder - its GEO files, for the
+// squares the book leaves blank]. The pictures are the book's: scratch only.
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -27,7 +28,16 @@ struct FileSrc : dax::ByteSource {
 };
 
 struct Out : cluebook::Sink {
-    std::string dir;
+    std::string dir, game;
+    bool map(uint8_t geo, uint8_t block, geo::Map& out) override
+    {
+        if (game.empty()) return false;
+        std::string p = game + (geo ? "/GEO" + std::to_string(geo) + ".DAX" : "/GEO.DAX");
+        FileSrc s(p.c_str());
+        if (!s.f) return false;
+        dax::Index idx;
+        return dax::read_index(s, idx) == dax::Status::Ok && geo::load(s, idx, block, out);
+    }
     bool picture(const cluebook::Map& m, int square, int w, int h, const uint8_t* rgb) override
     {
         char p[512];
@@ -52,6 +62,7 @@ int main(int argc, char** argv)
     FileSrc src(argv[1]);
     Out o;
     o.dir = argv[3];
+    if (argc > 4) o.game = argv[4];
     const int made = cluebook::make(src, static_cast<games::Game>(atoi(argv[2])), o);
     printf("made %d\n", made);
     return made > 0 ? 0 : 1;

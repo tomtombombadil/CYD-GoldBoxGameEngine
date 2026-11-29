@@ -19,14 +19,15 @@ NAME_FIX = {
     'POOLRAD': {'GEO3.DAX:0': 'Civilized Area, New Phlan', 'GEO2.DAX:9': 'Stojanow Gate', 'GEO3.DAX:14': 'Kovel Mansion',
                 'GEO4.DAX:2': 'Cadorna Textile House', 'GEO4.DAX:21': 'Sokal Keep', 'GEO6.DAX:1': "Buccaneers' Base",
                 'GEO6.DAX:28': 'Outpost of Zhentil Keep', 'GEO8.DAX:29': "Kuto's Well",
-                'GEO8.DAX:32': "Kuto's Well Catacombs", 'GEO1.DAX:31': 'Wealthy Area'},
+                'GEO8.DAX:32': "Kuto's Well Catacombs", 'GEO1.DAX:31': 'Wealthy Area',
+                'GEO4.DAX:10': 'Valhingen Graveyard', 'GEO8.DAX:16': 'Lizard Men Keep'},
     'CURSE': {'GEO2.DAX:4': 'The Fire Knife Hideout', 'GEO3.DAX:16': '', 'GEO4.DAX:32': 'Zhentil Keep',
               'GEO6.DAX:64': 'The Burial Glen', 'GEO6.DAX:66': 'The Ruins of Myth Drannor',
               'GEO6.DAX:67': 'The Grand Ruined Temple'},
-    'SECRET': {'GEO1.DAX:16': 'New Verdigris', 'GEO1.DAX:33': 'Well of Knowledge', 'GEO2.DAX:68': 'Drider Base',
+    'SECRET': {'GEO2.DAX:50': 'Temple of Tyr', 'GEO1.DAX:16': 'New Verdigris', 'GEO1.DAX:33': 'Well of Knowledge', 'GEO2.DAX:68': 'Drider Base',
                'GEO3.DAX:81': 'Frost Giant Village', 'GEO3.DAX:96': 'Castle Entrance',
                'GEO3.DAX:98': "Dreadlord's Sanctum"},
-    'Champions_of_Krynn': {'GEO2.DAX:48': 'Gargath', 'GEO2.DAX:67': 'Tomb of Sir Dargaard', 'GEO3.DAX:99': 'Ogre Base'},
+    'Champions_of_Krynn': {'GEO2.DAX:50': 'Jelek', 'GEO2.DAX:48': 'Gargath', 'GEO2.DAX:67': 'Tomb of Sir Dargaard', 'GEO3.DAX:99': 'Ogre Base'},
     'Death_Knights_of_Krynn': {'GEO2.DAX:49': 'Tunnels Beneath Tower', 'GEO2.DAX:65': 'Kuo-Toa Slave Ship',
                                'GEO2.DAX:66': 'Gnome Village (Quazle)', 'GEO2.DAX:67': '',
                                'GEO3.DAX:97': 'Dargaard Keep Second Floor', 'GEO3.DAX:98': ''},
@@ -39,7 +40,12 @@ NAME_FIX = {
                                          'GEO1.DAX:33': 'Fireshear', 'GEO1.DAX:34': '',
                                          'GEO1.DAX:35': 'Ice Peak: Stage 1 - Aurilssbaarg',
                                          'GEO1.DAX:36': "Ice Peak: Stage 2 - Bjorn's Hold"},
-    'Pools_of_Darkness': {'GEO1.DAX:83': 'Ruined City'},
+    'Pools_of_Darkness': {'GEO1.DAX:83': 'Ruined City', 'GEO1.DAX:16': 'Phlan (East)', 'GEO1.DAX:64': 'Phlan (East)',
+                          'GEO1.DAX:17': 'Phlan (West)', 'GEO1.DAX:22': 'Sasha and the Lands of Thar',
+                          'GEO1.DAX:37': 'Vala vs. Vaasa', 'GEO1.DAX:21': 'Hill Giant Steading',
+                          'GEO1.DAX:82': "Kalistes' Parlor (Upper Level)", 'GEO1.DAX:48': "Manshoon's Tower",
+                          'GEO1.DAX:69': "Kalistes' Temple", 'GEO1.DAX:66': 'Nacacia and Myth Drannor',
+                          'GEO1.DAX:65': 'The Palace of Gothmenes'},
 }
 
 
@@ -152,23 +158,27 @@ def main():
             nb = name_box(pdf, w['page'], cx, cy)
             if nb: nb = (nb[0], nb[1], ph - nb[3], ph - nb[2], nb[4])      # (y from the page's foot, as PDFs count)
             fix = NAME_FIX.get(g, {}).get(name)
-            if name in pieces: continue     # (drawn in pieces: below)
+            if name in pieces and any(pc['page'] for pc in pieces[name]): continue  # (drawn in pieces: below)
             maps.append((num, int(b), w['page'], fx, fy, nb, name, fix, None))
         # The maps drawn in pieces (piecewarp.py's pwarp_<game>.json): a row a rectangle of each piece, its name ours
         for name, pcs in pieces.items():
             f, b = name.split(':')
             num = int(re.search(r'(\d+)', f)[1]) if re.search(r'\d', f) else 0
-            for pc in pcs:
-                pw, ph = sizes[pc['page']]
-                fx = np.array(pc['cx']) / (pw * DPI / 72.0)
-                fy = np.array(pc['cy']) / (ph * DPI / 72.0)
+            for pc in sorted(pcs, key=lambda q: q['page'] == 0):    # (the squares the engine draws: last)
+                if pc['page'] == 0:
+                    fx = fy = np.zeros(10)
+                else:
+                    pw, ph = sizes[pc['page']]
+                    fx = np.array(pc['cx']) / (pw * DPI / 72.0)
+                    fy = np.array(pc['cy']) / (ph * DPI / 72.0)
                 for r in pc['rects']:
-                    maps.append((num, int(b), pc['page'], fx, fy, None, name, pc['name'], tuple(r)))
+                    maps.append((num, int(b), pc['page'], fx, fy, None, name, pc['name'] or None, tuple(r)))
         # (a map's rows in a row - its pieces put together - the maps in the order of their first page)
         firsts = {}
-        for m in maps: firsts[m[6]] = min(firsts.get(m[6], 999), m[2])
-        maps.sort(key=lambda m: (firsts[m[6]], m[6]))
-        p0 = min(m[2] for m in maps) if maps else 1
+        for m in maps:
+            if m[2]: firsts[m[6]] = min(firsts.get(m[6], 999), m[2])
+        maps.sort(key=lambda m: (firsts[m[6]], m[6], m[2] == 0))
+        p0 = min((m[2] for m in maps if m[2]), default=1)
         if largest:
             _, _, _, iw, ih = largest_picture(pdf, p0)
             books.append((game, n, iw / ih, maps, pdf, 1))

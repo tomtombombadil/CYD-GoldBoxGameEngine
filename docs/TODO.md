@@ -3823,13 +3823,22 @@ the Project as claude/TODO.md.
       page; strips of each map left out, every page): Champions' Throtl Temple in Throtl (8-15 x 0-8) and Kernen Base
       in Kernen Square (2-11 x 0-7), Knights' Cekos corner (13-15 x 0-4), PoolRad's Sorcerer's Island Level 3 in Level
       2's map (0-6 x 0-6), Secret's Dungeon Levels 2 and 1 (GEO2:66's halves side by side - a map more).
-- [ ] Cluebook maps still out (reviewed 2026-11-28): Curse's ruins and dungeons (Q, U - Z) drawn wider than 16 x 16
-      though their blocks (GEO3:21, 5:53, 6:69) are 16 x 16 and shared by several towns; Secret's Dungeon Levels 6 - 3
-      (GEO2:65 - quarters, but each drawn 8 x 6 or 7, not 8 x 8: to work out); Champions' Throtl Catacombs (GEO1:34 -
-      drawn with a gap and an arrow: its top rows apart) and GEO2:50 / GEO3:81 (fields drawn over the walls, or the
-      map's foot elsewhere); PoolRad's Valjevo-type castles GEO5:3-6 (the book draws their outer rings, the middle
-      maze left blank) and Sorcerer's Island Level 1 (two blocks across, hatched); Pools of Darkness (quarters);
-      Gateway (pages pieced from strips - its pieces need the picture-mode tables); Treasures' 13 (weak finds only).
+- [x] (v0.231.0) The rest fixed (Tom, 2026-11-28 23:00: "They need to be right, or the game will appear incomplete /
+      hacked together"): Pools of Darkness 2 -> 19 maps (the book's squares are 22 px at 100 dpi, not 20 - found again
+      at that size; names from the books' headings, its OCR put right); Secret's Dungeon Levels 3 - 6 (GEO2:65 - each
+      level's piece, Level 3's own corner inside Level 4's) and Temple of Tyr; Pool of Radiance's four Valjevo Castle
+      quarters, Valhingen Graveyard and Lizard Men Keep; Champions' Jelek, the Temples of Huerzyd and Duerghast, the
+      Throtl Catacombs (four pieces on its page); squares a book leaves blank that the game has walls in - the castles'
+      mazes, Huerzyd's foot, Kernen's corner, Manshoon's Tower's east - drawn by the engine from the game's own map in
+      the book's ink (a table row with page 0; Sink::map gives the engine the game's GEO block).
+- [ ] Cluebook maps that can't be shown right (reviewed 2026-11-28): Curse's town dungeons and ruins (Shadowdale,
+      Ashabenford, Essembra, Voonlar, Teshwave, Hillsfar) - the book's drawings are not the game's maps (GEO3:21, 5:53,
+      6:69 walls nothing like them; random-encounter dungeons the book drew its own way); Secret's Mines (tunnels drawn
+      without a grid), its Dungeon Levels 7 - 10 (GEO2:64 - no fit found, any turn), Old Verdigris (a spread at
+      another scale), the Crevasses (no map in the book); Death Knights' 5, Champions' 2 (no drawing matches, any size
+      or turn); Pool of Radiance's Valjevo centre (GEO5:7), Nomad Camp, Sorcerer's Island Level 1 (hatched, two blocks)
+      and the wildernesses; Gateway's wilderness blocks; Treasures' 13 (wilderness and weak finds). Steam Secret's
+      compressed copy (130 dpi) makes no pictures (its images' encoding - to look at).
 - [ ] Exits (Tom 20:14: a shaded square, key word "Exit"): the squares whose step leaves for another map. Tried
       2026-11-27 (branch wip-exits: Vm::probe_exit - the arrival run (entry 1) and a step off the edge (entry 0, 0x7ED5),
       words passed, menus' first answer, PARTYSTRENGTH / the surprise rolls followed; NEWECL / LOAD FILES of another
