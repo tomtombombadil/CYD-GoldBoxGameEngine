@@ -1614,7 +1614,7 @@ the Project as claude/TODO.md.
       Delay(speed x 3) after each letter while DS 0xAE65 is set (0xCE96 /
       0xCF4E / 0xCF98), the game delay is Delay(speed x 100) (0xD369;
       speed = the game block's byte 0x12): both as the engine has them.
-- [x] (v0.239.1: its "Casts a Spell" pages, damage-from pages (0x8F04's - damage_text) and 0xB14E's
+- [x] (v0.240.0: its "Casts a Spell" pages, damage-from pages (0x8F04's - damage_text) and 0xB14E's
       waiting pages wait table[speed] read from the program (profile delay_table, Page::qtable); the camp's
       "The Whole Party Is Healed" and "...interrupted!" too. fx_check W3 reads the table from DQK.EXE:
       fightfuzz FXCHECK at speeds 4 / 9, 131 such pages, 0 problems; Curse unchanged. Melee results keep
@@ -2194,7 +2194,7 @@ the Project as claude/TODO.md.
       nothing in the game makes one: its Join (0x5EB8A) only piles identical items - in DOSBox a Cleric and a
       White Mage Scroll stay two scrolls -, no ITEM.DAT row is type 0x49, Death Knights (its import) has none.
       The engine needs nothing for the original's play.
-- [x] The Scroll Bundles Enhancement for the Queen too (Tom, 2026-11-29: "for all games") - v0.239.0. DQK's
+- [x] The Scroll Bundles Enhancement for the Queen too (Tom, 2026-11-29: "for all games") - v0.240.0. DQK's
       own format would have lost the scrolls in the original (its loader 0x338BF drops every type 0x49
       bundle - DOSBox: Lenduira's bundle and both scrolls gone), so the save holds the scrolls and
       QBUNDLEx.TXT the groups; the original loads the engine's save with both scrolls (DOSBox), the engine
@@ -3921,7 +3921,12 @@ the Project as claude/TODO.md.
 - [x] A checking tool (tools/cluebook): each Steam cluebook map found and matched to its game map by itself.
 - [ ] Reading each side's symbol (wall / door / secret door / archway / stairs) reliably in every book's style -
       the dotted grid lines and room numbers fool the first tries.
-- [ ] Pools of Darkness: maps drawn as four quarters; the Dark Queen's (HLIB); the GOG cluebooks (Tom added them).
+- [ ] Pools of Darkness: maps drawn as four quarters (done v0.231.0); the GOG cluebooks (Tom added them).
+- [x] v0.239.0: the Dark Queen's Steam cluebook (tools/cluebook/queen.py, pieces_QUEEN.json): 15 of 20 maps.
+- [ ] The Dark Queen's left: Naulidis (p6), the Passageway / Air Bubble (p7), Hulderfolk Wood (p15), Aldinanachru's
+      Ground / Guest Room Levels (p23), the Tower of Flame Levels 0 / 3 (p25 - 26), the Abyss (p27), Hawkbluff Level
+      Three / Dungeon (p19 - 20); maps 2, 24, 26, 63, 66 unplaced. Blackwater Glade's piece takes in the page's text
+      under its map (its bounding rows).
 - [ ] The secret-door rule (play::map_secret: a passable side of a plain wall type, the step script asked) against
       the cluebooks' S-hooks. Found 2026-11-27: the map data can't tell a secret door from a door (both door code 1,
       the same both ways); the look is the wall type's picture. The cluebooks' symbols (Tom, 2026-11-27): a secret door is

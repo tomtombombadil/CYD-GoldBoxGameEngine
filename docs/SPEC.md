@@ -389,7 +389,7 @@ stay in the session's scratch space, never in the repo.
     a bundle is its first scroll's record marked in its name bytes, saved as
     the record then its scrolls' - an original reading the file sees an empty
     scroll and the scrolls; off: kept, shown as that scroll. The Dark Queen
-    (v0.239.0; claude/queen_bundle_facts.md): its program has Secret's
+    (v0.240.0; claude/queen_bundle_facts.md): its program has Secret's
     bundles (type 0x49, its words 77 "Bundle of" / 39 "Scroll") but never
     makes one, and its loader drops every bundle it reads, scrolls and all
     (DOSBox) - so Join makes them only with the switch on, a save holds a
@@ -3431,7 +3431,7 @@ the game's Settings (As Original: all of them).
   routine (PoolRad GAME.OVR 0x2A332: speed x 225 ms; Curse 0x2B693 /
   0x2B74B: x 100; v0.196.2 - was ours, speed x 0.3 s), Readable
   Messages' 1 s at least. The Dark Queen has a second delay (DQK.EXE
-  0xD380, v0.239.1): table[speed] from its program (10, 100, 250, 500,
+  0xD380, v0.240.0): table[speed] from its program (10, 100, 250, 500,
   1,000 ... ms) - its "Healed" / "interrupted", and in fights "Casts a
   Spell", the damage-from lines and the waiting 0xB14E lines ("lost a
   spell" ...); its melee results the game delay x 2 as the others.
@@ -3679,6 +3679,15 @@ the game's Settings (As Original: all of them).
   Radiance and Champions.
   v0.233.0: pieces drawn apart on a page or unwrapped across the map's edge, a spread's second picture (`Map::pic`);
   153 of the games' 199 maps have their cluebook's picture.
+  v0.239.0 (Tom, 2026-11-29: "go ahead with #1"): **the Dark Queen's** (its Steam cluebook) - GEO.GLB's maps, 10 x 10
+  to 39 x 20 squares, several levels packed in one (Luminari's pods, the Palace's rings, Hawkbluff's levels): `Map::w,
+  h` (16 x 16 for the rest), `Map::geo` = `kGlb`, the block GEO.GLB's id; the picture (w + 2.2) x (h + 2.2) squares;
+  `play::map_source` names "GEO.GLB" and the id. No grid printed in that book, so tools/cluebook/queen.py (search: a
+  map's walls against the page's lines, any size and place; table: grids fitted from the walls, each piece cut to the
+  squares its page shows, the rest left to the engine) from pieces_QUEEN.json (our own area names). 15 of its 20 maps
+  (36 levels and areas); not found: Naulidis, the Air Bubble, Hulderfolk Wood, Aldinanachru's Ground / Guest Room
+  Levels, the Tower of Flame's Levels 0 / 3, the Abyss, Hawkbluff's Level Three / Dungeon (the books' drawings and
+  the game's maps differ, or a map the search misses) - their squares drawn from the game's map.
 - **Secret's outdoor fights** (v0.210.0): Secret has no terrain table
   (our facts); the engine read its flags from leftover memory, so its
   outdoor fields varied with what was there before (found by the toggle

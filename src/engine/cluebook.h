@@ -19,11 +19,12 @@ namespace cluebook {
 
 // A map in a book
 struct Map {
-    uint8_t geo;            // its GEO file's number (GEO3.DAX: 3; 0: GEO.DAX)
-    uint8_t block;          // its block there
+    uint8_t geo;            // its GEO file's number (GEO3.DAX: 3; 0: GEO.DAX; kGlb: the Dark Queen's GEO.GLB)
+    uint8_t block;          // its block there (GEO.GLB: the map's id)
     uint8_t page;           // the PDF's page, from 1
     // The grid as drawn: the page picture's x / y as fractions of its width / height, a polynomial of degree 3 in
-    // (u / 16, v / 16) - u, v the grid's own coordinates, 0 - 16, a square a unit. Terms u^i v^j, i + j <= 3, i
+    // (u / 16, v / 16) - u, v the grid's own coordinates, 0 - 16 (the Dark Queen's maps: to their w, h), a square a
+    // unit. Terms u^i v^j, i + j <= 3, i
     // the outer: 1, v, v^2, v^3, u, uv, uv^2, u^2, u^2v, u^3
     float   cx[10], cy[10];
     float   name[4];        // the box its name is printed in: x0, x1, y0, y1 in points from the page's foot, left
@@ -38,8 +39,13 @@ struct Map {
     // A book of pictures among the type (Book::picture 1): which of the page's pictures, by size - 0 the largest, 1
     // the next (Steam Gateway's spreads: a map a half, each its own picture)
     uint8_t pic = 0;
-    bool whole() const { return x0 == 0 && y0 == 0 && x1 == 16 && y1 == 16; }
+    // The map's size in squares (the Dark Queen's maps are 10 x 10 to 39 x 20; every other game's 16 x 16)
+    uint8_t w = 16, h = 16;
+    bool whole() const { return x0 == 0 && y0 == 0 && x1 == w && y1 == h; }
 };
+
+// Map::geo for the Dark Queen's GEO.GLB
+constexpr uint8_t kGlb = 0xFF;
 
 struct Book {
     games::Game game;
@@ -68,7 +74,8 @@ constexpr float kMargin = 1.1f;     // (the row and column numbers round the map
 // What the scan makes, handed out as it goes
 struct Sink {
     virtual ~Sink() = default;
-    // A map's picture: w x h RGB888, square pixels a square, kMargin squares round the grid (m: its first row - a
+    // A map's picture: w x h RGB888 ((m.w + 2 kMargin) x (m.h + 2 kMargin) squares), square pixels a square,
+    // kMargin squares round the grid (m: its first row - a
     // map drawn in pieces comes once, put together, its margin's row and column numbers the map's own). False: stop.
     virtual bool picture(const Map& m, int square, int w, int h, const uint8_t* rgb) = 0;
     // The area's name as the book prints it, tidied (its letter "J. " gone, title case) - after the picture; for a
@@ -76,7 +83,8 @@ struct Sink {
     virtual void name(const Map& m, const char* text) = 0;
     // n of total maps done
     virtual void progress(int n, int total) { (void)n; (void)total; }
-    // The game's own map (GEO<geo>.DAX block - the squares a book leaves blank drawn from it); false: not to be had
+    // The game's own map (GEO<geo>.DAX block; kGlb: GEO.GLB's map of that id - the squares a book leaves blank drawn
+    // from it); false: not to be had
     virtual bool map(uint8_t geo, uint8_t block, geo::Map& out) { (void)geo; (void)block; (void)out; return false; }
 };
 

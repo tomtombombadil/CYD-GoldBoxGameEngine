@@ -1,0 +1,523 @@
+{
+ "note": "The Dark Queen of Krynn, Steam cluebook (32 pages): where each map piece is drawn - the page, the square size c and the map (0, 0) X, Y in the page picture at 100 dpi, the squares that page draws (bounds; queen.py assigns the squares), our own name. Positions only.",
+ "pieces": [
+  {
+   "page": 4,
+   "map": 4,
+   "c": 20,
+   "X": 526.0,
+   "Y": 147.0,
+   "rect": [
+    0,
+    0,
+    17,
+    17
+   ],
+   "name": "Caergoth"
+  },
+  {
+   "page": 5,
+   "map": 10,
+   "c": 17,
+   "X": 570.0,
+   "Y": 105.0,
+   "rect": [
+    0,
+    0,
+    28,
+    28
+   ],
+   "name": "Draconian Caves"
+  },
+  {
+   "page": 7,
+   "map": 14,
+   "c": 17,
+   "X": 600.7,
+   "Y": -282.9,
+   "rect": [
+    7,
+    27,
+    18,
+    38
+   ],
+   "name": "Celanost Ruin"
+  },
+  {
+   "page": 9,
+   "map": 18,
+   "c": 19,
+   "X": 245.9,
+   "Y": 54.9,
+   "rect": [
+    0,
+    0,
+    11,
+    16
+   ],
+   "name": "Hamlet of Hizden"
+  },
+  {
+   "page": 9,
+   "map": 22,
+   "c": 21,
+   "X": 760.1,
+   "Y": 116.1,
+   "rect": [
+    0,
+    0,
+    8,
+    8
+   ],
+   "name": "Luminari: 1st Deep"
+  },
+  {
+   "page": 10,
+   "map": 22,
+   "c": 21,
+   "X": -146.0,
+   "Y": 316.0,
+   "rect": [
+    8,
+    0,
+    16,
+    8
+   ],
+   "name": "Luminari: Level 3"
+  },
+  {
+   "page": 10,
+   "map": 22,
+   "c": 21,
+   "X": 66.1,
+   "Y": 110.1,
+   "rect": [
+    8,
+    10,
+    16,
+    18
+   ],
+   "name": "Luminari: Level 4"
+  },
+  {
+   "page": 10,
+   "map": 22,
+   "c": 21,
+   "X": 268.1,
+   "Y": 321.1,
+   "rect": [
+    16,
+    0,
+    24,
+    8
+   ],
+   "name": "Luminari: Level 7"
+  },
+  {
+   "page": 10,
+   "map": 22,
+   "c": 21,
+   "X": 500.1,
+   "Y": 110.0,
+   "rect": [
+    16,
+    10,
+    24,
+    18
+   ],
+   "name": "Luminari: Level 8"
+  },
+  {
+   "page": 11,
+   "map": 22,
+   "c": 21,
+   "X": -3.0,
+   "Y": -309.9,
+   "rect": [
+    17,
+    21,
+    24,
+    27
+   ],
+   "name": "Luminari: Level 11"
+  },
+  {
+   "page": 12,
+   "map": 38,
+   "c": 14,
+   "X": 550.0,
+   "Y": 133.0,
+   "rect": [
+    0,
+    0,
+    39,
+    20
+   ],
+   "name": "Kristophan"
+  },
+  {
+   "page": 14,
+   "map": 42,
+   "c": 19,
+   "X": 385.9,
+   "Y": -124.9,
+   "rect": [
+    1,
+    12,
+    5,
+    18
+   ],
+   "name": "The Tombs"
+  },
+  {
+   "page": 14,
+   "map": 42,
+   "c": 19,
+   "X": 520.8,
+   "Y": 103.9,
+   "rect": [
+    23,
+    1,
+    28,
+    16
+   ],
+   "name": "The Tombs"
+  },
+  {
+   "page": 16,
+   "map": 30,
+   "c": 17,
+   "X": 578.4,
+   "Y": 93.4,
+   "rect": [
+    0,
+    0,
+    28,
+    28
+   ],
+   "name": "New Aurim"
+  },
+  {
+   "page": 18,
+   "map": 34,
+   "c": 18,
+   "X": 56.8,
+   "Y": 150.8,
+   "rect": [
+    0,
+    0,
+    14,
+    14
+   ],
+   "name": "Palace of the Thenol King: First Ring"
+  },
+  {
+   "page": 18,
+   "map": 34,
+   "c": 18,
+   "X": 344.8,
+   "Y": 152.8,
+   "rect": [
+    14,
+    0,
+    28,
+    14
+   ],
+   "name": "Palace of the Thenol King: Second Ring and Inner Palace"
+  },
+  {
+   "page": 18,
+   "map": 34,
+   "c": 18,
+   "X": 553.8,
+   "Y": -98.2,
+   "rect": [
+    18,
+    14,
+    28,
+    24
+   ],
+   "name": "Palace of the Thenol King: Second Ring and Inner Palace"
+  },
+  {
+   "page": 19,
+   "map": 46,
+   "c": 20,
+   "X": 363.0,
+   "Y": -180.0,
+   "rect": [
+    21,
+    14,
+    29,
+    24
+   ],
+   "name": "Hawkbluff Catacombs"
+  },
+  {
+   "page": 20,
+   "map": 46,
+   "c": 20,
+   "X": 79.0,
+   "Y": 132.0,
+   "rect": [
+    0,
+    0,
+    14,
+    17
+   ],
+   "name": "Hawkbluff: Level One"
+  },
+  {
+   "page": 20,
+   "map": 46,
+   "c": 20,
+   "X": 644.0,
+   "Y": -169.0,
+   "rect": [
+    13,
+    15,
+    22,
+    23
+   ],
+   "name": "Hawkbluff: Top Level"
+  },
+  {
+   "page": 20,
+   "map": 46,
+   "c": 20,
+   "X": 353.0,
+   "Y": 208.0,
+   "rect": [
+    12,
+    8,
+    24,
+    16
+   ],
+   "name": "Hawkbluff: Level Four"
+  },
+  {
+   "page": 21,
+   "map": 54,
+   "c": 19,
+   "X": 602.8,
+   "Y": 93.9,
+   "rect": [
+    0,
+    0,
+    21,
+    23
+   ],
+   "name": "Bai'or"
+  },
+  {
+   "page": 26,
+   "map": 62,
+   "c": 19,
+   "X": -170.1,
+   "Y": -113.2,
+   "rect": [
+    12,
+    11,
+    28,
+    28
+   ],
+   "name": "Tower of Flame: Level 1"
+  },
+  {
+   "page": 26,
+   "map": 62,
+   "c": 19,
+   "X": 592.9,
+   "Y": 98.0,
+   "rect": [
+    0,
+    15,
+    12,
+    28
+   ],
+   "name": "Tower of Flame: Level 4"
+  },
+  {
+   "page": 22,
+   "map": 50,
+   "c": 19,
+   "X": 594.0,
+   "Y": 111.0,
+   "rect": [
+    0,
+    0,
+    28,
+    28
+   ],
+   "name": "Blackwater Glade"
+  },
+  {
+   "page": 24,
+   "map": 58,
+   "c": 18,
+   "X": 339.0,
+   "Y": -141.0,
+   "rect": [
+    16,
+    15,
+    28,
+    28
+   ],
+   "name": "Aldinanachru: Workshop Level"
+  },
+  {
+   "page": 24,
+   "map": 58,
+   "c": 18,
+   "X": 644.0,
+   "Y": 112.0,
+   "rect": [
+    16,
+    1,
+    21,
+    15
+   ],
+   "name": "Aldinanachru: Palace Level"
+  },
+  {
+   "page": 13,
+   "map": 42,
+   "c": 18.25,
+   "X": 467.0,
+   "Y": -66.0,
+   "rect": [
+    4,
+    9,
+    28,
+    28
+   ],
+   "name": "The Tombs"
+  },
+  {
+   "page": 17,
+   "map": 34,
+   "c": 16.5,
+   "X": 621.0,
+   "Y": -99.0,
+   "rect": [
+    0,
+    13,
+    19,
+    27
+   ],
+   "name": "Palace of the Thenol King: Dungeon"
+  },
+  {
+   "page": 17,
+   "map": 34,
+   "c": 16.5,
+   "X": 621.0,
+   "Y": -99.0,
+   "rect": [
+    19,
+    24,
+    28,
+    27
+   ],
+   "name": "Palace of the Thenol King: Dungeon"
+  },
+  {
+   "page": 15,
+   "map": 42,
+   "c": 19,
+   "X": -155.0,
+   "Y": 111.0,
+   "rect": [
+    9,
+    0,
+    18,
+    12
+   ],
+   "name": "The Tombs"
+  },
+  {
+   "page": 20,
+   "map": 46,
+   "c": 20,
+   "X": 81.0,
+   "Y": 228.0,
+   "rect": [
+    0,
+    17,
+    12,
+    27
+   ],
+   "name": "Hawkbluff: Level Two"
+  },
+  {
+   "page": 19,
+   "map": 47,
+   "c": 20,
+   "X": 363.0,
+   "Y": -180.0,
+   "rect": [
+    21,
+    14,
+    29,
+    24
+   ],
+   "name": "Hawkbluff Catacombs"
+  },
+  {
+   "page": 20,
+   "map": 47,
+   "c": 20,
+   "X": 79.0,
+   "Y": 132.0,
+   "rect": [
+    0,
+    0,
+    14,
+    17
+   ],
+   "name": "Hawkbluff: Level One"
+  },
+  {
+   "page": 20,
+   "map": 47,
+   "c": 20,
+   "X": 644.0,
+   "Y": -169.0,
+   "rect": [
+    13,
+    15,
+    22,
+    23
+   ],
+   "name": "Hawkbluff: Top Level"
+  },
+  {
+   "page": 20,
+   "map": 47,
+   "c": 20,
+   "X": 353.0,
+   "Y": 208.0,
+   "rect": [
+    12,
+    8,
+    24,
+    16
+   ],
+   "name": "Hawkbluff: Level Four"
+  },
+  {
+   "page": 20,
+   "map": 47,
+   "c": 20,
+   "X": 81.0,
+   "Y": 228.0,
+   "rect": [
+    0,
+    17,
+    12,
+    27
+   ],
+   "name": "Hawkbluff: Level Two"
+  }
+ ]
+}

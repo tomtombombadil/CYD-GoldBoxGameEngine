@@ -7,6 +7,7 @@
 #include <string>
 
 #include "engine/cluebook.h"
+#include "engine/hlib.h"
 
 struct FileSrc : dax::ByteSource {
     FILE* f;
@@ -32,6 +33,11 @@ struct Out : cluebook::Sink {
     bool map(uint8_t geo, uint8_t block, geo::Map& out) override
     {
         if (game.empty()) return false;
+        if (geo == cluebook::kGlb) {      // (the Dark Queen's GEO.GLB, its map of that id)
+            FileSrc s((game + "/GEO.GLB").c_str());
+            uint32_t pos, n;
+            return s.f && hlib::find_entry(s, block, pos, n) && geo::load_hlib(s, pos, n, out);
+        }
         std::string p = game + (geo ? "/GEO" + std::to_string(geo) + ".DAX" : "/GEO.DAX");
         FileSrc s(p.c_str());
         if (!s.f) return false;

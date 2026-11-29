@@ -234,7 +234,17 @@ def main():
     L.append(f'const int kBookCount = {len(books)};')
     L.append('')
     L.append('}  // namespace cluebook')
-    open(out, 'w').write('\n'.join(L) + '\n')
+    # (the Dark Queen's rows are queen.py's: kept as they were)
+    import os
+    old = open(out).read() if os.path.exists(out) else ''
+    q = re.search(r'const Map kMapsQueen\[\] = \{\n.*?\n\};\n', old, flags=re.S)
+    qb = re.search(r'    \{games::Game::DarkQueenOfKrynn,.*\n', old)
+    text = '\n'.join(L) + '\n'
+    if q and qb:
+        text = text.replace('}  // namespace\n\nconst Book kBooks[]', q.group(0) + '}  // namespace\n\nconst Book kBooks[]')
+        text = text.replace('};\nconst int kBookCount', qb.group(0) + '};\nconst int kBookCount')
+        text = re.sub(r'const int kBookCount = (\d+);', lambda mm: f'const int kBookCount = {int(mm.group(1)) + 1};', text)
+    open(out, 'w').write(text)
     for game, n, asp, maps, pdf, lg in books:
         print(game, n, len(maps), 'maps,', sum(1 for m in maps if m[5]), 'names:',
               '; '.join(m[5][4] for m in maps if m[5])[:300], '-', sum(1 for m in maps if m[8]), 'piece rows')
