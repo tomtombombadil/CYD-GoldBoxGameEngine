@@ -2370,7 +2370,14 @@ the Project as claude/TODO.md.
       the time only - kept, Tom 2026-11-29: as every other game; SPEC 12); PROGRAM 1 (blocks 58 / 60) is the FINAL picture
       show (v0.200.0); the events sweep's fights in blocks
       36 and 63 (a few of the party against dragons / 17 monsters) ran
-      600+ rounds without an end (god mode - check they end in real play).
+      600+ rounds without an end (god mode) - checked in real play
+      (2026-11-29, v0.237.1): block 63's eight fights all end (2-13
+      rounds, 0 rule breaks); the ceremony walked into from the crypt
+      save (3,20 -> 7,21, Attack): both fights end - the first won, the
+      second lost on Quick with five left (three seeds), both won with
+      the party healed between (two seeds), the script carries on; 0
+      rule breaks. (RUNAT into its middle stalled: the playsim's jump,
+      not the game - sim.cpp now names a fight left open.)
       Play is on (darkqueen5); the flasher's list says "in testing".
 - [ ] Tom: play the Dark Queen (Play on since darkqueen5): the Taladas
       overland (arrow keys step; the turns are the diagonals ahead), its

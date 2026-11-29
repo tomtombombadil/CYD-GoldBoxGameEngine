@@ -794,6 +794,7 @@ static void run_fight()
             }
             printf("  the 3D view's walls after the fight: %s\n", world_hash() == w0 ? "as before" : "CHANGED");
             printf("  after the fight: screen %d menu [%s%s] ground %d items, gold %d\n", (int)play::screen, play::menu.prompt, play::menu.s, play::ground->n, play::ground->money[3]);
+            if (play::fg) printf("  (the fight still open: state %d, round %d, fighter %d, wait %u ms)\n", (int)play::fg->st, play::fg->b.round, play::fg->cur, play::fg->until > g_now ? play::fg->until - g_now : 0u);
             if (getenv("GROUNDNAMES") && play::names)     // GROUNDNAMES=1: the treasure's items by name
                 for (int k = 0; k < play::ground->n; ++k) {
                     char in[48];
