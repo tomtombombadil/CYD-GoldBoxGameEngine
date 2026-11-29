@@ -1607,8 +1607,23 @@ the Project as claude/TODO.md.
 - [ ] Game speed (2026-11-06): the rest messages' pause - DONE v0.196.2:
       the game delay, read in PoolRad's and Curse's rest routines (SPEC
       12 "Game speed"; the later games taken as the same); Gateway's / Treasures' /
-      Dark Queen's letter wait (taken as speed x 3 ms) and Dark Queen's
-      game delay (taken as x 100 - its program isn't Turbo Pascal).
+      Dark Queen's letter wait and game delay - READ 2026-11-29 (DQK.EXE):
+      its Delay(ms) (0x108BA) counts its own 72.8 Hz ticks (the timer chip
+      set to 0x4000 at 0x1762D, counter DS 0xCDA6; ms x 72 / 1000 ticks,
+      the remainder a random round-up) - the letter printer waits
+      Delay(speed x 3) after each letter while DS 0xAE65 is set (0xCE96 /
+      0xCF4E / 0xCF98), the game delay is Delay(speed x 100) (0xD369;
+      speed = the game block's byte 0x12): both as the engine has them.
+- [ ] The Dark Queen's second delay (found 2026-11-29): DQK.EXE 0xD380 =
+      Delay(table[speed]), DS 0x1CD8 {10, 100, 250, 500, 1000, 1500, 2000,
+      3000, 4000, 5000} ms, called at 0x65E7 / 0x6C76 / 0x920E / 0xB142 /
+      0xB237 / 0xD353 / 0x59D6F - near "The Whole Party Is Healed", the
+      rest's "repose is suddenly interrupted", the damage lines ("Goes
+      Down", "is killed", "from Acid"), "Casts a Spell"; the attack's
+      result page ends with the game delay or an overlay routine (0x2740:
+      0xD55) by the fighter's bytes 0x18B / 0x64. The engine waits game
+      delay x 2 on every fight page: tie each site to its page (needs the
+      overlay map, as qhooks.py's), then follow the original's wait.
       Cheap draw win if needed: dirty columns as well as rows (a flight
       step pushes 320 / 480-wide rows for a 24 px picture).
 - [ ] Cheats' Trainer / Max Hit Points (2026-11-06): playsim-checked in
