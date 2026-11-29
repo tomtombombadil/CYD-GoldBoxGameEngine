@@ -88,7 +88,7 @@ def name_box(pdf, page, cx, cy):
     return None
 
 
-def largest_picture(pdf, page):
+def largest_picture(pdf, page, rank=0):
     """A page whose map is a picture of its own on a page of type and strips (Steam Gateway): that picture's place
     on the page render at DPI - (x, y, scale: render pixels a picture pixel, w, h) - found by matching the picture
     against the render."""
@@ -97,7 +97,10 @@ def largest_picture(pdf, page):
     from scipy.signal import fftconvolve
     t = subprocess.run(['pdfimages', '-list', '-f', str(page), '-l', str(page), pdf], capture_output=True, text=True).stdout
     rows = [l.split() for l in t.splitlines()[2:] if l.strip()]
-    best = max(rows, key=lambda r: int(r[3]) * int(r[4]))
+    # (the rank-th largest - equal sizes in the page's order, as the engine's map_picture)
+    order = sorted(range(len(rows)), key=lambda i: (-int(rows[i][3]) * int(rows[i][4]), i))
+    if rank >= len(order): return None
+    best = rows[order[rank]]
     num, w, h, ppi = int(best[1]), int(best[3]), int(best[4]), float(best[12])
     with tempfile.TemporaryDirectory() as td:
         subprocess.run(['pdfimages', '-f', str(page), '-l', str(page), '-png', pdf, td + '/i'])
@@ -123,6 +126,24 @@ def flt(v):
     return t + ('f' if any(c in t for c in '.e') else '.0f')
 
 
+def to_picture(pdf, page, cx, cy, x0=0, y0=0, x1=16, y1=16):
+    """A grid (render pixels at DPI) as fractions of the page's picture its squares x0..x1, y0..y1 are in - a
+    spread may hold two, a map a half; a grid a square or two past its picture's edge is the book's blank border.
+    (fx, fy, rank) or None."""
+    for rank in range(4):
+        lp = largest_picture(pdf, page, rank)
+        if lp is None: break
+        ox, oy, sc, iw, ih = lp
+        fx = cx / (sc * iw); fx[0] = (cx[0] - ox) / (sc * iw)
+        fy = cy / (sc * ih); fy[0] = (cy[0] - oy) / (sc * ih)
+        mx, my = ev(fx, (x0 + x1) / 2, (y0 + y1) / 2), ev(fy, (x0 + x1) / 2, (y0 + y1) / 2)
+        gx0, gy0, gx1, gy1 = ev(fx, x0, y0), ev(fy, x0, y0), ev(fx, x1, y1), ev(fy, x1, y1)
+        tol = 2.5 / 16 * (ev(fx, 16, 0) - ev(fx, 0, 0))
+        if 0 < mx < 1 and 0 < my < 1 and gx0 > -tol and gy0 > -tol and gx1 < 1 + tol and gy1 < 1 + tol:
+            return fx, fy, rank
+    return None
+
+
 def main():
     out = sys.argv[1]
     books = []
@@ -144,14 +165,12 @@ def main():
             cx, cy = np.array(w['cx']), np.array(w['cy'])
             # (fractions of the page picture: the render was DPI dots an inch over the page's points)
             pw, ph = sizes[w['page']]
+            rank = 0
             if largest:
-                ox, oy, sc, iw, ih = largest_picture(pdf, w['page'])
-                fx = cx / (sc * iw); fx[0] = (cx[0] - ox) / (sc * iw)
-                fy = cy / (sc * ih); fy[0] = (cy[0] - oy) / (sc * ih)
-                # (a map not wholly in the page's largest picture - two pictures, or the match astray: left out)
-                gx0, gy0, gx1, gy1 = ev(fx, 0, 0), ev(fy, 0, 0), ev(fx, 16, 16), ev(fy, 16, 16)
-                if gx0 < -0.02 or gy0 < -0.02 or gx1 > 1.02 or gy1 > 1.02:
-                    print('  left out', name, 'grid outside its picture'); continue
+                found = to_picture(pdf, w['page'], cx, cy)
+                if not found:
+                    print('  left out', name, 'grid outside its pictures'); continue
+                fx, fy, rank = found
             else:
                 fx = cx / (pw * DPI / 72.0)
                 fy = cy / (ph * DPI / 72.0)
@@ -159,20 +178,26 @@ def main():
             if nb: nb = (nb[0], nb[1], ph - nb[3], ph - nb[2], nb[4])      # (y from the page's foot, as PDFs count)
             fix = NAME_FIX.get(g, {}).get(name)
             if name in pieces and any(pc['page'] for pc in pieces[name]): continue  # (drawn in pieces: below)
-            maps.append((num, int(b), w['page'], fx, fy, nb, name, fix, None))
+            maps.append((num, int(b), w['page'], fx, fy, nb, name, fix, None, rank))
         # The maps drawn in pieces (piecewarp.py's pwarp_<game>.json): a row a rectangle of each piece, its name ours
         for name, pcs in pieces.items():
             f, b = name.split(':')
             num = int(re.search(r'(\d+)', f)[1]) if re.search(r'\d', f) else 0
             for pc in sorted(pcs, key=lambda q: q['page'] == 0):    # (the squares the engine draws: last)
-                if pc['page'] == 0:
-                    fx = fy = np.zeros(10)
-                else:
-                    pw, ph = sizes[pc['page']]
-                    fx = np.array(pc['cx']) / (pw * DPI / 72.0)
-                    fy = np.array(pc['cy']) / (ph * DPI / 72.0)
                 for r in pc['rects']:
-                    maps.append((num, int(b), pc['page'], fx, fy, None, name, pc['name'] or None, tuple(r)))
+                    rank = 0
+                    if pc['page'] == 0:
+                        fx = fy = np.zeros(10)
+                    elif largest:
+                        found = to_picture(pdf, pc['page'], np.array(pc['cx']), np.array(pc['cy']), *r)
+                        if not found:
+                            print('  left out', name, r, 'outside its pictures'); continue
+                        fx, fy, rank = found
+                    else:
+                        pw, ph = sizes[pc['page']]
+                        fx = np.array(pc['cx']) / (pw * DPI / 72.0)
+                        fy = np.array(pc['cy']) / (ph * DPI / 72.0)
+                    maps.append((num, int(b), pc['page'], fx, fy, None, name, pc['name'] or None, tuple(r), rank))
         # (a map's rows in a row - its pieces put together - the maps in the order of their first page)
         firsts = {}
         for m in maps:
@@ -190,12 +215,15 @@ def main():
          '#include "cluebook.h"', '', 'namespace cluebook {', 'namespace {']
     for bi, (game, n, asp, maps, pdf, lg) in enumerate(books):
         L.append(f'const Map kMaps{bi}[] = {{')
-        for num, b, page, fx, fy, nb, name, fix, rect in maps:
+        for num, b, page, fx, fy, nb, name, fix, rect, rank in maps:
+            if rank and not rect: rect = (0, 0, 16, 16)
+            if rect and not rank and tuple(rect) == (0, 0, 16, 16) and fix is not None and nb is None and page: rect = None
             box = f'{{{nb[0]:.1f}f, {nb[1]:.1f}f, {nb[2]:.1f}f, {nb[3]:.1f}f}}' if nb else '{0, 0, 0, 0}'
             L.append(f'    {{{num}, {b}, {page}, {{' + ', '.join(flt(v) for v in fx) + '}, {' +
                      ', '.join(flt(v) for v in fy) + f'}}, {box}, ' +
                      ('nullptr' if fix is None else '"' + fix.replace('"', '\\"') + '"') +
-                     (f', {rect[0]}, {rect[1]}, {rect[2]}, {rect[3]}' if rect else '') + f'}},   // {name}')
+                     (f', {rect[0]}, {rect[1]}, {rect[2]}, {rect[3]}' if rect else '') + (f', {rank}' if rank else '') +
+                     f'}},   // {name}')
         L.append('};')
     L.append('}  // namespace')
     L.append('')

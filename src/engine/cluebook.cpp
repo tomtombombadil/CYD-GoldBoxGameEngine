@@ -75,15 +75,22 @@ struct NameSink : pdf::TextSink {
 };
 
 // The picture the book's maps are in on that page: its whole picture, or (picture 1) its largest
-bool map_picture(dax::ByteSource& src, const pdf::Doc& doc, int page_obj, int which, pdf::Image& img)
+bool map_picture(dax::ByteSource& src, const pdf::Doc& doc, int page_obj, int which, pdf::Image& img, int rank = 0)
 {
     if (which == 0) return pdf::page_image(src, doc, page_obj, img);
     pdf::Picture pics[pdf::kMaxPictures];
     const int n = pdf::page_pictures(src, doc, page_obj, pics, pdf::kMaxPictures);
+    // (the rank-th largest; equal sizes in the page's order)
+    bool used[pdf::kMaxPictures] = {};
     int best = -1;
-    for (int i = 0; i < n; ++i)
-        if (best < 0 || pics[i].width * pics[i].height > pics[best].width * pics[best].height) best = i;
-    return best >= 0 && pdf::page_image(src, doc, page_obj, img, pics[best].index);
+    for (int r = 0; r <= rank; ++r) {
+        best = -1;
+        for (int i = 0; i < n; ++i)
+            if (!used[i] && (best < 0 || pics[i].width * pics[i].height > pics[best].width * pics[best].height)) best = i;
+        if (best < 0) return false;
+        used[best] = true;
+    }
+    return pdf::page_image(src, doc, page_obj, img, pics[best].index);
 }
 
 // A Flate picture of one 8-bit channel (grey) into the page's RGB
@@ -415,7 +422,7 @@ int make(dax::ByteSource& src, games::Game game, Sink& out)
     if (!book) goto done;
     made = 0;
     {
-        int cur = 0;        // (the page in hand)
+        int cur = 0, cur_pic = 0;      // (the page and picture in hand)
         Page pg;
         uint8_t* pic = nullptr;     // (the map's picture in hand - a map in pieces put together row by row)
         int sq = 0, n = 0;
@@ -428,12 +435,13 @@ int make(dax::ByteSource& src, games::Game game, Sink& out)
                 free(pic);
                 pic = nullptr;
             }
-            if (m.page >= 1 && m.page <= n_pages && m.page != cur) {
+            if (m.page >= 1 && m.page <= n_pages && (m.page != cur || m.pic != cur_pic)) {
                 free(pg.rgb);
                 pg = Page();
                 cur = m.page;
+                cur_pic = m.pic;
                 pdf::Image img;
-                if (map_picture(src, *doc, pages[m.page - 1], book->picture, img)) {
+                if (map_picture(src, *doc, pages[m.page - 1], book->picture, img, m.pic)) {
                     pg.rgb = static_cast<uint8_t*>(malloc(static_cast<size_t>(img.width) * img.height * 3));
                     if (!pg.rgb) {
                         made = -2;
@@ -449,7 +457,7 @@ int make(dax::ByteSource& src, games::Game game, Sink& out)
                     }
                 }
             }
-            if (m.page == 0 || m.page > n_pages || !pg.rgb || m.page != cur) {
+            if (m.page == 0 || m.page > n_pages || !pg.rgb || m.page != cur || m.pic != cur_pic) {
                 if (!last || !pic) continue;    // (a piece missing: the rest still made; a blank's squares last)
             } else {
                 if (!pic) {

@@ -188,5 +188,60 @@
    ],
    "name": ""
   }
+ ],
+ "GEO5.DAX:7": [
+  {
+   "page": 28,
+   "at": [
+    5,
+    -27
+   ],
+   "c": 20,
+   "rects": [
+    [
+     1,
+     4,
+     9,
+     12
+    ]
+   ],
+   "name": "Valjevo Castle, Inner Tower, Upper Level"
+  },
+  {
+   "page": 28,
+   "at": [
+    106,
+    -26
+   ],
+   "c": 20,
+   "rects": [
+    [
+     9,
+     4,
+     13,
+     12
+    ]
+   ],
+   "name": "Valjevo Castle, Inner Tower, Lower Level"
+  }
+ ],
+ "GEO7.DAX:17": [
+  {
+   "page": 16,
+   "at": [
+    33,
+    68
+   ],
+   "c": 20,
+   "rects": [
+    [
+     0,
+     0,
+     16,
+     16
+    ]
+   ],
+   "name": "Nomad Camp"
+  }
  ]
 }

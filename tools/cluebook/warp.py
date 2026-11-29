@@ -71,8 +71,9 @@ def measure(S, bk, X, Y, C, cx=None, cy=None, reach=None):
     return pts
 
 
-def fit(pts, X=None, Y=None, C=None):
+def fit(pts, X=None, Y=None, C=None, deg=3):
     pts = list(pts)
+    use = [k for k, (i, j) in enumerate(TERMS) if i + j <= deg]
     out = []
     info = {}
     for h, name in ((False, 'x'), (True, 'y')):
@@ -80,8 +81,9 @@ def fit(pts, X=None, Y=None, C=None):
         if len(P) < 12: return None, None, {'points': len(P)}
         keep = np.ones(len(P), bool)
         for _ in range(3):
-            A = basis(P[keep, 0], P[keep, 1])
-            c, *_ = np.linalg.lstsq(A, P[keep, 2], rcond=None)
+            A = basis(P[keep, 0], P[keep, 1])[:, use]
+            cu, *_ = np.linalg.lstsq(A, P[keep, 2], rcond=None)
+            c = np.zeros(len(TERMS)); c[use] = cu
             r = np.abs(basis(P[:, 0], P[:, 1]) @ c - P[:, 2])
             keep = r < max(2.5, 3 * np.median(r[keep]))
         res = basis(P[keep, 0], P[keep, 1]) @ c - P[keep, 2]
@@ -103,6 +105,11 @@ def solve(S, bk, X, Y, C):
     cx, cy, info = fit(measure(S, bk, X, Y, C))
     if cx is None: return None, None, info
     cx, cy, info = fit(measure(S, bk, X, Y, C, cx, cy, reach=int(C * 0.15)))
+    # (walls in part of the grid only - Gateway's ship, the rest open water: the cubic runs wild where nothing holds
+    # it; a straight grid then, the page's curl being small)
+    if cx is not None and info['bend'] > 0.25 * C:
+        cx, cy, info = fit(measure(S, bk, X, Y, C), deg=1)
+        info['deg'] = 1
     return cx, cy, info
 
 

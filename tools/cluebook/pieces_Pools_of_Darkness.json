@@ -110,5 +110,373 @@
    ],
    "name": ""
   }
+ ],
+ "GEO1.DAX:19": [
+  {
+   "page": 34,
+   "at": [
+    624,
+    126
+   ],
+   "c": 22.4,
+   "rects": [
+    [
+     0,
+     0,
+     16,
+     8
+    ]
+   ],
+   "name": "Mulmaster"
+  },
+  {
+   "page": 18,
+   "at": [
+    77,
+    -48
+   ],
+   "c": 22.5,
+   "rects": [
+    [
+     0,
+     8,
+     16,
+     16
+    ]
+   ],
+   "name": "Zhentil Keep"
+  }
+ ],
+ "GEO1.DAX:70": [
+  {
+   "page": 28,
+   "at": [
+    475,
+    -10
+   ],
+   "c": 20.1,
+   "rects": [
+    [
+     8,
+     8,
+     16,
+     16
+    ]
+   ],
+   "name": "Tower of Marcus, Level 0"
+  },
+  {
+   "page": 28,
+   "at": [
+    605,
+    258
+   ],
+   "c": 20.0,
+   "rects": [
+    [
+     0,
+     8,
+     8,
+     16
+    ]
+   ],
+   "name": "Tower of Marcus, Level 1"
+  },
+  {
+   "page": 28,
+   "at": [
+    448,
+    689
+   ],
+   "c": 20.1,
+   "rects": [
+    [
+     8,
+     0,
+     16,
+     4
+    ]
+   ],
+   "name": "Tower of Marcus, Level 2"
+  },
+  {
+   "page": 28,
+   "at": [
+    900,
+    302
+   ],
+   "c": 19.8,
+   "rects": [
+    [
+     0,
+     4,
+     8,
+     8
+    ]
+   ],
+   "name": "Tower of Marcus, Level 3"
+  },
+  {
+   "page": 28,
+   "at": [
+    896,
+    538
+   ],
+   "c": 20.0,
+   "rects": [
+    [
+     0,
+     0,
+     8,
+     4
+    ]
+   ],
+   "name": "Tower of Marcus, Level 4"
+  },
+  {
+   "page": 28,
+   "at": [
+    741,
+    611
+   ],
+   "c": 20.0,
+   "rects": [
+    [
+     8,
+     4,
+     16,
+     8
+    ]
+   ],
+   "name": "Tower of Marcus, Level 5"
+  }
+ ],
+ "GEO1.DAX:71": [
+  {
+   "page": 29,
+   "at": [
+    68,
+    140
+   ],
+   "c": 20,
+   "rects": [
+    [
+     0,
+     0,
+     12,
+     5
+    ]
+   ],
+   "name": "Tower of Marcus, Level 6"
+  },
+  {
+   "page": 29,
+   "at": [
+    263,
+    197
+   ],
+   "c": 20,
+   "rects": [
+    [
+     0,
+     5,
+     13,
+     10
+    ]
+   ],
+   "name": "Tower of Marcus, Level 7"
+  },
+  {
+   "page": 29,
+   "at": [
+    67,
+    253
+   ],
+   "c": 20,
+   "rects": [
+    [
+     0,
+     10,
+     14,
+     15
+    ]
+   ],
+   "name": "Tower of Marcus, Level 8"
+  }
+ ],
+ "GEO1.DAX:67": [
+  {
+   "page": 29,
+   "at": [
+    600,
+    142
+   ],
+   "c": 20,
+   "rects": [
+    [
+     0,
+     0,
+     16,
+     5
+    ]
+   ],
+   "name": "Tower of Marcus, Level 9"
+  },
+  {
+   "page": 29,
+   "at": [
+    762,
+    184
+   ],
+   "c": 20,
+   "rects": [
+    [
+     0,
+     5,
+     16,
+     10
+    ]
+   ],
+   "name": "Tower of Marcus, Level 10"
+  },
+  {
+   "page": 29,
+   "at": [
+    600,
+    242
+   ],
+   "c": 20,
+   "rects": [
+    [
+     0,
+     10,
+     16,
+     16
+    ]
+   ],
+   "name": "Tower of Marcus, Level 11"
+  }
+ ],
+ "GEO1.DAX:20": [
+  {
+   "page": 10,
+   "at": [
+    300.0,
+    274.0
+   ],
+   "c": 20.0,
+   "name": "Small Keep",
+   "rects": [
+    [
+     0,
+     0,
+     7,
+     8
+    ]
+   ]
+  },
+  {
+   "page": 10,
+   "at": [
+    446.0,
+    504.0
+   ],
+   "c": 20.0,
+   "name": "Large Farmhouse",
+   "rects": [
+    [
+     7,
+     0,
+     16,
+     6
+    ]
+   ]
+  },
+  {
+   "page": 11,
+   "at": [
+    210.0,
+    429.0
+   ],
+   "c": 20.0,
+   "name": "Crossroad",
+   "rects": [
+    [
+     10,
+     6,
+     16,
+     16
+    ]
+   ]
+  },
+  {
+   "page": 11,
+   "at": [
+    72.0,
+    -138.0
+   ],
+   "c": 20.0,
+   "name": "Small Stockade",
+   "rects": [
+    [
+     4,
+     12,
+     10,
+     16
+    ]
+   ]
+  },
+  {
+   "page": 11,
+   "at": [
+    77.0,
+    560.0
+   ],
+   "c": 20.0,
+   "name": "Small Village",
+   "rects": [
+    [
+     6,
+     8,
+     10,
+     12
+    ],
+    [
+     7,
+     6,
+     10,
+     8
+    ]
+   ]
+  },
+  {
+   "page": 11,
+   "at": [
+    447.0,
+    49.0
+   ],
+   "c": 20.0,
+   "name": "Farm Building",
+   "rects": [
+    [
+     0,
+     12,
+     4,
+     16
+    ]
+   ]
+  },
+  {
+   "page": 0,
+   "rects": [
+    [
+     0,
+     8,
+     6,
+     12
+    ]
+   ],
+   "name": ""
+  }
  ]
 }

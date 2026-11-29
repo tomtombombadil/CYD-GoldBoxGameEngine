@@ -35,6 +35,9 @@ struct Map {
     // strips) - a map's pieces are rows in a row, each with its own page and grid (u, v still the map's own), and
     // make() puts them together into one picture; a piece of several rectangles is a row for each
     uint8_t x0 = 0, y0 = 0, x1 = 16, y1 = 16;
+    // A book of pictures among the type (Book::picture 1): which of the page's pictures, by size - 0 the largest, 1
+    // the next (Steam Gateway's spreads: a map a half, each its own picture)
+    uint8_t pic = 0;
     bool whole() const { return x0 == 0 && y0 == 0 && x1 == 16 && y1 == 16; }
 };
 
