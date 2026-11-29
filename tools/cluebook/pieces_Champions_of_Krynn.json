@@ -1,0 +1,90 @@
+{
+ "_": "Maps drawn in pieces (tools/cluebook/piecefind.py, assign.py, regfind and the composite checked by eye against the game's own map): each piece's page, where the map's square (0, 0) falls at 100 dpi were the piece's grid run on (x, y), the squares it draws (rectangles x0, y0, x1, y1) and its name. Positions and our own names only.",
+ "_c": 20,
+ "GEO1.DAX:32": [
+  {
+   "page": 5,
+   "at": [
+    610,
+    81
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     8,
+     16
+    ],
+    [
+     8,
+     9,
+     16,
+     16
+    ]
+   ],
+   "name": "Throtl"
+  },
+  {
+   "page": 7,
+   "at": [
+    -94,
+    96
+   ],
+   "rects": [
+    [
+     8,
+     0,
+     16,
+     9
+    ]
+   ],
+   "name": "Throtl Temple"
+  }
+ ],
+ "GEO3.DAX:97": [
+  {
+   "page": 27,
+   "at": [
+    71,
+    90
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     2,
+     16
+    ],
+    [
+     12,
+     0,
+     16,
+     8
+    ],
+    [
+     2,
+     8,
+     12,
+     16
+    ]
+   ],
+   "name": "Kernen Square"
+  },
+  {
+   "page": 28,
+   "at": [
+    29,
+    86
+   ],
+   "rects": [
+    [
+     2,
+     0,
+     12,
+     8
+    ]
+   ],
+   "name": "Kernen Base (Myrtani's Stronghold)"
+  }
+ ]
+}

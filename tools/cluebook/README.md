@@ -45,3 +45,9 @@ map (or, with sizes, every place of a piece that size - a tower's levels) agains
 with ink - and its walls on the lines), as rectangles; the result checked by eye goes into `pieces_<game>.json`;
 `piecewarp.py <game> <pdf>` fits each piece's grid (pwarp_<game>.json), which maketable.py turns into a row a
 rectangle. `makemaps.cpp` runs the engine's cluebook::make on the PC (the pictures: scratch only).
+
+Pieces inside maps already found (2026-11-28): `missing.py`-style check (a table map's squares whose game walls the
+drawing lacks), that region looked for on every page (a rectangle template, FFT); `piecefind.py` with DOWN=2 halves the
+pages for the strip search of every map left out (four times quicker). Each find is checked by eye: the page cut at
+the place beside the game's walls, then the pieces put together beside the game's map. `pieces_<game>.json` carries
+`_c`, the book's square at 100 dpi.

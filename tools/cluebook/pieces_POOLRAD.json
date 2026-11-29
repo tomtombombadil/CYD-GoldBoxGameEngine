@@ -1,0 +1,44 @@
+{
+ "_": "Maps drawn in pieces (tools/cluebook/piecefind.py, assign.py, regfind and the composite checked by eye against the game's own map): each piece's page, where the map's square (0, 0) falls at 100 dpi were the piece's grid run on (x, y), the squares it draws (rectangles x0, y0, x1, y1) and its name. Positions and our own names only.",
+ "_c": 20,
+ "GEO7.DAX:23": [
+  {
+   "page": 18,
+   "at": [
+    604,
+    64
+   ],
+   "rects": [
+    [
+     7,
+     0,
+     16,
+     7
+    ],
+    [
+     0,
+     7,
+     16,
+     16
+    ]
+   ],
+   "name": "Sorcerer's Island, Level 2"
+  },
+  {
+   "page": 18,
+   "at": [
+    361,
+    175
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     7,
+     7
+    ]
+   ],
+   "name": "Sorcerer's Island, Level 3"
+  }
+ ]
+}

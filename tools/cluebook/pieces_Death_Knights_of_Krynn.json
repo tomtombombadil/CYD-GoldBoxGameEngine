@@ -1,0 +1,44 @@
+{
+ "_": "Maps drawn in pieces (tools/cluebook/piecefind.py, assign.py, regfind and the composite checked by eye against the game's own map): each piece's page, where the map's square (0, 0) falls at 100 dpi were the piece's grid run on (x, y), the squares it draws (rectangles x0, y0, x1, y1) and its name. Positions and our own names only.",
+ "_c": 25.5,
+ "GEO1.DAX:34": [
+  {
+   "page": 8,
+   "at": [
+    37,
+    135
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     13,
+     16
+    ],
+    [
+     13,
+     5,
+     16,
+     16
+    ]
+   ],
+   "name": "Cekos"
+  },
+  {
+   "page": 8,
+   "at": [
+    -62,
+    573
+   ],
+   "rects": [
+    [
+     13,
+     0,
+     16,
+     5
+    ]
+   ],
+   "name": "Cekos"
+  }
+ ]
+}

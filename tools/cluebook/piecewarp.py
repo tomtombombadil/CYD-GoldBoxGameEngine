@@ -47,8 +47,9 @@ if __name__ == '__main__':
     blocks = {b['name']: b for b in geo_blocks(f'./geo_{g}.txt')}
     pages = {}
     out = {}
+    c = float(spec.get('_c', 20))       # (the book's square at 100 dpi)
     for name, pieces in spec.items():
-        if name == '_': continue
+        if name.startswith('_'): continue
         out[name] = []
         for pc in pieces:
             p = pc['page']
@@ -56,7 +57,7 @@ if __name__ == '__main__':
             S = pages[p]
             bk = masked(blocks[name], pc['rects'])
             ox, oy = pc['at'][0] * 2.0, pc['at'][1] * 2.0
-            s, X, Y, C = refine(S, bk, ox, oy, 40.0)
+            s, X, Y, C = refine(S, bk, ox, oy, 2 * c)
             r = pc['rects']
             w = max(q[2] for q in r) - min(q[0] for q in r)
             h = max(q[3] for q in r) - min(q[1] for q in r)
