@@ -2361,8 +2361,14 @@ the Project as claude/TODO.md.
       shipped; cleaned-up picture / the Companion's own pictures instead);
       Settings' Volume as one key: tap left -, right +, 5% steps, the small
       "Volume" label, the percentage between - and +, a mute symbol at 0.
-- [ ] Treasures' journal: its first map (entry 1, kMap) hard to read - a cleaned-up picture (nothing of the
-      journal's own may ship; made on the board from the player's copy) or the Crystal Ball's own map? Tom's pick.
+- [x] v0.235.0 Treasures' journal: its first map (entry 1, kMap) hard to read - Tom (2026-11-29): a cleaned-up
+      picture. `kClean` / `journal::clean_map` (SPEC 7): 3x, the levels stretched, the shaded rooms flat; made by
+      the scan from the player's PDF (revision 2: a Rescan remakes older journals). Checked: host test (a kClean
+      piece 3x, the pieces after it in place; clean_map's print / paper / flat shading), journal_dump on Tom's GOG
+      PDF (504 x 762, looked at). Not run in QEMU here (PlatformIO 6.2.0.post1 refuses the platform) - the scan's
+      extra memory ~48 KB (the piece 42 KB + 5 KB) beside the decoder's.
+- [ ] Tom: after v0.235.0, Rescan and look at Treasures' J1 (Journal - entry 1) on a board.
+- [ ] PortMaster port: bump `kScanTag` when the pin moves past v0.235.0 (the journal making changed).
 - [x] v0.149.1 (Tom, 2026-10-24 12:41: C5 sound fixed in every playable
       game): the C5's Curse / Secret sounds were also distorted - the
       output (PDM up-sampling / quarter scale).

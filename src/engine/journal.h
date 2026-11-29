@@ -55,6 +55,11 @@ struct EntryDef {
     uint8_t  flags = 0;            // kMap: a map (checked by eye; the viewer's Turn key)
 };
 constexpr uint8_t kMap = 1;
+// kClean: a map whose scan is too coarse to read (Treasures J1, a 72 dpi grey picture - Tom, 2026-11-29: "make a
+// cleaned up map"): made kCleanScale times bigger by clean_map (its one piece), unless the Gold Box Companion's
+// picture stands for it
+constexpr uint8_t kClean = 2;
+constexpr int kCleanScale = 3;
 
 struct Table {
     const char*     name;          // for the scan log
@@ -95,7 +100,14 @@ struct GbcPictures;
 // one (the Companion's are often sharper than the PDF's scans).
 bool make(dax::ByteSource& pdf, const Table& t, Output& out, Progress progress, void* ctx,
           GbcPictures* maps = nullptr);
-constexpr int kRevision = 1;
+// (2: kClean entries made bigger, v0.235.0 - an older JOURNAL.DAT is made again at the next scan)
+constexpr int kRevision = 2;
+
+// A map's scan cleaned up (kClean): idx = w x h palette indexes (grey print; changed - used as work space), written
+// as (w x kCleanScale) x (h x kCleanScale) indexes at `at`: bicubic, the levels stretched (90 and under black, 215
+// and over paper), and shaded areas - a 5 x 5 whose median is in the shading's greys with neither print nor paper in
+// it - one flat grey (the scan's JPEG blotches). False on no memory / a failed write.
+bool clean_map(uint8_t* idx, int w, int h, Output& out, uint32_t at);
 
 // The palette (index -> RGB) and the colour a scanned pixel is stored as:
 // paper and the faint print from the other side of the page become white

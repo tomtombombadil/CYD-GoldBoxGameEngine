@@ -860,7 +860,10 @@ def write_cpp(table, path):
         names.append(n)
         pieces, defs = [], []
         for e in j['entries']:
-            flags = ', kMap' if e.get('map') else ''
+            # (kClean: a map too coarse to read, cleaned up and made bigger by the scan - set by hand in
+            # tables.json, "clean": 1; Treasures J1)
+            fl = (['kMap'] if e.get('map') else []) + (['kClean'] if e.get('clean') else [])
+            flags = ', ' + ' | '.join(fl) if fl else ''
             defs.append(f"    {{'{e['k']}', {e['n']}, {len(pieces)}, {len(e['p'])}{flags}}},")
             for q in e['p']:
                 # (a 6th number: which of the page's pictures - Treasures)

@@ -2491,7 +2491,15 @@ How it works (v0.12.0, Curse):
   the next Rescan) and grey print is stretched to black on the screen
   (`black_point` / `level_rgb`, from 32 of the piece's rows; coloured
   pictures untouched). The journal's words are never replaced by our
-  own text (they'd be the journal's content in the firmware). When the
+  own text (they'd be the journal's content in the firmware). Treasures'
+  J1 (the Dwarven Stronghold) is still too coarse to read, so its entry
+  is `kClean` (Tom, 2026-11-29, v0.235.0): the scan makes it 3x bigger
+  (`journal::clean_map`: Catmull-Rom, 90 and under black, 215 and over
+  paper, the shaded rooms one flat grey where a 5 x 5 has neither print
+  nor paper) - from the player's own PDF, as every entry; JOURNAL.DAT
+  revision 2 (older ones remade by the next Rescan). The Companion's
+  JE_001.jpg still stands for it when it is there. The key's smallest
+  words stay as the scan has them (a 72 dpi scan can't give more). When the
   Gold Box Companion copied to `/GOLDBOX/GBC` has `Games/<nn. Title>/
   JE_NNN.jpg` for a map entry (the Steam / SNEG Companion's Games
   folders; GOG's Companion has none), the scan makes that entry from the

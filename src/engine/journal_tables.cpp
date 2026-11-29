@@ -1174,7 +1174,7 @@ const Piece k_treasures_pieces[] = {
 };
 const EntryDef k_treasures_entries[] = {
     {'I', 1, 0, 5},
-    {'J', 1, 5, 1, kMap},
+    {'J', 1, 5, 1, kMap | kClean},
     {'J', 2, 6, 1},
     {'J', 3, 7, 1},
     {'J', 4, 8, 1},

@@ -3,7 +3,7 @@
 // table's rectangles by eye. The pictures show the journal: scratch only.
 //   journal_dump <journal.pdf> <J|T|I|P> <number> <out prefix>
 // Build: g++ -O1 -std=gnu++17 -Isrc -Itools/host -o jd tools/devkit/src/journal_dump.cpp \
-//   src/engine/{journal,journal_tables,pdf,jpeg,dax,inflate}.cpp
+//   src/engine/{journal,journal_tables,journal_fixes,pdf,jpeg,dax,inflate}.cpp
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

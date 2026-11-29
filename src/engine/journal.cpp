@@ -362,6 +362,7 @@ struct PageWork {
     uint8_t* band = nullptr;       // band_h rows of x1 - x0 indexes
     uint8_t* tmp = nullptr;        // one piece's rows of a band
     uint8_t paper = 0;             // a cut corner's colour (Piece::cut_y)
+    uint8_t* whole[64] = {};       // a kClean piece's rows, kept for clean_map
     bool ok = true;
 };
 
@@ -390,8 +391,11 @@ void flush(PageWork& w)
                 memset(row + p.cut_x, w.paper, static_cast<size_t>(p.w - p.cut_x));
             }
         }
-        w.ok = w.out->write_at(w.base[w.list[k]] + static_cast<uint32_t>(r0 - p.y) * p.w, w.tmp,
-                               static_cast<size_t>(r1 - r0) * p.w);
+        if (w.whole[k])
+            memcpy(w.whole[k] + static_cast<size_t>(r0 - p.y) * p.w, w.tmp, static_cast<size_t>(r1 - r0) * p.w);
+        else
+            w.ok = w.out->write_at(w.base[w.list[k]] + static_cast<uint32_t>(r0 - p.y) * p.w, w.tmp,
+                                   static_cast<size_t>(r1 - r0) * p.w);
     }
 }
 
@@ -456,6 +460,20 @@ bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, 
             }
         }
     const int n_pieces = t.n_pieces + n_sub;
+    // A kClean entry's piece is made kCleanScale times bigger - unless the Companion's picture is the entry
+    uint8_t* scale = ok ? new (std::nothrow) uint8_t[t.n_pieces] : nullptr;
+    ok = ok && scale;
+    for (int i = 0; ok && i < t.n_pieces; ++i) scale[i] = 1;
+    for (int e = 0; ok && e < t.n_entries; ++e) {
+        const EntryDef& d = t.entries[e];
+        int w = 0, h = 0;
+        if (!(d.flags & kClean) || d.count != 1 || d.first >= t.n_pieces) continue;
+        if (maps && (d.flags & kMap) && d.kind == 'J' && gbc_picture_ok(*maps, d.number, pool, &w, &h)) continue;
+        scale[d.first] = kCleanScale;
+    }
+    auto piece_bytes = [&](int i) {
+        return static_cast<uint32_t>(t.pieces[i].w) * t.pieces[i].h * scale[i] * scale[i];
+    };
 
     // The header (without its "GBJ2") and the tables
     uint32_t at = kHeader + 8u * static_cast<uint32_t>(t.n_entries) + 8u * static_cast<uint32_t>(n_pieces);
@@ -470,7 +488,7 @@ bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, 
         memcpy(h + 12, t.pdf_id, strlen(t.pdf_id) < 32 ? strlen(t.pdf_id) : 32);
         for (int i = 0; i < 256; ++i) palette_rgb(i, h + 44 + 3 * i, h + 45 + 3 * i, h + 46 + 3 * i);
         ok = out.write_at(0, h, sizeof h);
-        for (int i = 0; i < t.n_pieces; ++i) sub_at += static_cast<uint32_t>(t.pieces[i].w) * t.pieces[i].h;
+        for (int i = 0; i < t.n_pieces; ++i) sub_at += piece_bytes(i);
         sub_at += at;
         // The Companion's pictures first (written now: the PDF's pages after)
         int k = 0;
@@ -503,11 +521,11 @@ bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, 
         for (int i = 0; ok && i < t.n_pieces; ++i) {
             base[i] = at;
             uint8_t r[8];
-            put16(r, t.pieces[i].w);
-            put16(r + 2, t.pieces[i].h);
+            put16(r, static_cast<unsigned>(t.pieces[i].w * scale[i]));
+            put16(r + 2, static_cast<unsigned>(t.pieces[i].h * scale[i]));
             put32(r + 4, at);
             ok = out.write_at(kHeader + 8u * static_cast<uint32_t>(t.n_entries) + 8u * static_cast<uint32_t>(i), r, 8);
-            at += static_cast<uint32_t>(t.pieces[i].w) * t.pieces[i].h;
+            at += piece_bytes(i);
         }
     }
 
@@ -543,6 +561,10 @@ bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, 
         for (int i = 0; i < t.n_pieces && w->n < 64; ++i) {
             const Piece& p = t.pieces[i];
             if (p.page != page || (p.image & 15) != image) continue;
+            if (scale[i] > 1) {
+                w->whole[w->n] = static_cast<uint8_t*>(malloc(static_cast<size_t>(p.w) * p.h));
+                if (!w->whole[w->n]) ok = false;
+            }
             w->list[w->n++] = i;
             if (p.x < w->x0) w->x0 = p.x;
             if (p.x + p.w > w->x1) w->x1 = p.x + p.w;
@@ -550,7 +572,7 @@ bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, 
             if (p.w > maxw) maxw = p.w;
         }
         jpeg::Info ji;
-        ok = jpeg::probe(src, img.data_at, img.data_len, pool, ji) && w->x1 <= ji.width && w->bottom <= ji.height;
+        ok = ok && jpeg::probe(src, img.data_at, img.data_len, pool, ji) && w->x1 <= ji.width && w->bottom <= ji.height;
         if (ok) {
             w->band_h = ji.mcu_h;
             w->band = static_cast<uint8_t*>(malloc(static_cast<size_t>(w->x1 - w->x0) * w->band_h));
@@ -564,14 +586,119 @@ bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, 
         }
         free(w->band);
         free(w->tmp);
+        w->band = w->tmp = nullptr;
+        for (int k = 0; k < w->n; ++k) {
+            if (!w->whole[k]) continue;
+            const Piece& p = t.pieces[w->list[k]];
+            ok = ok && clean_map(w->whole[k], p.w, p.h, out, base[w->list[k]]);
+            free(w->whole[k]);
+        }
         delete w;
         if (progress) progress(u + 1, n_used, ctx);
     }
     if (ok) ok = out.write_at(0, reinterpret_cast<const uint8_t*>("GBJ2"), 4);
     free(pool);
+    delete[] scale;
     delete[] base;
     delete[] pages;
     delete doc;
+    return ok;
+}
+
+// ---- a coarse map cleaned up (kClean) -------------------------------------------
+
+bool clean_map(uint8_t* idx, int w, int h, Output& out, uint32_t at)
+{
+    constexpr int S = kCleanScale;
+    if (w <= 0 || h <= 0) return false;
+    const int ow = w * S;
+    const size_t n = static_cast<size_t>(w) * h;
+    uint8_t* flat = static_cast<uint8_t*>(calloc((n + 7) / 8, 1));
+    uint8_t* row = static_cast<uint8_t*>(malloc(static_cast<size_t>(ow)));
+    if (!flat || !row) {
+        free(flat);
+        free(row);
+        return false;
+    }
+    // the greys (paper 255)
+    for (size_t i = 0; i < n; ++i) idx[i] = idx[i] == kPaper ? 255 : static_cast<uint8_t>(lum_of(idx[i]));
+    auto at_ = [&](int x, int y) {
+        x = x < 0 ? 0 : x >= w ? w - 1 : x;
+        y = y < 0 ? 0 : y >= h ? h - 1 : y;
+        return static_cast<int>(idx[static_cast<size_t>(y) * w + x]);
+    };
+    // the shaded areas: each 5 x 5's median in 150..225, nothing under 135 (print) or over 231 (paper)
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            uint8_t v[25];
+            int k = 0;
+            bool out_of = false;
+            for (int dy = -2; dy <= 2; ++dy)
+                for (int dx = -2; dx <= 2; ++dx) {
+                    const int c = at_(x + dx, y + dy);
+                    out_of = out_of || c < 135 || c > 231;
+                    v[k++] = static_cast<uint8_t>(c);
+                }
+            if (out_of) continue;
+            for (int i = 1; i <= 12; ++i)             // (the median: the 13th smallest)
+                for (int j = i; j < 25; ++j)
+                    if (v[j] < v[i - 1]) {
+                        const uint8_t s = v[j];
+                        v[j] = v[i - 1];
+                        v[i - 1] = s;
+                    }
+            const size_t i = static_cast<size_t>(y) * w + x;
+            if (v[12] >= 150 && v[12] <= 225) flat[i >> 3] |= static_cast<uint8_t>(1u << (i & 7));
+        }
+    // Catmull-Rom weights (x 1024) of the S phases: output pixel X samples (X + 0.5) / S - 0.5
+    int wt[S][4], off[S];
+    for (int ph = 0; ph < S; ++ph) {
+        const float sx = (ph + 0.5f) / S - 0.5f;
+        const int x0 = sx < 0 ? -1 : 0;
+        const float f = sx - static_cast<float>(x0);
+        off[ph] = x0;
+        const float t[4] = {f + 1, f, 1 - f, 2 - f};
+        for (int i = 0; i < 4; ++i) {
+            const float a = -0.5f, d = t[i];
+            const float c = d < 1 ? (a + 2) * d * d * d - (a + 3) * d * d + 1 : a * d * d * d - 5 * a * d * d + 8 * a * d - 4 * a;
+            wt[ph][i] = static_cast<int>(c * 1024 + (c < 0 ? -0.5f : 0.5f));
+        }
+    }
+    constexpr uint8_t kShade = 200;
+    auto index_grey = [](int v) {
+        return v >= 255 ? kPaper : static_cast<uint8_t>(216 + (v * 39 + 127) / 255);
+    };
+    bool ok = true;
+    for (int Y = 0; ok && Y < h * S; ++Y) {
+        const int ys = Y / S + off[Y % S];
+        const int* wy = wt[Y % S];
+        const int ny = Y / S;                                // (the nearest source pixel: round((Y + 0.5) / S - 0.5))
+        for (int X = 0; X < ow; ++X) {
+            const int nx = X / S;
+            int v;
+            const size_t ni = static_cast<size_t>(ny) * w + nx;
+            if (flat[ni >> 3] & (1u << (ni & 7))) {
+                v = kShade;
+            } else {
+                const int xs = X / S + off[X % S];
+                const int* wx = wt[X % S];
+                long acc = 0;
+                for (int j = 0; j < 4; ++j) {
+                    long r = 0;
+                    for (int i = 0; i < 4; ++i) r += static_cast<long>(wx[i]) * at_(xs - 1 + i, ys - 1 + j);
+                    acc += r * wy[j];
+                }
+                v = static_cast<int>(acc / (1024L * 1024L));
+                v = v < 0 ? 0 : v > 255 ? 255 : v;
+                // the levels: 90 and under black, 215 and over paper
+                v = v >= 215 ? 255 : v <= 90 ? 0 : (v - 90) * 255 / 125;
+            }
+            row[X] = index_grey(v);
+        }
+        ok = out.write_at(at + static_cast<uint32_t>(Y) * ow, row, static_cast<size_t>(ow));
+    }
+    free(flat);
+    free(row);
     return ok;
 }
 

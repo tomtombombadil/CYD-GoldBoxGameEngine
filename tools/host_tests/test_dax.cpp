@@ -4898,6 +4898,49 @@ static void test_journal()
         CHECK(journal::read_info(j2, i2) && journal::find(j2, i2, 'J', 3, &f2, &c2) && journal::piece(j2, i2, f2, pi2) &&
               pi2.w == kJpeg1W && pi2.h == kJpeg1H);
     }
+    // A kClean map: its piece kCleanScale times bigger, the pieces after it where they should be
+    {
+        Bytes two = make_pdf2();
+        dax::MemorySource tsrc(two.data(), two.size());
+        static const journal::Piece kP3[] = {{1, 0, 0, kJpeg1W, kJpeg1H, 1}, {1, 0, 0, 8, 8, 0}};
+        static const journal::EntryDef kE3[] = {{'J', 1, 0, 1, journal::kMap | journal::kClean}, {'J', 2, 1, 1}};
+        static const journal::Table kT3 = {"clean", static_cast<uint32_t>(two.size()), "00000000000000000000000000000003",
+                                           kE3, 2, kP3, 2};
+        MemOut o3;
+        CHECK(journal::make(tsrc, kT3, o3, nullptr, nullptr));
+        dax::MemorySource j3(o3.b.data(), o3.b.size());
+        static journal::Info i3;
+        journal::PieceInfo a, b;
+        int f = 0, c = 0, f1 = 0;
+        CHECK(journal::read_info(j3, i3) && i3.revision == journal::kRevision && journal::find(j3, i3, 'J', 1, &f, &c) &&
+              journal::find(j3, i3, 'J', 2, &f1, &c) && journal::piece(j3, i3, f, a) && journal::piece(j3, i3, f1, b));
+        constexpr int S = journal::kCleanScale;
+        CHECK(a.w == kJpeg1W * S && a.h == kJpeg1H * S && b.w == 8 && b.h == 8 &&
+              b.offset == a.offset + static_cast<uint32_t>(a.w) * a.h && o3.b.size() == b.offset + 64);
+    }
+    // clean_map: print black, paper paper, a blotchy shaded area one grey, three times the size
+    {
+        constexpr int W = 24, H = 24, S = journal::kCleanScale;
+        auto grey = [](int v) { return static_cast<uint8_t>(216 + (v * 39 + 127) / 255); };
+        uint8_t px[W * H];
+        for (int y = 0; y < H; ++y)
+            for (int x = 0; x < W; ++x) {
+                uint8_t v = journal::kPaper;
+                if (x >= 12 && y >= 4 && y < 20) v = grey(170 + (x * 7 + y * 13) % 40);     // (the blotches)
+                if (x == 4) v = grey(0);                                                       // (a wall)
+                px[y * W + x] = v;
+            }
+        MemOut o;
+        CHECK(journal::clean_map(px, W, H, o, 10));
+        CHECK(o.b.size() == 10u + W * S * H * S);
+        auto out = [&](int x, int y) { return o.b[10 + static_cast<size_t>(y) * W * S + x]; };
+        CHECK(out(4 * S + 1, 12 * S) == grey(0));                    // the wall's middle
+        CHECK(out(1, 1) == journal::kPaper && out(8 * S, 12 * S) == journal::kPaper);
+        bool flat = true;
+        for (int y = 7 * S; y < 17 * S; ++y)
+            for (int x = 15 * S; x < 22 * S; ++x) flat = flat && out(x, y) == grey(200);
+        CHECK(flat);
+    }
     // A cross-reference stream and an object stream (Champions' journal)
     {
         Bytes three = make_pdf3();
