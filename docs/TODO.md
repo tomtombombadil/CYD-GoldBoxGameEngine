@@ -1078,7 +1078,7 @@ the Project as claude/TODO.md.
       the script goes on - read it and watch it in DOSBox (a scratch ECL
       patched to jump to the ending's script: tools/devkit/tools/daxp.py)
       before each game's play-through reaches its end.
-- [ ] Gateway, small ones left from that end: (a) after the ending's NEWECL to
+- [x] Gateway, small ones left from that end (v0.227.1, below): (a) after the ending's NEWECL to
       Yartar the original's text window is empty, the engine keeps "Victory
       is sweet"; (b) the show's colours - the original's 16 are its own VGA
       shades (the stone greyer), the engine's the EGA ones, as everywhere in
@@ -1097,7 +1097,14 @@ the Project as claude/TODO.md.
       v0.227.0: (d) done by the code - the end loop (0x736D) runs after the fight-end effects (0x723E, DS 0x379's
       20 - Charm Person's 0x0B among them, its handler putting the member back) and drops a member still on the
       enemies' side (0x197 = 1): the engine now drops such a member (Gateway only), the charmed come back as
-      before. Still open (a) - (c): they need the ending / a field's west or east edge reached in DOSBox.
+      before. v0.227.1: (a) done - a new block in Gateway starts with the text window empty (NEWECL's handler
+      GAME.OVR 0x185B loads the block, "Loading...Please Wait" on row 24 - 0x9800; the playsim's ending, ECL6
+      block 28 from 0x8DB5: PROGRAM 8, "VICTORY IS SWEET ...", NEWECL 1 - Yartar's screen with the window empty, as
+      the PortMaster session saw in DOSBox). (b) kept: the engine runs Gateway in its EGA mode everywhere (DOSBox
+      EGA = the engine's pictures exactly, gateway_facts 3); the ending's show in EGA is the original's EGA show -
+      VGA colours would be a Gateway-wide change, not the show's. (c) kept as it is: the view's limits are the
+      field's ground on both axes alike (the builder leaves out every square off the map, west / east as
+      south); the south edge matched DOSBox, west / east by that symmetry only - not seen.
 - [x] Gateway, from the PortMaster session's play-through (2026-11-16, DOSBox
       beside the engine at Ascore's arena, v0.203.11): (1) done, v0.205.1:
       no "Flee" question in a maze fight only (GAME.OVR 0xCA1E). (2) done,
@@ -2203,8 +2210,8 @@ the Project as claude/TODO.md.
       _CYD/<folder>/PROGRAM.BIN (by the scan, or the first Play on a card
       scanned before); QEMU: Play to title 6-35 s -> about 1 s.
 - [ ] Tom: time a game's start on a board after Rescan (QEMU says ~1 s).
-- [ ] Tom: Gateway test characters (gateway_itemtest.zip, 2026-10-24):
-      into Gateway's SAVE folder, then Add Character -> ITEMTST1-3.
+- [ ] Tom: Gateway test characters (gateway_itemtest.zip, 2026-10-24; made again and sent 2026-11-29, README
+      inside): into Gateway's SAVE folder, then Add Character -> ITEMTEST1-3.
 - [ ] Champions of Krynn (v0.147.0, SPEC 6g): Play on, in testing - plays
       end to end in the playsim; moons, gods, knights (petitions, Change
       Classes), kender Yell, draconian deaths (bozak, baaz), creation,
@@ -2323,7 +2330,7 @@ the Project as claude/TODO.md.
       2026-10-24 (above: the VGA files drawn in 16 colours through their
       own EGA tables). Also: the Krynn games' sound is an EA driver
       (SOUND.DAX / MIDI.DAX), not decoded yet.
-- [x] Gateway to the Savage Frontier (done v0.227.0 - the behaviour pass below; the ending's (a) - (c) above stay open; v0.144.0, SPEC 6e): PLAYABLE (Play
+- [x] Gateway to the Savage Frontier (done v0.227.0 - the behaviour pass below; the ending's (a) - (c) v0.227.1; v0.144.0, SPEC 6e): PLAYABLE (Play
       on) - matches DOSBox through Yartar, the wilderness, the vault, shops,
       fights; its GOG journal table (v0.142.0). behave gateway is light
       (creation 1084 cases, 48 menu states) - Claude: a deeper behaviour
