@@ -2305,7 +2305,7 @@ the Project as claude/TODO.md.
       Secret's). The title music since v0.199.0. In-game effects against DOSBox (2026-11-29, PC speaker): a fight on
       Auto recorded (Ctrl+F6 capture) and each of its 35 sounds matched by its pitch track to the engine's
       renders (SOUNDMODE=2 SOUNDTEST): hits (e7), the missiles' (e12), e6, deaths (e5), e8 - matches under 0.25
-      (tools/devkit/sound). Not compared: Tandy mode; which game event plays which effect (only the set).
+      (tools/devkit/sound). Tandy not needed (Tom, 2026-11-29: it works in every other game). Not compared: which game event plays which effect (only the set).
 - [x] v0.151.0: the journal viewer (Column / Whole, Turn for maps,
       pieces at their own widths - Treasures' introduction; the book a
       column at a time; grey print to black, paper threshold 232, cubic
