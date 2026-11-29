@@ -385,10 +385,19 @@ stay in the session's scratch space, never in the repo.
     Auto Join Items, Keep Memorizing, Camp Fix, Coin Exchange, Flasks of
     Oil, Thrown Strength, Scroll Bundles, More Characters, Icon Portrait, Icon Gallery, Large Icon (320x240).
     (Scroll Bundles - Tom, 2026-11-28, `rules::kEnhBundles`: Secret's bundles
-    in every other DAX game but the Dark Queen's; there a bundle is its first
-    scroll's record marked in its name bytes, saved as the record then its
-    scrolls' - an original reading the file sees an empty scroll and the
-    scrolls; off: kept, shown as that scroll.)
+    in every other game (Tom, 2026-11-29: "for all games"); in the DAX games
+    a bundle is its first scroll's record marked in its name bytes, saved as
+    the record then its scrolls' - an original reading the file sees an empty
+    scroll and the scrolls; off: kept, shown as that scroll. The Dark Queen
+    (v0.239.0; claude/queen_bundle_facts.md): its program has Secret's
+    bundles (type 0x49, its words 77 "Bundle of" / 39 "Scroll") but never
+    makes one, and its loader drops every bundle it reads, scrolls and all
+    (DOSBox) - so Join makes them only with the switch on, a save holds a
+    bundle as its scrolls, plain records (0x08 / 0xC9 counting them; the
+    original loads them as scrolls), and _CYD/<folder>/QBUNDLEx.TXT ("member
+    record count" a line) which of them the engine puts back together as it
+    loads; off: they load as scrolls. A character file (.QCH) keeps the
+    scrolls only.)
     (Coin Exchange and Flasks of Oil - Tom, 2026-11-17: additions of ours,
     not 1E rules; the engine's `rules::enh` bits.)
   - AD&D 1E Rules (section 12): Magic Missile, Multi-Class Hit Points,

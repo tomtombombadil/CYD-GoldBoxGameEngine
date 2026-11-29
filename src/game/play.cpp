@@ -2928,7 +2928,13 @@ void apply_enh()
     rules::set_enh(static_cast<uint8_t>((opts.coin_exchange ? rules::kEnhCoins : 0) | (opts.oil_burns ? rules::kEnhOil : 0) |
                                         (opts.thrown_str ? rules::kEnhThrownStr : 0) |
                                         (opts.scroll_bundles ? rules::kEnhBundles : 0)));
-    bundle::configure(secret_files(), rules::enh(rules::kEnhBundles) && d->prof->game != games::Game::DarkQueenOfKrynn);
+    const auto& pi = d->prof->items;
+    if (pi.own_bundle_word)
+        // (the Dark Queen: its own bundles always work - its program has them; Join makes them only with
+        // Scroll Bundles - Tom, 2026-11-29: the Enhancement is for all games)
+        bundle::configure_own(pi.own_bundle_word, pi.own_scroll_word, rules::enh(rules::kEnhBundles));
+    else
+        bundle::configure(secret_files(), rules::enh(rules::kEnhBundles));
 }
 
 // A character's items file: Secret's .STF 67 bytes an item (the 4 after
@@ -3121,6 +3127,7 @@ void vault_commit(char slot, bool commit)
 }
 
 void learn_class_spells();
+bool q_bundles_read(char slot, savegame::QueenBundles& b);
 bool load_game(char slot)
 {
     load_problem = nullptr;
@@ -3137,10 +3144,13 @@ bool load_game(char slot)
     bool ok;
     {
         plat::FileSource src(f);
-        ok = hl()               ? savegame::read_queen(src, d->gs, d->save, *pt)
+        savegame::QueenBundles* qb = hl() ? new (std::nothrow) savegame::QueenBundles : nullptr;
+        if (qb && !q_bundles_read(slot, *qb)) qb->n = 0;
+        ok = hl()               ? savegame::read_queen(src, d->gs, d->save, *pt, qb)
              : dkk()            ? savegame::read_dkk(src, d->gs, d->save)
              : darkness_files() ? savegame::read_darkness(src, d->gs, d->save)
                                 : savegame::read(src, d->gs, d->save, !pool_files(), !short_saves());
+        delete qb;
     }
     f.close();
     if (hl() && ok) d->q_src = slot;        // (Dark Queen: the source of its next save's records)
@@ -4774,7 +4784,7 @@ void join_scrolls(int i, pic::Canvas& c)
 void join_item(int i, pic::Canvas& c)
 {
     const uint8_t* it = pt->sel()->items[i];
-    if (bundle::on() && (bundle::is(it) || magic::is_scroll(scroll_facts(), it))) {
+    if (bundle::on() && bundle::can_make() && (bundle::is(it) || magic::is_scroll(scroll_facts(), it))) {
         join_scrolls(i, c);
         return;
     }

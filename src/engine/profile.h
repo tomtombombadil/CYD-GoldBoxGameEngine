@@ -502,6 +502,10 @@ struct Profile {
         // that scroll", "is it Okay to lose it? ", " was going to scribe from
         // that bundle" (0: the engine's own English, the other games')
         uint32_t    bundle_words[8] = {};
+        // A game whose program has bundles but never makes them (the Dark
+        // Queen - bundle::configure_own): its words "Bundle of" and "Scroll"
+        // (0: none such)
+        uint8_t     own_bundle_word = 0, own_scroll_word = 0;
     } items;
 
     // Character rules (making and training characters): the rule tables in

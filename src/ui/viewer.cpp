@@ -3707,7 +3707,9 @@ const char* comfort_help_text(int c)
         return "Join on a scroll ties the character's scrolls into one item, a Bundle of Scrolls (up to 10), as "
                "Secret of the Silver Blades does in every game: one slot for them all, Use lists every spell in it, "
                "Halve splits it, Id won't look inside. Secret always has them. Off: the other games' Join leaves "
-               "scrolls alone; a bundle made before stays one, shown as its first scroll, until it's on again.";
+               "scrolls alone; a bundle made before stays one, shown as its first scroll, until it's on again. "
+               "The Dark Queen's saves keep a bundle's scrolls as scrolls (the original drops bundles), the engine "
+               "ties them up again as it loads - off, they load as scrolls.";
     case kCOil:
         return "A thrown flask of oil bursts into flames: fire damage, as an ordinary firebomb would - a troll it "
                "brings down stays down. Off: as the originals, a plain blow.";

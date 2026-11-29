@@ -2189,9 +2189,11 @@ the Project as claude/TODO.md.
       nothing in the game makes one: its Join (0x5EB8A) only piles identical items - in DOSBox a Cleric and a
       White Mage Scroll stay two scrolls -, no ITEM.DAT row is type 0x49, Death Knights (its import) has none.
       The engine needs nothing for the original's play.
-- [ ] Tom: the Scroll Bundles Enhancement for the Queen too? It would make real Queen bundles (type 0x49 +
-      the scrolls after it, DQK's own file format - the original reads them and uses / halves / sells them).
-      Until asked, the Enhancement leaves the Queen out.
+- [x] The Scroll Bundles Enhancement for the Queen too (Tom, 2026-11-29: "for all games") - v0.239.0. DQK's
+      own format would have lost the scrolls in the original (its loader 0x338BF drops every type 0x49
+      bundle - DOSBox: Lenduira's bundle and both scrolls gone), so the save holds the scrolls and
+      QBUNDLEx.TXT the groups; the original loads the engine's save with both scrolls (DOSBox), the engine
+      rebuilds the bundle (playsim: Join, save, load, Halve; test_dax).
 - [x] Secret's years: its clock ages everyone a year at 100 years (DS 0x4C0A, GAME.OVR 0x2B912) - v0.226.1:
       `OpSet::year_limit` (Secret 100; Curse / PoolRad / Gateway / Champions 256 from their limit tables -
       every DAX clock ages everyone at its limit), Age with Time covers Secret.

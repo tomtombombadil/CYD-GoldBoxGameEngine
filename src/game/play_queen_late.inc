@@ -157,6 +157,58 @@ __attribute__((noinline)) void q_draw_character(pic::Canvas& c, const party::Cha
     show_menu_line(c);
 }
 
+// Scroll bundles beside a Dark Queen save (savegame::QueenBundles; the original drops its own bundles as it
+// loads them, so the save holds the scrolls and _CYD/<folder>/QBUNDLEx.TXT which of them form bundles - one
+// "member record count" line a bundle)
+void q_bundles_name(char slot, char* out, size_t cap) { snprintf(out, cap, "QBUNDLE%c.TXT", slot); }
+void q_bundles_write(char slot)
+{
+    if (!d->cache_dir[0]) return;
+    char name[20], buf[600];
+    q_bundles_name(slot, name, sizeof name);
+    size_t n = 0;
+    for (int m = 0; m < pt->count; ++m) {
+        int at = 0;
+        for (int k = 0; k < pt->m[m].n_items; ++k) {
+            const uint8_t* it = pt->m[m].items[k];
+            const int cnt = bundle::stored(it) ? bundle::count(it) : 1;
+            if (bundle::stored(it) && cnt >= 2 && n + 16 < sizeof buf)
+                n += static_cast<size_t>(snprintf(buf + n, sizeof buf - n, "%d %d %d\n", m, at, cnt));
+            at += cnt;
+        }
+    }
+    if (n) {
+        write_file(d->cache_dir, name, reinterpret_cast<const uint8_t*>(buf), n);
+    } else {
+        char path[200];
+        snprintf(path, sizeof path, "%s/%s", d->cache_dir, name);
+        if (plat::exists(path)) plat::remove(path);
+    }
+}
+bool q_bundles_read(char slot, savegame::QueenBundles& b)
+{
+    b.n = 0;
+    if (!d->cache_dir[0]) return false;
+    char name[20], path[200], buf[600];
+    q_bundles_name(slot, name, sizeof name);
+    snprintf(path, sizeof path, "%s/%s", d->cache_dir, name);
+    plat::File f = plat::open(path, "r");
+    if (!f) return false;
+    const int got = f.read(reinterpret_cast<uint8_t*>(buf), sizeof buf - 1);
+    f.close();
+    buf[got > 0 ? got : 0] = 0;
+    for (char* s = buf; *s && b.n < static_cast<int>(sizeof b.g / sizeof b.g[0]);) {
+        int m = 0, at = 0, cnt = 0, used = 0;
+        if (sscanf(s, "%d %d %d%n", &m, &at, &cnt, &used) != 3) break;
+        if (m >= 0 && m < party::kMaxParty && at >= 0 && at < 256 && cnt >= 2 && cnt <= bundle::kMax)
+            b.g[b.n++] = savegame::QueenBundles::Group{static_cast<uint8_t>(m), static_cast<uint8_t>(at),
+                                                       static_cast<uint8_t>(cnt)};
+        s += used;
+        while (*s == '\n' || *s == '\r' || *s == ' ') ++s;
+    }
+    return b.n > 0;
+}
+
 // ---- Saving (queen_facts_3.md 7) ---------------------------------------------
 // SAVGAMx.QSV in one go: written whole under its temporary name first
 // (temp_name) - its records laid over the loaded game's own (what the
@@ -196,6 +248,7 @@ __attribute__((noinline)) bool q_save(char slot, const savegame::Header& h, cons
     ok = ok && plat::rename(tmp, path);
     if (!ok) plat::remove(tmp);
     if (ok) d->q_src = slot;
+    if (ok) q_bundles_write(slot);
     return ok;
 }
 

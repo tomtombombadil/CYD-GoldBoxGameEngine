@@ -4566,7 +4566,12 @@ const Profile kProfiles[] = {
                // magic-user scroll, its spells by the robes' bytes DS 0x253E + s)
                .goods_first = 0x75C6, .goods_last = 0x75D8, .goods_rows = 0x75EA, .spell_class = 0x253E,
                // (its temple's 11 cures: u16 spell numbers, DS 0x82A4)
-               .temple_spells = 0x82A4, .words_far = true},
+               .temple_spells = 0x82A4, .words_far = true,
+               // (its bundles - queen_bundle_facts.md: no limit message; "Fool! ...", the
+               // scribe warnings DS 0x8E57 / 0x8E7D / 0x8E95; its words 77 "Bundle of", 39 "Scroll" - a word byte is
+               // its table (DS 0x3F59) entry + 1)
+               .bundle_words = {0, 0, 0, 0, qw(0x81E2), qw(0x8E57), qw(0x8E7D), qw(0x8E95)},
+               .own_bundle_word = 77, .own_scroll_word = 39},
      // Character rules (queen_facts_4.md 4-6): its tables' DS offsets, packed
      // into Krynn shapes when read (classes::queen_pack); its createPlayer's
      // effects - the races' as Champions', a paladin's 0x08, a ranger's 0x69 -,

@@ -24,6 +24,8 @@ struct Entry {
 
 Kind g_kind = Kind::None;
 bool g_secret = false;
+bool g_make = false;
+uint8_t g_w_bundle = 0x4D, g_w_scroll = 0x27;   // (Secret's: "Bundle of", "Scroll")
 Entry** g_list = nullptr;
 int g_n = 0, g_cap = 0;
 uint16_t g_next = 1;
@@ -80,9 +82,9 @@ void become(uint8_t* r, uint16_t id)
 {
     if (g_kind == Kind::Secret) {
         r[0x34] = 0;                    // unreadied
-        r[0x31] = 0x4D;                 // "Bundle of"
+        r[0x31] = g_w_bundle;           // "Bundle of"
         r[0x30] = 1;                    // (the count, shown as a number)
-        r[0x2F] = 0x27;                 // "Scroll"
+        r[0x2F] = g_w_scroll;           // "Scroll"
         r[0x3C] = r[0x3D] = r[0x3E] = 0;
         r[0x39] = 1;
         r[0x2E] = kSecretType;
@@ -103,7 +105,21 @@ void configure(bool secret, bool enhancement_on)
 {
     g_secret = secret;
     g_kind = secret ? Kind::Secret : enhancement_on ? Kind::Marked : Kind::None;
+    g_make = g_kind != Kind::None;
+    g_w_bundle = 0x4D;
+    g_w_scroll = 0x27;
 }
+
+void configure_own(uint8_t bundle_word, uint8_t scroll_word, bool make)
+{
+    g_secret = true;
+    g_kind = Kind::Secret;
+    g_make = make;
+    g_w_bundle = bundle_word;
+    g_w_scroll = scroll_word;
+}
+
+bool can_make() { return g_make; }
 
 Kind kind() { return g_kind; }
 bool secret() { return g_secret; }
@@ -134,7 +150,7 @@ uint8_t* scroll(const uint8_t* r, int k)
 
 bool make(uint8_t* r)
 {
-    if (g_kind == Kind::None || is(r)) return false;
+    if (g_kind == Kind::None || !g_make || is(r)) return false;
     Entry* e = fresh();
     if (!e) return false;
     memcpy(e->rec[0], r, kRec);
