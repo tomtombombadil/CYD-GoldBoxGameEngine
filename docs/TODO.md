@@ -872,7 +872,7 @@ the Project as claude/TODO.md.
       against the original in DOSBox (where its program sets the byte) -
       Tom / the CYD session: if a new Darkness game has ever worked on a
       board for you, say so (then something else changed).
-- [ ] Music (v0.197.0, Tom 2026-11-14: "convert the adlib music into wave
+- [x] (done - Tom, 2026-11-29) Music (v0.197.0, Tom 2026-11-14: "convert the adlib music into wave
       files ... during the sd card scanning"): flash, tap Rescan (or just
       start: a card scanned before renders the songs first, "Preparing
       Music") - Darkness 8 songs, Death Knights 7, Gateway and Treasures 1
@@ -1584,8 +1584,8 @@ the Project as claude/TODO.md.
       columns of keys (5 keys) only built, not seen on a board.
 - [ ] Cheats tab (2026-11-01): checked in the playsim for Pool, Curse,
       Secret, Darkness, Treasures, Gateway, Death Knights (Healer /
-      Merchant / Sanctuary) - not yet for Champions (its save A loops in
-      the Solace camp / city menu) and the Dark Queen (its save starts in
+      Merchant / Sanctuary) - Champions since v0.212.1 (its outposts' menus; used all through its
+      play-through) - not yet for the Dark Queen (its save starts in
       Palanthas's city menu; its Merchant reads the SHOP lists but not
       the scripts' price words - 16 assumed). The 320x240 / 480x320 tab
       and keys only built, not seen on a board (QEMU has no screen).
@@ -2375,7 +2375,7 @@ the Project as claude/TODO.md.
 - [ ] Tom (2026-10-24 12:57): review in testing - the exploring / camp
       panels keep the originals' white name for the selected member (the
       party menu has the white box since v0.150.0); box them too?
-- [ ] Tom (2026-10-24, 12:21; 12:34 Settings: one Game Sound key naming
+- [x] (done - Tom, 2026-11-29: built long ago) Tom (2026-10-24, 12:21; 12:34 Settings: one Game Sound key naming
       the mode, tap to change - Tandy / PC Speaker / Darkness / Gateway /
       Treasures by what's on the card; in those three games just the game;
       Volume -/+ wider, half-width Mute toggle - done v0.150.0; the game
