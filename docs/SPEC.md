@@ -3648,6 +3648,8 @@ the game's Settings (As Original: all of them).
   by the engine from the game's own map in the book's ink, on a faint dotted grid like the book's (table rows with
   page 0; the front end gives the map through `Sink::map`); Pools of Darkness's maps (19), more of Secret, Pool of
   Radiance and Champions.
+  v0.233.0: pieces drawn apart on a page or unwrapped across the map's edge, a spread's second picture (`Map::pic`);
+  153 of the games' 199 maps have their cluebook's picture.
 - **Secret's outdoor fights** (v0.210.0): Secret has no terrain table
   (our facts); the engine read its flags from leftover memory, so its
   outdoor fields varied with what was there before (found by the toggle

@@ -92,7 +92,9 @@ if os.environ.get('CLUSTER') == '1':
                 if (grid == 0).sum() < 2: continue
                 o = (gr['o'][0] + ku * 16 * c, gr['o'][1] + kv * 16 * c)
                 out.append({'page': page, 'at': [round(o[0], 1), round(o[1], 1)], 'c': c,
-                            'rects': [list(r) for r in rects_of(grid, 0)]})
+                            'rects': [list(r) for r in rects_of(grid, 0)],
+                            'score': {f'{x},{y}': round(v, 3) for (x, y), (v, kk, a1, b1) in best.items()
+                                      if kk == k and a1 == ku and b1 == kv}})
                 print('piece at', [round(q) for q in o], 'windows', len(gr['h']), 'squares', int((grid == 0).sum()),
                       file=sys.stderr)
     print(json.dumps({name: out}))

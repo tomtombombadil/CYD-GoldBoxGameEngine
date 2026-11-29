@@ -3831,14 +3831,20 @@ the Project as claude/TODO.md.
       Throtl Catacombs (four pieces on its page); squares a book leaves blank that the game has walls in - the castles'
       mazes, Huerzyd's foot, Kernen's corner, Manshoon's Tower's east - drawn by the engine from the game's own map in
       the book's ink (a table row with page 0; Sink::map gives the engine the game's GEO block).
-- [ ] Cluebook maps that can't be shown right (reviewed 2026-11-28): Curse's town dungeons and ruins (Shadowdale,
-      Ashabenford, Essembra, Voonlar, Teshwave, Hillsfar) - the book's drawings are not the game's maps (GEO3:21, 5:53,
-      6:69 walls nothing like them; random-encounter dungeons the book drew its own way); Secret's Mines (tunnels drawn
-      without a grid), its Dungeon Levels 7 - 10 (GEO2:64 - no fit found, any turn), Old Verdigris (a spread at
-      another scale), the Crevasses (no map in the book); Death Knights' 5, Champions' 2 (no drawing matches, any size
-      or turn); Pool of Radiance's Valjevo centre (GEO5:7), Nomad Camp, Sorcerer's Island Level 1 (hatched, two blocks)
-      and the wildernesses; Gateway's wilderness blocks; Treasures' 13 (wilderness and weak finds). Steam Secret's
-      compressed copy (130 dpi) makes no pictures (its images' encoding - to look at).
+- [x] (v0.233.0) "Solve those maps!" (Tom, 2026-11-29): 139 -> 153 of the 199 game maps. Drawn unwrapped (Knights'
+      Vingaard Keep across the map's edge), as pieces apart on a page (Pools' Tower of Marcus Levels 0 - 11, the
+      Overland Minis, Temple of Tyr's four parts, Zhentil Keep + Mulmaster; Secret's Dungeon Levels 10 - 7; PoolRad's
+      Valjevo inner tower, Nomad Camp; Champions' Gargath Keep's storeys; Knights' Fun House), Gateway's Port Llast and
+      Secomber (the second picture of a spread - Map::pic). Tools: wrapscan / wrapfind (CLUSTER=1) / autominis /
+      labelgrids / wallassign / ovp.
+- [ ] Cluebook maps not shown (46, reviewed 2026-11-29 with every tool, by eye): wildernesses and overland travel maps
+      (PoolRad 3, Treasures 13, Gateway's GEO6 10 - the book has no grid map of them); Curse's town dungeons and ruins
+      (the book's are bigger than and unlike the game's 16 x 16 blocks); Secret's Mines (tunnels, no grid), Old
+      Verdigris (a 40-square spread unlike GEO1:32), Crevasses (no map); Pools' Moander (GEO1:52 / 53 - its minis
+      matched only weakly, misregistered: left out), Limbo, the Domain, Arcam's Caves, Drow Slavers, GEO1:1;
+      Champions' Flying Citadel (its many little towers matched only in part); Knights' Graveyard, Voice Wood,
+      Temple of Takhisis (drawn unlike the game's blocks); PoolRad's Sorcerer's Island Level 1 (one half matches,
+      under heavy hatching).
 - [ ] Exits (Tom 20:14: a shaded square, key word "Exit"): the squares whose step leaves for another map. Tried
       2026-11-27 (branch wip-exits: Vm::probe_exit - the arrival run (entry 1) and a step off the edge (entry 0, 0x7ED5),
       words passed, menus' first answer, PARTYSTRENGTH / the surprise rolls followed; NEWECL / LOAD FILES of another
