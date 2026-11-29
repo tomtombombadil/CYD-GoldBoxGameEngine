@@ -270,7 +270,8 @@ int cast(party::Party& p, int caster, int target, const CampSpell& cs, const cla
         if (e.affect <= 0) return;
         for (int k = 0; k < n; ++k) {
             give(p.m[who[k]], e.affect, minutes, data, call);
-            if (cs.word) o.say(who[k], Said::Word);
+            if (cs.word && (cs.word_fix < 0 || rules::fix(static_cast<rules::Fix>(cs.word_fix))))
+                o.say(who[k], Said::Word);
         }
     };
 

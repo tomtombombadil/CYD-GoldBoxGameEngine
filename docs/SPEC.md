@@ -4004,6 +4004,9 @@ the game's Settings (As Original: all of them).
   kept; with the fix on the computer (monsters, NPCs, Quick characters with
   Items ticked) uses them as the earlier games' does (the d7 of tries, the
   readied items that cast a spell, the first with a use).
+  Death Knights' camp Blink adds its effect and says nothing (DOSBox,
+  2026-11-29) - kept; **Blink's Words** (Game Fix; Tom, 2026-11-29): "NAME
+  is blinking", the word the program has for it.
   Secret's ring of fire resistance takes 2 a die off fire damage a die at
   a time in a byte (GAME.OVR 0x1266B), so 1 - 2 wraps to 255 - kept;
   **Fire Ring Damage** (Game Fix): 2 a die off, at least 1 a die. Its saves

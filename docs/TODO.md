@@ -2337,7 +2337,9 @@ the Project as claude/TODO.md.
       six (MONSWAP=1:33:6, FIGHTCHECK) won, 0 rule breaks.
 - [x] v0.236.1 Death Knights: Blink cast in camp says nothing (DOSBox 2026-11-29: Celeste's camp Blink - the
       spell spent, effect 0x25 for 7 in the original's save, no words, where Haste's "is hasted" shows); the
-      engine's said "is blinking" (Gateway's taken over). kDeathKnightsCamp 0x2D's word 0.
+      engine's said "is blinking" (Gateway's taken over). kDeathKnightsCamp 0x2D's word 0. v0.237.0 (Tom,
+      2026-11-29: "consider it a Game Fix, but show 'is blinking'"): Game Fix Blink's Words (kFixKBlink,
+      CampSpell::word_fix) - on: "is blinking", off: as the original; host test both ways.
 - [x] 2026-11-29 Death Knights: Soth's fight on Quick in the original (DOSBox, the play-through's save kn_f3_6 -
       the engine's own save, loaded by the original - walked FFFLFFFLFFRFF, Quick for everyone): the party wiped
       out, as on every seed in the engine. The fight is that hard on Quick in both; its parts (the death knights'

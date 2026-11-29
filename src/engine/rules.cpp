@@ -1845,7 +1845,10 @@ const FixInfo kFixes[kFixCount] = {
      "Monsters, NPCs and Quick characters use their wands, rings and other magic items in a fight, as in "
      "the earlier games: a d7 of tries, the readied items that cast a spell, the first one with a use. In "
      "these games the original's item routine never picks one, so the computer carries its wands and never "
-     "uses them."}
+     "uses them."},
+    {kFixKBlink, "Blink's Words", kKnights,
+     "Blink cast in camp says \"is blinking\", as every other spell that leaves an effect says what it did. The "
+     "original casts it silently."}
 };
 
 const AdndInfo kAdnd[kAdndCount] = {

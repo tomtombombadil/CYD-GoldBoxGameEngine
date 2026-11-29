@@ -402,6 +402,7 @@ enum Fix : uint8_t {
     kFixSThiefSaves,    // Thieves' Saves: no level-0 row for thieves; a human's former classes count (Secret)
     kFixAiItems,        // Monsters' Items: the computer uses its magic items as the earlier games' does (Darkness,
                         // Treasures, Death Knights, the Dark Queen - their item routine never picks one)
+    kFixKBlink,         // Blink's Words: camp Blink says "is blinking" (Death Knights - the original's says nothing)
     kFixCount
 };
 static_assert(kFixCount <= 64, "the fixes' bits");

@@ -94,6 +94,7 @@ struct CampSpell {
     uint32_t word;                      // what's said ("is Blessed"; GAME.OVR offset, 0: nothing;
                                         // Heal: "is Healed" instead of fully / partly healed)
     uint32_t word2 = 0, word3 = 0, word4 = 0;   // more (FullHeal, Youth)
+    int8_t   word_fix = -1;             // a rules::Fix the word is said only under (-1: always)
 };
 
 // What is said about a target, in order ("NAME is Blessed")

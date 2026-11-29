@@ -7637,6 +7637,14 @@ static void test_spells()
         const party::Character& c = p.m[i];
         CHECK(c.n_affects == 1 && c.affects[0][0] == 0x01 && c.affects[0][1] == 6 && c.affects[0][3] == 3);
     }
+    // A word said only under a Game Fix (Death Knights' camp Blink - Blink's Words): the effect either way
+    {
+        spells::CampSpell cs{1, spells::Does::Affect, 0, 0, 0, 0x1234u, 0, 0, 0, rules::kFixKBlink};
+        rules::set_fixes(false);
+        CHECK(spells::cast(p, 0, -1, cs, t, cf, f, d, out, 16) == 0 && p.m[2].n_affects == 1);
+        rules::set_fixes(true);
+        CHECK(spells::cast(p, 0, -1, cs, t, cf, f, d, out, 16) == 3 && out[0].what == spells::Said::Word);
+    }
     // Wounds: the unconscious wake; the dead aren't healed
     party::Character& b = p.m[1];
     b.rec[0x1A4] = 0; b.rec[0x195] = party::Unconscious; b.rec[0x196] = 0;

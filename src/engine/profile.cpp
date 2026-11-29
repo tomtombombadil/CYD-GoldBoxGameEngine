@@ -2805,9 +2805,10 @@ constexpr spells::CampSpell kDeathKnightsCamp[] = {
     {0x29, Does::Dispel, 0, 0, 0, kP | 0xDA04},            // Dispel Magic: "is affected"
     {0x2A, Does::Prayer, 0, 0, 0, kP | 0xDDBF},            // Prayer: "is praying"
     {0x2B, Does::RemoveCurse, 0, 0, 0, 0},
-    {0x2D, Does::Affect, 0, 0, 0, 0},                      // Blink (castable in camp - "when" 2): the effect, nothing
-                                                           // said (DOSBox 2026-11-29: Celeste's camp Blink - effect 0x25
-                                                           // for 7 in the save, no words; Haste's "is hasted" shown)"
+    {0x2D, Does::Affect, 0, 0, 0, kP | 0xDE1D, 0, 0, 0, rules::kFixKBlink},   // Blink (castable in camp - "when" 2):
+                                                           // "is blinking" under Game Fixes' Blink's Words; the original
+                                                           // says nothing (DOSBox 2026-11-29: Celeste's camp Blink - effect
+                                                           // 0x25 for 7 in its save, no words; Haste's "is hasted" shown)"
     {0x2E, Does::Dispel, 0, 0, 0, kP | 0xDA04},
     {0x30, Does::Haste, 0, 0, 0, kP | 0xDE32},             // Haste: "is hasted"
     {0x32, Does::Affect, 0, 0, 0, kP | 0xDD41},            // Invisibility 10' Radius
