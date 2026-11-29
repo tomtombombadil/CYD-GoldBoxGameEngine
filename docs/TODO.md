@@ -157,6 +157,13 @@
       graveyard, the dragon master (and possibly the Neraka prison / Sanction fights: the kit's Auto took the Done
       menu's Quit there - fixed). Open: Throtl's 2,6 / 4,0 / 5,1 (Strangbourn, the plate-mail soldier, the
       arrows) gave nothing when walked onto - the guide's squares or a facing?
+      [2026-11-29, the scripts read: no engine fault found] Throtl's three are in the catacombs' script (block 32,
+      not the town's 34) and fire in the engine on stepping INTO the squares (sweep events EVDIRS=1 EVAT=...:
+      Strangbourn at 2,6, the soldier's parlay at 4,0, the arrows at 5,1 from the north); why the play-through's walk
+      met none of them (an earlier visit, the way it came in) not found. Gargath (block 48): the townsman (journals 48, 26, 43) is step event 27 of the second
+      dispatch table - only after the gate guards let the party go (bluffed, 4C7E = FF) and 4C5C set; a party that
+      fights at the gate gets the alarm instead; tavern tales are drawn at random (56 a matter of luck). Still open:
+      the Keep's (block 49) 4th-floor events - 61 of its 105 texts unreached by the one-state sweep (its floors).
 - [x] v0.214.2 (Tom, 2026-11-22: keep the S on every walk-through wall, option 1) **Tom: secret doors on the Crystal Ball map** (Tom, 2026-11-22: the kobold caves' marks weren't secret
       doors; then: "Don't mark secret doors only after they're found"): each passable side drawn as the area's plain
       wall has its square's step script run dry as a step that way (`ecl::Vm::probe`, the state put back - the

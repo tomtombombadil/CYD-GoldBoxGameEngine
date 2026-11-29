@@ -1175,8 +1175,11 @@ static void sweep_events(int only)
             // of Taladas the script's own 38 x 30 squares)
             const bool qov = q_overland();
             const int mw = qov ? 38 : d && d->map.w ? d->map.w : 16, mh = qov ? 30 : d && d->map.h ? d->map.h : 16;
+            // (EVDIRS=1: each square stepped from in all four ways, not one picked at random)
+            const int ndirs = getenv("EVDIRS") ? 4 : 1;
             for (int y = 0; y < mh && lost < 20; ++y)
-                for (int x = 0; x < mw && lost < 20; ++x) {
+                for (int x = 0; x < mw && lost < 20; ++x)
+                for (int dk = 0; dk < ndirs; ++dk) {
                     // (EVAT=x,y: that square only)
                     if (getenv("EVAT")) {
                         int ex = -1, ey = -1;
@@ -1197,7 +1200,7 @@ static void sweep_events(int only)
                     }
                     d->gs.x = static_cast<uint8_t>(x);
                     d->gs.y = static_cast<uint8_t>(y);
-                    d->gs.dir = static_cast<uint8_t>(pick(4) * 2);
+                    d->gs.dir = static_cast<uint8_t>(ndirs == 4 ? dk * 2 : pick(4) * 2);
                     if (qov && q_overland()) {
                         // (the Dark Queen's overland: the whole map's square 0x111 / 0x112,
                         // the picture's 0x25 / 0x26 - its lower half BIGPIC 241 - any of 8 ways)
