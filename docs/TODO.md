@@ -2212,6 +2212,13 @@ the Project as claude/TODO.md.
 - [ ] Tom: time a game's start on a board after Rescan (QEMU says ~1 s).
 - [ ] Tom: Gateway test characters (gateway_itemtest.zip, 2026-10-24; made again and sent 2026-11-29, README
       inside): into Gateway's SAVE folder, then Add Character -> ITEMTEST1-3.
+      Claude's side re-run 2026-11-29 (its 2026-10-24 test save was lost with the old scratch space; behave
+      items now finds the roles by class): every item of the game 1,924 checks and the three characters 104
+      checks, 0 failed.
+- [ ] Tom (2026-11-29, asked): Gateway in its VGA mode on the PortMaster port / Android app (and the PSRAM
+      boards) as a player's choice, EGA or VGA as the original's own setup offered (GAME.CFG E / V)? Unknown
+      yet: what its pictures' 8- and 24-byte parts are and how GAME.EXE (no driver file) programs the palette -
+      read the program, then check pixel for pixel in DOSBox VGA, as Darkness's VGA was.
 - [ ] Champions of Krynn (v0.147.0, SPEC 6g): Play on, in testing - plays
       end to end in the playsim; moons, gods, knights (petitions, Change
       Classes), kender Yell, draconian deaths (bozak, baaz), creation,
