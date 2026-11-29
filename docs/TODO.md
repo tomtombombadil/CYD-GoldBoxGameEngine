@@ -649,7 +649,7 @@ the Project as claude/TODO.md.
       Darkness (40), Gateway (8), Treasures (11), Champions (8), Death Knights (12), the Dark Queen (12) all match
       already (none before 9th, 1 at 9th, 2 at 10th, 2/1 at 11th ...); PoolRad has no paladins. No change. Its
       casting level stays paladin level - 8 (9th casts as a 1st-level cleric).
-- [ ] v0.210.5 (Tom, 2026-11-18 12:57, Death Knights' camp, Cinder): (1) memorizing Magic Missiles
+- [x] v0.210.5 (Tom, 2026-11-18 12:57, Death Knights' camp, Cinder): (1) memorizing Magic Missiles
       past the 1st-level slots dropped the 2nd / 3rd-level counts - the moon's extra spells (Cinder's
       robe's moon full: 2, shared by levels 1-5) were added into every level's count. The original
       (DOSBox, Celeste) shows the slots' counts alone and the extras on a line of their own, "Bonus : 2",
@@ -662,6 +662,7 @@ the Project as claude/TODO.md.
       Found, NOT fixed yet: the original lists Celeste's god-given spell under "SPECIAL" (Charm Person,
       "Special : 1" in the counts) - the engine shows neither, so a Death Knights character can't memorize
       its special spells (Claude: next). Darkness / Treasures (the same family) not looked at.
+      [2026-11-29: the specials fixed in v0.210.7 (the item below) - listed, counted and memorized.]
 - [ ] v0.210.9 (Tom, 2026-11-18 20:01: "make them uniform ... scroll the list one at a time ... Next and
       Prev ... like PgDn and PgUp"): every game's spell lists - Up / Down a line at a time, the window
       scrolling a line past its edge (the heading above shown when scrolling up to its first spell), Next /
@@ -2326,6 +2327,11 @@ the Project as claude/TODO.md.
       replaying its fight per square; open: DK temple healing assumed free,
       effect 0x44 (feeblemind and drain?), Sivak morale / fleeing. Game
       Fixes: DK thief skills by race (each race its own row).
+      [2026-11-29 review] Done: the JOURNAL blocks (Turef 67, Voice Wood 82, Dargaard Keep 96 / 97) and the intro
+      (16) played through without a fault in the play-through (2026-11-23); effect 0x44 is Feeblemind by its own
+      handler (round 15, rules4 feeble; the drain-2 behind Game Fixes). Open: the temple - Death Knights' START.EXE
+      has "pay for cure?" (so have Darkness's / Treasures', whose cures the engine makes free from their code) - its
+      own temple routine to read, or DOSBox; Sivak morale / fleeing - what the original does to be found.
 - [x] v0.154.2: the Krynn games' race adjustments at creation - the
       originals never apply them (the code tests a loop counter left at
       Human; DOSBox: Champions' kender Dex unchanged): Game Fixes on only;
@@ -2423,7 +2429,7 @@ the Project as claude/TODO.md.
       step (Darkness's pad 0.2 s, Gateway's / Treasures' a 16 ms tick),
       hit, miss, sling (the arrow), magic hit (the stars' sound), death;
       the title and anything else stays Tandy.
-- [ ] Krynn (survey 2026-10-24, the Project's claude/krynn_facts.md):
+- [x] (2026-11-29: done - all three Krynn games playable, their sound and music in) Krynn (survey 2026-10-24, the Project's claude/krynn_facts.md):
       Champions = Secret's engine (port started, branch champions); Death
       Knights = Darkness's engine at 4 bits (LOAD FILES / PIECES 3
       operands, a 216 + 220-byte record); Dark Queen = a new C program
