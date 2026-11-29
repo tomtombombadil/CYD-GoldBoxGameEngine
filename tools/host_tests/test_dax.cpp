@@ -10513,15 +10513,32 @@ static void test_cluebook()
     CHECK(cluebook::find(games::Game::ChampionsOfKrynn, 32) != nullptr);
     CHECK(cluebook::find(games::Game::ChampionsOfKrynn, 31) == nullptr);
     CHECK(cluebook::find(games::Game::UnlimitedAdventures, 32) == nullptr);
-    // (every map's grid: square, left to right and down the page)
+    // (every map's grid over the squares its row draws: square, left to right and down the page; a map drawn in
+    // pieces - Curse's Tilverton halves, its Sewers' strips - its rows in a row, within the map, never overlapping)
     for (int b = 0; b < cluebook::kBookCount; ++b)
         for (int i = 0; i < cluebook::kBooks[b].n; ++i) {
             const cluebook::Map& m = cluebook::kBooks[b].maps[i];
             float x0, y0, x1, y1;
-            cluebook::grid_point(m, 0, 0, &x0, &y0);
-            cluebook::grid_point(m, 16, 16, &x1, &y1);
+            cluebook::grid_point(m, m.x0, m.y0, &x0, &y0);
+            cluebook::grid_point(m, m.x1, m.y1, &x1, &y1);
             CHECK(x0 >= -0.05f && x1 <= 1.05f && x1 > x0 && y1 > y0 && m.page >= 1);
+            CHECK(m.x0 < m.x1 && m.y0 < m.y1 && m.x1 <= 16 && m.y1 <= 16);
+            for (int k = 0; k < i; ++k) {
+                const cluebook::Map& o = cluebook::kBooks[b].maps[k];
+                if (o.geo != m.geo || o.block != m.block) continue;
+                CHECK(k == i - 1 || (cluebook::kBooks[b].maps[k + 1].geo == m.geo &&
+                                     cluebook::kBooks[b].maps[k + 1].block == m.block));
+                CHECK(!m.whole() && !o.whole());
+                CHECK(m.x1 <= o.x0 || o.x1 <= m.x0 || m.y1 <= o.y0 || o.y1 <= m.y0);
+            }
         }
+    {
+        const cluebook::Book* curse = cluebook::find(games::Game::CurseOfTheAzureBonds, 27);
+        int pieces = 0;
+        for (int i = 0; curse && i < curse->n; ++i)
+            if (curse->maps[i].geo == 2 && curse->maps[i].block == 3) ++pieces;
+        CHECK(pieces == 3);     // (the Sewers' three strips)
+    }
 }
 
 int main()

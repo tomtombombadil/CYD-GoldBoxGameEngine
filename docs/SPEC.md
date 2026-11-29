@@ -3614,6 +3614,13 @@ the game's Settings (As Original: all of them).
   positions only, plus the names the books' OCR misread) cut from the player's own PDF at the scan, straightened,
   with the area's name read from the PDF's text; `play::map_source` names the map shown. No legend words under the
   map (Tom: the symbols say it).
+  v0.228.0 (Tom, 2026-11-28): **maps drawn in pieces** - a cluebook may draw one 16 x 16 map as several pieces
+  (Curse's Tilverton City and Thieves' Guild its halves, the Sewers three strips, the Wizard's Tower five levels side
+  by side, Haptooth and the Cave of the Dracolich on two pages, the Dagger Falls Dungeon and Caverns interlocking):
+  a table row a piece's rectangle (`Map::x0 .. y1`, the map's own coordinates), the rows of a map in a row; make()
+  puts them together into the one picture, the margin's numbers drawn by the engine (the pieces' own run on - the
+  Sewers' rows 16 - 47); each piece's name with its squares (the Crystal Ball names the piece the party is in).
+  Found by tools/cluebook/piecefind.py / assign.py / piecewarp.py (pieces_<game>.json, checked by eye).
 - **Secret's outdoor fights** (v0.210.0): Secret has no terrain table
   (our facts); the engine read its flags from leftover memory, so its
   outdoor fields varied with what was there before (found by the toggle

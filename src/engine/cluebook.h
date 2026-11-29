@@ -29,6 +29,12 @@ struct Map {
     // The name as printed, where the book's text layer misreads it (its OCR - as the journals' fixes); "": none
     // shown; nullptr: read from the book
     const char* fix;
+    // The squares this row's drawing gives (x0 <= u < x1, y0 <= v < y1): the whole map; or a piece of one drawn in
+    // pieces (Tom, 2026-11-28: Curse's Tilverton City and Thieves' Guild are the halves of one map, its Sewers three
+    // strips) - a map's pieces are rows in a row, each with its own page and grid (u, v still the map's own), and
+    // make() puts them together into one picture; a piece of several rectangles is a row for each
+    uint8_t x0 = 0, y0 = 0, x1 = 16, y1 = 16;
+    bool whole() const { return x0 == 0 && y0 == 0 && x1 == 16 && y1 == 16; }
 };
 
 struct Book {
@@ -58,9 +64,11 @@ constexpr float kMargin = 1.1f;     // (the row and column numbers round the map
 // What the scan makes, handed out as it goes
 struct Sink {
     virtual ~Sink() = default;
-    // A map's picture: w x h RGB888, square pixels a square, kMargin squares round the grid. False: stop.
+    // A map's picture: w x h RGB888, square pixels a square, kMargin squares round the grid (m: its first row - a
+    // map drawn in pieces comes once, put together, its margin's row and column numbers the map's own). False: stop.
     virtual bool picture(const Map& m, int square, int w, int h, const uint8_t* rgb) = 0;
-    // The area's name as the book prints it, tidied (its letter "J. " gone, title case)
+    // The area's name as the book prints it, tidied (its letter "J. " gone, title case) - after the picture; for a
+    // map in pieces each piece's (m.x0 ... its squares)
     virtual void name(const Map& m, const char* text) = 0;
     // n of total maps done
     virtual void progress(int n, int total) { (void)n; (void)total; }

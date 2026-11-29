@@ -111,6 +111,12 @@ def largest_picture(pdf, page):
     return ox * k, oy * k, sc, w, h
 
 
+def flt(v):
+    """a C float literal ("0.0f", never "0f")"""
+    t = f'{v:.6g}'
+    return t + ('f' if any(c in t for c in '.e') else '.0f')
+
+
 def main():
     out = sys.argv[1]
     books = []
@@ -122,6 +128,8 @@ def main():
         n, sizes = page_info(pdf)
         rd = json.load(open(f'read_{g}.json'))
         wp = json.load(open(f'warp_{g}.json'))
+        import os
+        pieces = json.load(open(f'pwarp_{g}.json')) if os.path.exists(f'pwarp_{g}.json') else {}
         maps = []
         for name, w in sorted(wp.items(), key=lambda kv: (kv[1]['page'], kv[0])):
             if rd[name]['score'] < lo: continue
@@ -144,8 +152,23 @@ def main():
             nb = name_box(pdf, w['page'], cx, cy)
             if nb: nb = (nb[0], nb[1], ph - nb[3], ph - nb[2], nb[4])      # (y from the page's foot, as PDFs count)
             fix = NAME_FIX.get(g, {}).get(name)
-            maps.append((num, int(b), w['page'], fx, fy, nb, name, fix))
-        p0 = maps[0][2] if maps else 1
+            if name in pieces: continue     # (drawn in pieces: below)
+            maps.append((num, int(b), w['page'], fx, fy, nb, name, fix, None))
+        # The maps drawn in pieces (piecewarp.py's pwarp_<game>.json): a row a rectangle of each piece, its name ours
+        for name, pcs in pieces.items():
+            f, b = name.split(':')
+            num = int(re.search(r'(\d+)', f)[1]) if re.search(r'\d', f) else 0
+            for pc in pcs:
+                pw, ph = sizes[pc['page']]
+                fx = np.array(pc['cx']) / (pw * DPI / 72.0)
+                fy = np.array(pc['cy']) / (ph * DPI / 72.0)
+                for r in pc['rects']:
+                    maps.append((num, int(b), pc['page'], fx, fy, None, name, pc['name'], tuple(r)))
+        # (a map's rows in a row - its pieces put together - the maps in the order of their first page)
+        firsts = {}
+        for m in maps: firsts[m[6]] = min(firsts.get(m[6], 999), m[2])
+        maps.sort(key=lambda m: (firsts[m[6]], m[6]))
+        p0 = min(m[2] for m in maps) if maps else 1
         if largest:
             _, _, _, iw, ih = largest_picture(pdf, p0)
             books.append((game, n, iw / ih, maps, pdf, 1))
@@ -157,11 +180,12 @@ def main():
          '#include "cluebook.h"', '', 'namespace cluebook {', 'namespace {']
     for bi, (game, n, asp, maps, pdf, lg) in enumerate(books):
         L.append(f'const Map kMaps{bi}[] = {{')
-        for num, b, page, fx, fy, nb, name, fix in maps:
+        for num, b, page, fx, fy, nb, name, fix, rect in maps:
             box = f'{{{nb[0]:.1f}f, {nb[1]:.1f}f, {nb[2]:.1f}f, {nb[3]:.1f}f}}' if nb else '{0, 0, 0, 0}'
-            L.append(f'    {{{num}, {b}, {page}, {{' + ', '.join(f'{v:.6g}f' for v in fx) + '}, {' +
-                     ', '.join(f'{v:.6g}f' for v in fy) + f'}}, {box}, ' +
-                     ('nullptr' if fix is None else '"' + fix.replace('"', '\\"') + '"') + f'}},   // {name}')
+            L.append(f'    {{{num}, {b}, {page}, {{' + ', '.join(flt(v) for v in fx) + '}, {' +
+                     ', '.join(flt(v) for v in fy) + f'}}, {box}, ' +
+                     ('nullptr' if fix is None else '"' + fix.replace('"', '\\"') + '"') +
+                     (f', {rect[0]}, {rect[1]}, {rect[2]}, {rect[3]}' if rect else '') + f'}},   // {name}')
         L.append('};')
     L.append('}  // namespace')
     L.append('')
@@ -175,7 +199,7 @@ def main():
     open(out, 'w').write('\n'.join(L) + '\n')
     for game, n, asp, maps, pdf, lg in books:
         print(game, n, len(maps), 'maps,', sum(1 for m in maps if m[5]), 'names:',
-              '; '.join(m[5][4] for m in maps if m[5])[:300])
+              '; '.join(m[5][4] for m in maps if m[5])[:300], '-', sum(1 for m in maps if m[8]), 'piece rows')
 
 
 if __name__ == '__main__':

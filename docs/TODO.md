@@ -3772,6 +3772,19 @@ the Project as claude/TODO.md.
       (96 dpi, 1-bit Flate, no text layer) and GOG Secret (two parts here, 300 dpi, no text) their own tables;
       Curse's other 9 maps,
       PoolRad's 12, Darkness's quarters, Knights' 5, the Dark Queen's (HLIB) maps.
+- [x] (v0.228.0) Maps drawn in pieces (Tom, 2026-11-28 19:15 - before the markers): Curse's Tilverton City and Thieves' Guild
+      are the halves of one 16 x 16 map (GEO2:1), its Sewers' Sections 1 - 3 the strips of another (GEO2:3, columns
+      0-5, 5-10, 10-16); "Curse has several of these partial maps ... figure out which ones go where". Found by
+      tools/cluebook/piecefind.py (every strip of a map against each page); a Map row a piece (x0, y0, x1, y1), make()
+      puts a map's pieces together into one picture, the margin's numbers the game's own; the name the piece's the
+      party is in. Curse: 6 maps from 16 pieces (GEO2:1, 2:3, 3:17 the Pit's two levels, 4:37 Dagger Falls' Dungeon
+      and Caverns, 5:50 Haptooth + the Dracolich's cave, 5:51 the Wizard's Tower's five levels) - 13 maps in all.
+      Showing a piece alone, larger: not built - the strips are the map's full height (or width), so in the square
+      room they come out no larger; only the Tower's small levels would gain (the maximised map serves).
+- [ ] Curse's maps still not found: K Shrine of Bane (10 x 8), O's Level 2 (8 x 8), R Oxam's Tower (tiny levels) -
+      no 16 x 16 block matches them (piecefind with sizes: under 0.5); the ruins and dungeons Q, U - Z drawn larger
+      than 16 x 16 (Shadowdale's 24 wide) though the game's blocks for them (GEO3:21, 5:53, 6:69 - places.cpp) are
+      16 x 16 and shared by several towns: to look at how the game builds those (scripts changing walls?).
 - [ ] Exits (Tom 20:14: a shaded square, key word "Exit"): the squares whose step leaves for another map. Tried
       2026-11-27 (branch wip-exits: Vm::probe_exit - the arrival run (entry 1) and a step off the edge (entry 0, 0x7ED5),
       words passed, menus' first answer, PARTYSTRENGTH / the surprise rolls followed; NEWECL / LOAD FILES of another

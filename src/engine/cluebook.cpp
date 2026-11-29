@@ -10,6 +10,7 @@
 #include "jpeg.h"
 #include "pdf.h"
 #include "pdf_text.h"
+#include "font.h"
 
 namespace cluebook {
 
@@ -192,6 +193,103 @@ void tidy_name(const char* in, char* out, size_t cap)
     (void)start;
 }
 
+namespace {
+
+// The first row of the map whose row i is (a map in pieces: its rows in a row)
+int first_of(const Book& b, int i)
+{
+    while (i > 0 && b.maps[i - 1].geo == b.maps[i].geo && b.maps[i - 1].block == b.maps[i].block) --i;
+    return i;
+}
+
+// Row m's squares cut from its page into the picture (n x n, sq pixels a square, kMargin squares round the grid),
+// straightened by its grid; a whole map with its margin (the book's own row and column numbers), a piece only its
+// squares and a hair round them (its border line whole where it meets another piece)
+void cut(const Map& m, const Page& pg, uint8_t* pic, int n, int sq)
+{
+    const bool whole = m.whole();
+    constexpr float kHair = 0.07f;
+    for (int oy = 0; oy < n; ++oy)
+        for (int ox = 0; ox < n; ++ox) {
+            const float u = (ox + 0.5f) / sq - kMargin, v = (oy + 0.5f) / sq - kMargin;
+            if (!whole && (u < m.x0 - kHair || u >= m.x1 + kHair || v < m.y0 - kHair || v >= m.y1 + kHair)) continue;
+            uint8_t* d = pic + (static_cast<size_t>(oy) * n + ox) * 3;
+            if (!whole && (d[0] != 255 || d[1] != 255 || d[2] != 255)) continue;   // (an earlier piece's line)
+            float fx, fy;
+            grid_point(m, u, v, &fx, &fy);
+            const float px = fx * pg.w - 0.5f, py = fy * pg.h - 0.5f;
+            const int ix = static_cast<int>(std::floor(px)), iy = static_cast<int>(std::floor(py));
+            const float ax = px - ix, ay = py - iy;
+            if (ix < 0 || iy < 0 || ix + 1 >= pg.w || iy + 1 >= pg.h) {
+                d[0] = d[1] = d[2] = 255;
+                continue;
+            }
+            const uint8_t* a = pg.rgb + (static_cast<size_t>(iy) * pg.w + ix) * 3;
+            const uint8_t* b = a + static_cast<size_t>(pg.w) * 3;
+            for (int c = 0; c < 3; ++c) {
+                const float t = a[c] * (1 - ax) + a[c + 3] * ax, s = b[c] * (1 - ax) + b[c + 3] * ax;
+                d[c] = static_cast<uint8_t>(t * (1 - ay) + s * ay + 0.5f);
+            }
+        }
+}
+
+// A map put together from pieces: the book's numbers round each piece are the piece's own (the Sewers' rows run on
+// 16 - 47 down its strips), so the margin is cleared and the map's own 0 - 15 drawn there, above the columns and
+// left of the rows, in the books' blue (the engine's Clear font's digits)
+void numbers(uint8_t* pic, int n, int sq)
+{
+    const int band = static_cast<int>(kMargin * sq);
+    for (int y = 0; y < n; ++y)
+        for (int x = 0; x < n; ++x)
+            if (x < band - 1 || y < band - 1 || x > n - band || y > n - band)
+                memset(pic + (static_cast<size_t>(y) * n + x) * 3, 255, 3);
+    const float k = 0.36f * sq / 7.0f;      // (a digit's 7 rows 0.36 of a square high)
+    auto put = [&](int num, float cx, float cy) {
+        const int digits = num >= 10 ? 2 : 1;
+        const float w = digits * 7 * k;
+        const int x0 = static_cast<int>(cx - w / 2), y0 = static_cast<int>(cy - 3.5f * k);
+        const int pw = static_cast<int>(w + 1), ph = static_cast<int>(7 * k + 1);
+        for (int dy = 0; dy < ph; ++dy)
+            for (int dx = 0; dx < pw; ++dx) {
+                const int gx = static_cast<int>(dx / k), gy = static_cast<int>(dy / k);
+                if (gy >= 7) continue;
+                const int which = gx / 7, col = gx % 7;
+                if (which >= digits) continue;
+                const int d = digits == 2 ? (which == 0 ? num / 10 : num % 10) : num;
+                if (!(font::kClearText[16 + d][gy] & (0x80 >> col))) continue;
+                const int x = x0 + dx, y = y0 + dy;
+                if (x < 0 || y < 0 || x >= n || y >= n) continue;
+                uint8_t* p = pic + (static_cast<size_t>(y) * n + x) * 3;
+                p[0] = 40;
+                p[1] = 64;
+                p[2] = 160;
+            }
+    };
+    for (int i = 0; i < 16; ++i) {
+        put(i, (kMargin + i + 0.5f) * sq, kMargin * sq * 0.5f);
+        put(i, kMargin * sq * 0.5f, (kMargin + i + 0.5f) * sq);
+    }
+}
+
+// The row's name: its fix, or the words in its name box on its page
+void say_name(const Map& m, dax::ByteSource& src, pdf::Doc& doc, const int* pages, pdf::TextReader& text, Sink& out)
+{
+    if (m.fix) {
+        if (m.fix[0]) out.name(m, m.fix);
+    } else if (m.name[1] > m.name[0]) {
+        NameSink ns;
+        ns.box = m.name;
+        text.page(src, doc, pages[m.page - 1], ns);
+        if (ns.text[0]) {
+            char tidy[96];
+            tidy_name(ns.text, tidy, sizeof tidy);
+            if (tidy[0]) out.name(m, tidy);
+        }
+    }
+}
+
+} // namespace
+
 int make(dax::ByteSource& src, games::Game game, Sink& out)
 {
     pdf::Doc* doc = new (std::nothrow) pdf::Doc;
@@ -220,82 +318,74 @@ int make(dax::ByteSource& src, games::Game game, Sink& out)
     {
         int cur = 0;        // (the page in hand)
         Page pg;
+        uint8_t* pic = nullptr;     // (the map's picture in hand - a map in pieces put together row by row)
+        int sq = 0, n = 0;
         for (int i = 0; i < book->n; ++i) {
             const Map& m = book->maps[i];
+            const bool first = i == 0 || book->maps[i - 1].geo != m.geo || book->maps[i - 1].block != m.block;
+            const bool last = i + 1 == book->n || book->maps[i + 1].geo != m.geo || book->maps[i + 1].block != m.block;
             out.progress(i, book->n);
-            if (m.page < 1 || m.page > n_pages) continue;
-            if (m.page != cur) {
+            if (first) {
+                free(pic);
+                pic = nullptr;
+            }
+            if (m.page >= 1 && m.page <= n_pages && m.page != cur) {
                 free(pg.rgb);
                 pg = Page();
                 cur = m.page;
                 pdf::Image img;
-                if (!map_picture(src, *doc, pages[m.page - 1], book->picture, img)) continue;
-                pg.rgb = static_cast<uint8_t*>(malloc(static_cast<size_t>(img.width) * img.height * 3));
-                if (!pg.rgb) {
-                    made = -2;
-                    break;
-                }
-                pg.w = img.width;
-                pg.h = img.height;
-                memset(pg.rgb, 255, static_cast<size_t>(pg.w) * pg.h * 3);
-                if (img.jpeg ? !jpeg::decode(src, img.data_at, img.data_len, pool, nullptr, page_block, &pg)
-                             : !decode_grey(src, img, pg)) {
-                    free(pg.rgb);
-                    pg = Page();
-                    continue;
-                }
-            }
-            if (!pg.rgb) continue;
-            // The square's size in the picture: as the page drew it (a whole number of pixels)
-            float x0, y0, x1, y1;
-            grid_point(m, 0, 8, &x0, &y0);
-            grid_point(m, 16, 8, &x1, &y1);
-            int sq = static_cast<int>(std::lround((x1 - x0) * pg.w / 16.0f));
-            if (sq < 12) sq = 12;
-            if (sq > 64) sq = 64;
-            const int n = static_cast<int>((16 + 2 * kMargin) * sq);
-            uint8_t* pic = static_cast<uint8_t*>(malloc(static_cast<size_t>(n) * n * 3));
-            if (!pic) {
-                made = -2;
-                break;
-            }
-            for (int oy = 0; oy < n; ++oy)
-                for (int ox = 0; ox < n; ++ox) {
-                    const float u = (ox + 0.5f) / sq - kMargin, v = (oy + 0.5f) / sq - kMargin;
-                    float fx, fy;
-                    grid_point(m, u, v, &fx, &fy);
-                    const float px = fx * pg.w - 0.5f, py = fy * pg.h - 0.5f;
-                    int ix = static_cast<int>(std::floor(px)), iy = static_cast<int>(std::floor(py));
-                    const float ax = px - ix, ay = py - iy;
-                    uint8_t* d = pic + (static_cast<size_t>(oy) * n + ox) * 3;
-                    if (ix < 0 || iy < 0 || ix + 1 >= pg.w || iy + 1 >= pg.h) {
-                        d[0] = d[1] = d[2] = 255;
-                        continue;
+                if (map_picture(src, *doc, pages[m.page - 1], book->picture, img)) {
+                    pg.rgb = static_cast<uint8_t*>(malloc(static_cast<size_t>(img.width) * img.height * 3));
+                    if (!pg.rgb) {
+                        made = -2;
+                        break;
                     }
-                    const uint8_t* a = pg.rgb + (static_cast<size_t>(iy) * pg.w + ix) * 3;
-                    const uint8_t* b = a + static_cast<size_t>(pg.w) * 3;
-                    for (int c = 0; c < 3; ++c) {
-                        const float t = a[c] * (1 - ax) + a[c + 3] * ax, s = b[c] * (1 - ax) + b[c + 3] * ax;
-                        d[c] = static_cast<uint8_t>(t * (1 - ay) + s * ay + 0.5f);
+                    pg.w = img.width;
+                    pg.h = img.height;
+                    memset(pg.rgb, 255, static_cast<size_t>(pg.w) * pg.h * 3);
+                    if (img.jpeg ? !jpeg::decode(src, img.data_at, img.data_len, pool, nullptr, page_block, &pg)
+                                 : !decode_grey(src, img, pg)) {
+                        free(pg.rgb);
+                        pg = Page();
                     }
                 }
-            const bool go = out.picture(m, sq, n, n, pic);
-            free(pic);
-            ++made;
-            if (m.fix) {
-                if (m.fix[0]) out.name(m, m.fix);
-            } else if (m.name[1] > m.name[0]) {
-                NameSink ns;
-                ns.box = m.name;
-                text->page(src, *doc, pages[m.page - 1], ns);
-                if (ns.text[0]) {
-                    char tidy[96];
-                    tidy_name(ns.text, tidy, sizeof tidy);
-                    if (tidy[0]) out.name(m, tidy);
-                }
             }
-            if (!go) break;
+            if (m.page < 1 || m.page > n_pages || !pg.rgb || m.page != cur) {
+                if (!last || !pic) continue;    // (a piece missing: the rest still made)
+            } else {
+                if (!pic) {
+                    // The square's size in the picture: as the page drew it (a whole number of pixels), across the
+                    // squares this row draws
+                    float ax, ay, bx, by;
+                    const float mid = (m.y0 + m.y1) * 0.5f;
+                    grid_point(m, m.x0, mid, &ax, &ay);
+                    grid_point(m, m.x1, mid, &bx, &by);
+                    sq = static_cast<int>(std::lround((bx - ax) * pg.w / (m.x1 - m.x0)));
+                    if (sq < 12) sq = 12;
+                    if (sq > 64) sq = 64;
+                    n = static_cast<int>((16 + 2 * kMargin) * sq);
+                    pic = static_cast<uint8_t*>(malloc(static_cast<size_t>(n) * n * 3));
+                    if (!pic) {
+                        made = -2;
+                        break;
+                    }
+                    memset(pic, 255, static_cast<size_t>(n) * n * 3);
+                }
+                cut(m, pg, pic, n, sq);
+            }
+            if (last) {
+                if (!m.whole() || !first) numbers(pic, n, sq);
+                const bool go = out.picture(book->maps[first_of(*book, i)], sq, n, n, pic);
+                free(pic);
+                pic = nullptr;
+                ++made;
+                for (int k = first_of(*book, i); k <= i; ++k)
+                    if (book->maps[k].page >= 1 && book->maps[k].page <= n_pages)
+                        say_name(book->maps[k], src, *doc, pages, *text, out);
+                if (!go) break;
+            }
         }
+        free(pic);
         free(pg.rgb);
         out.progress(book->n, book->n);
     }
