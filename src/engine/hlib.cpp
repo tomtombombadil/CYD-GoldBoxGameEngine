@@ -180,6 +180,12 @@ bool colour_rgb(ByteSource& src, const Colours& c, int i, uint8_t* rgb)
     return read_exact(src, c.rgb_pos + 3u * i, rgb, 3);
 }
 
+bool cycle_record(ByteSource& src, const Colours& c, int k, uint8_t* r)
+{
+    if (!c.vga || k < 0 || k >= c.cycles) return false;
+    return read_exact(src, c.rgb_pos + 3u * c.count + 4u * k, r, 4);
+}
+
 bool ega_table(ByteSource& src, const Colours& c, uint8_t* ega, int cap)
 {
     if (!c.vga || cap < c.count) return false;

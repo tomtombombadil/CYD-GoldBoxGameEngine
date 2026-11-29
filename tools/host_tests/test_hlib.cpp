@@ -361,6 +361,18 @@ static void test_pictures()
     uint8_t eg[3];
     CHECK(hlib::ega_table(s, c, eg, 3) && eg[0] == 9 && eg[1] == 12 && eg[2] == 5);
     CHECK(!hlib::ega_table(s, c, eg, 2));
+    // Its colour-cycling record (DQK.EXE 0x18661: flags, rate, first, count), read and handed on with the palette
+    uint8_t cr[4] = {};
+    CHECK(hlib::cycle_record(s, c, 0, cr) && cr[0] == 1 && cr[1] == 2 && cr[2] == 3 && cr[3] == 4);
+    CHECK(!hlib::cycle_record(s, c, 1, cr));
+    {
+        hlpic::Colours hc;
+        hc.reset();
+        pic::VgaPalette vp;
+        CHECK(hlpic::load_colours(s, pos, len, hc, &vp) && vp.cycles == 1 && vp.cyc[0][0] == 1 && vp.cyc[0][3] == 4);
+        CHECK(hlpic::load_colours(s, pos, len, hc, &vp) && vp.cycles == 2);         // (a second load adds its own)
+        CHECK(hlpic::load_colours(s, pos, len, hc, nullptr) && vp.cycles == 2);     // (no palette wanted: none)
+    }
     hlib::Part part;
     CHECK(hlib::read_part(s, pos, len, part) && part.colours() && !part.drawable());
     // An EGA file's colours: 16 RGB triples only

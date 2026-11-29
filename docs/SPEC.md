@@ -4169,8 +4169,17 @@ the game's Settings (As Original: all of them).
   engine's words). Its overland of Taladas (queen_facts_5.md 13): the
   movement keys step as Champions' (Forward north, the side-steps east /
   west, Turn Around south, the turns north-west / north-east - no
-  south-east / south-west key; the original's eight arrow keys); the map
-  picture's colour cycling (the water) not done. Its icon picker: a tap
+  south-east / south-west key; the original's eight arrow keys). Colour
+  cycling on 256-colour screens (v0.238.0; DQK.EXE 0x18661 / 0x18B6E): a
+  picture's colour entry carries up to 12 records {flags, rate, first,
+  count} (hlib::cycle_record) - each range turns one place every `rate`
+  ticks of the program's 72.8 Hz clock (flags bit 0: entry k takes k + 1's
+  colour, else k - 1's), its first turn rate - 3 + random(8) ticks after
+  it is read; a load drops the ranges it touches unless its records are the
+  same ones (their clocks run on); they run on every screen (the original
+  turns them in all its waits). The overland maps' water, surf and lava,
+  the titles, some event pictures, wall sets and fight fields; none in 16
+  colours (the original's EGA mode has no DAC). Its icon picker: a tap
   on a cell picks it (the original: the arrow keys - the cursor keys do
   that here too); the cells' light grey is EGA 7 (the original's VGA
   blue-grey not found in its files).

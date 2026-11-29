@@ -47,6 +47,8 @@ bool load_colours(hlib::ByteSource& src, uint32_t pos, uint32_t len, Colours& c,
             hlib::colour_rgb(src, h, i, rgb);     // (8 bits a channel)
             pal->rgb[h.first + i] = pic::Rgb{rgb[0], rgb[1], rgb[2]};
         }
+        for (int k = 0; k < h.cycles && pal->cycles < 12; ++k)
+            if (hlib::cycle_record(src, h, k, pal->cyc[pal->cycles])) ++pal->cycles;
     }
     return true;
 }

@@ -2380,8 +2380,8 @@ the Project as claude/TODO.md.
       in DOSBox), PROGRAM 9 back to the script (its inns), the icon picker
       (Alter, creation), Modify without the items, unarmed THAC0 without
       Strength, Knight New Order's refusals straight back, the camp's cast
-      screens, the Sivaks' black row. Left: the overland map's colour
-      cycling (the water); a city's place box shows "x,y" (the original:
+      screens, the Sivaks' black row. The overland map's colour cycling
+      (the water) - v0.238.0, every picture's records (SPEC); a city's place box shows "x,y" (the original:
       the time only - kept, Tom 2026-11-29: as every other game; SPEC 12); PROGRAM 1 (blocks 58 / 60) is the FINAL picture
       show (v0.200.0); the events sweep's fights in blocks
       36 and 63 (a few of the party against dragons / 17 monsters) ran

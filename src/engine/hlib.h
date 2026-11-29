@@ -135,6 +135,9 @@ struct Colours {
 bool read_colours(ByteSource& src, uint32_t pos, uint32_t len, Colours& out);
 // RGB of colour i (0.. rgb_count() - 1) into rgb[3]
 bool colour_rgb(ByteSource& src, const Colours& c, int i, uint8_t* rgb);
+// Colour-cycling record k (0.. cycles - 1) into r[4]: flags (bit 0 the way
+// round), rate (72.8 Hz ticks a step), first entry, count - DQK.EXE 0x18661
+bool cycle_record(ByteSource& src, const Colours& c, int k, uint8_t* r);
 // The EGA colours of entries first.. first + count - 1 into ega[0..count) -
 // a VGA file's table; false for an EGA file (its pixels are EGA already)
 bool ega_table(ByteSource& src, const Colours& c, uint8_t* ega, int cap);

@@ -239,6 +239,9 @@ struct VgaHeader {
 struct VgaPalette {
     Rgb rgb[256];
     int first = 0, count = 0;
+    // An HLIB picture's colour-cycling records read with it (hlib::cycle_record: flags, rate, first, count)
+    uint8_t cycles = 0;
+    uint8_t cyc[12][4] = {};
 };
 
 // Parses the 10 header bytes; true only if the block's size matches exactly.

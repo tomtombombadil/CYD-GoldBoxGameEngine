@@ -316,6 +316,10 @@ struct Vga {
     uint8_t  cyc[15][12] = {};
     int8_t   cyc_on = -1;
     uint32_t cyc_at[4] = {};
+    // The Dark Queen's (DQK.EXE 0x18661 / 0x18B6E): its pictures' own records, up to 12 ranges kept until a
+    // load touches their entries; each turns one place every `rate` ticks of its 72.8 Hz clock
+    struct QCyc { uint8_t flags, rate, first, count; uint32_t next; };
+    QCyc qc[12] = {};
 };
 Vga* vga = nullptr;
 // A block's palette is to be read (nullptr: not on this screen)
@@ -325,12 +329,16 @@ pic::VgaPalette* vga_load()
     vga->load.first = vga->load.count = 0;
     return &vga->load;
 }
+bool hl();
+void q_cycles_take(int a, int b);
 // The block just read: its entries first .. first + count - 1 (from, n:
 // only these of them) to the screen, and kept for their screen (keep)
 void vga_take(bool keep = false, int from = 0, int n = 256)
 {
     if (!vga) return;
     const pic::VgaPalette& p = vga->load;
+    if (hl() && p.count > 0) q_cycles_take(p.first, p.first + p.count);
+    vga->load.cycles = 0;
     const int a = p.first > from ? p.first : from;
     const int b = p.first + p.count < from + n ? p.first + p.count : from + n;
     for (int i = a; i < b && i < 256; ++i) {
@@ -369,6 +377,62 @@ void vga_cycle_tick(uint32_t now)
         const pic::Rgb last = vga->now[first + n - 1];
         for (int k = first + n - 1; k > first; --k) vga->now[k] = vga->now[k - 1];
         vga->now[first] = last;
+        vga->changed = true;
+    }
+}
+
+// The Dark Queen's colour cycling (DQK.EXE 0x18661): a colour entry for entries a .. b - 1 read - the ranges
+// it touches stay as they are when its records are those same ranges in order (their clocks run on), else
+// they go and its records come in, each first turning rate - 3 + random(8) ticks from now (12 at most)
+constexpr uint32_t kQTickUs = 13733;            // (its clock: the timer chip's counter 0x4000 - 72.8 Hz)
+void q_cycles_take(int a, int b)
+{
+    const pic::VgaPalette& p = vga->load;
+    auto touches = [&](const Vga::QCyc& q) { return q.count && q.first < b && q.first + q.count > a; };
+    int same = 0;
+    bool changed = false;
+    for (const Vga::QCyc& q : vga->qc) {
+        if (!touches(q)) continue;
+        const uint8_t* r = same < p.cycles ? p.cyc[same] : nullptr;
+        if (!r || q.flags != r[0] || q.rate != r[1] || q.first != r[2] || q.count != r[3]) changed = true;
+        ++same;
+    }
+    if (same != p.cycles) changed = true;
+    if (!changed) return;
+    for (Vga::QCyc& q : vga->qc)
+        if (touches(q)) q.count = 0;
+    const uint32_t now = plat::now_ms();
+    for (int k = 0; k < p.cycles; ++k) {
+        Vga::QCyc* slot = nullptr;
+        for (Vga::QCyc& q : vga->qc)
+            if (!q.count) { slot = &q; break; }
+        if (!slot) break;
+        const int ticks = p.cyc[k][1] - 3 + static_cast<int>(plat::now_ms() % 8);
+        *slot = Vga::QCyc{p.cyc[k][0], p.cyc[k][1], p.cyc[k][2], p.cyc[k][3],
+                          now + static_cast<uint32_t>((ticks > 0 ? ticks : 0) * kQTickUs / 1000)};
+    }
+}
+// Each due range turns one place (DQK.EXE 0x18B6E, run while the game waits - every screen): flags bit 0,
+// entry k takes k + 1's colour and the last the first's; else k takes k - 1's and the first the last's
+void q_cycle_tick(uint32_t now)
+{
+    if (!vga) return;
+    for (Vga::QCyc& q : vga->qc) {
+        if (!q.count || q.first + q.count > 256 || static_cast<int32_t>(now - q.next) < 0) continue;
+        q.next += (q.rate ? q.rate : 1) * kQTickUs / 1000;
+        if (static_cast<int32_t>(now - q.next) > 2000) q.next = now;     // (no catching up after a long stop)
+        if (q.count < 2) continue;
+        pic::Rgb* e = vga->now + q.first;
+        const int n = q.count;
+        if (q.flags & 1) {
+            const pic::Rgb first = e[0];
+            for (int k = 0; k < n - 1; ++k) e[k] = e[k + 1];
+            e[n - 1] = first;
+        } else {
+            const pic::Rgb last = e[n - 1];
+            for (int k = n - 1; k > 0; --k) e[k] = e[k - 1];
+            e[0] = last;
+        }
         vga->changed = true;
     }
 }
@@ -21507,6 +21571,7 @@ void tick(uint32_t now, pic::Canvas& c)
     }
     music_pump();
     tidy_memory();
+    if (hl()) q_cycle_tick(now);            // (the Dark Queen's colour cycling: on every screen, as its waits do)
     // Effects run out as game time passes (walking, searching, scripts)
     if (vm && pt) {
         // Detect Magic on anyone: magic and cursed items' names get "* "
