@@ -3635,6 +3635,10 @@ the game's Settings (As Original: all of them).
   v0.229.0: pieces drawn inside other maps' blank places too (Curse's Shrine of Bane in Zhentil Keep, the Temple's
   Level 2, Oxam's Tower round Dagger Falls; Champions' Throtl Temple, Kernen Base; Knights' Cekos; PoolRad's Sorcerer's
   Island; Secret's Dungeon Levels 2 / 1); the margin's numbers in the book's own ink.
+  v0.231.0: squares a book leaves blank that the game has walls in (a castle's maze, a tower's other side) are drawn
+  by the engine from the game's own map in the book's ink, on a faint dotted grid like the book's (table rows with
+  page 0; the front end gives the map through `Sink::map`); Pools of Darkness's maps (19), more of Secret, Pool of
+  Radiance and Champions.
 - **Secret's outdoor fights** (v0.210.0): Secret has no terrain table
   (our facts); the engine read its flags from leftover memory, so its
   outdoor fields varied with what was there before (found by the toggle

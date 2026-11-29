@@ -13,6 +13,7 @@
 
 #include "dax.h"
 #include "games.h"
+#include "geo.h"
 
 namespace cluebook {
 
@@ -72,6 +73,8 @@ struct Sink {
     virtual void name(const Map& m, const char* text) = 0;
     // n of total maps done
     virtual void progress(int n, int total) { (void)n; (void)total; }
+    // The game's own map (GEO<geo>.DAX block - the squares a book leaves blank drawn from it); false: not to be had
+    virtual bool map(uint8_t geo, uint8_t block, geo::Map& out) { (void)geo; (void)block; (void)out; return false; }
 };
 
 // The maps of the book in src (a PDF). The maps made; -1: not a known edition of that game's cluebook (or not a
