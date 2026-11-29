@@ -37,3 +37,11 @@ read map's grid as drawn - X(u, v) from the up-and-down walls, Y(u, v) from the 
 the grid's own coordinates - from read_<game>.json (rms under 1 px at 200 dpi; the bend up to 6.5 px, a sixth of a
 square, in Champions); `markers.py <game> <pdf> [maps]` reads the numbers in the squares of the straightened
 picture (digit-sized ink, tesseract) - not reliable enough yet (about two thirds right on Champions' map 80).
+
+Maps drawn in pieces (2026-11-28, Tom: Curse's Tilverton City / Thieves' Guild halves, its Sewers' strips):
+`piecefind.py <pdf> <geo.txt> 20 <pages> <blocks> <out.json> [WxH,...]` - every full-height / full-width strip of each
+map (or, with sizes, every place of a piece that size - a tower's levels) against each page; `assign.py <pdf> <geo.txt>
+<block> 20 page:ox:oy ...` - which piece draws each square (the square inside the piece's drawing - its sides ringed
+with ink - and its walls on the lines), as rectangles; the result checked by eye goes into `pieces_<game>.json`;
+`piecewarp.py <game> <pdf>` fits each piece's grid (pwarp_<game>.json), which maketable.py turns into a row a
+rectangle. `makemaps.cpp` runs the engine's cluebook::make on the PC (the pictures: scratch only).
