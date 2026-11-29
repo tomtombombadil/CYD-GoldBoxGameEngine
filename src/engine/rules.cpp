@@ -669,10 +669,34 @@ void pay(party::Character& c, int gold)
     for (int i = 0; i < 7; ++i) put16(c.rec, 0xFB + i * 2, m[i] < 0 ? 0 : m[i]);
 }
 
+namespace {
+int g_worth[5] = {1, 10, 100, 200, 1000};
+int g_order[5] = {4, 3, 2, 1, 0};         // (the places, highest worth first)
+int g_weightless = -1;
+} // namespace
+
+void set_coin_worths(const int* worth, int weightless)
+{
+    for (int m = 0; m < 5; ++m) {
+        g_worth[m] = worth ? worth[m] : kPerCopper[m];
+        g_order[m] = m;
+    }
+    for (int i = 0; i < 5; ++i)                     // (by worth, highest first)
+        for (int j = i + 1; j < 5; ++j)
+            if (g_worth[g_order[j]] > g_worth[g_order[i]]) {
+                const int t = g_order[i];
+                g_order[i] = g_order[j];
+                g_order[j] = t;
+            }
+    g_weightless = worth ? weightless : -1;
+}
+
+int coin_unit() { return g_worth[3]; }
+
 long copper_worth(const int money[7])
 {
     long copper = 0;
-    for (int m = 0; m < 5; ++m) copper += static_cast<long>(money[m] > 0 ? money[m] : 0) * kPerCopper[m];
+    for (int m = 0; m < 5; ++m) copper += static_cast<long>(money[m] > 0 ? money[m] : 0) * g_worth[m];
     return copper;
 }
 
@@ -686,11 +710,12 @@ long copper_worth(const party::Character& c)
 void coins_of(long copper, int money[7])
 {
     if (copper < 0) copper = 0;
-    for (int m = 4; m >= 0; --m) {
-        long n = copper / kPerCopper[m];
+    for (int i = 0; i < 5; ++i) {
+        const int m = g_order[i];
+        long n = copper / g_worth[m];
         if (n > 0xFFFF) n = 0xFFFF;
         money[m] = static_cast<int>(n);
-        copper -= n * kPerCopper[m];
+        copper -= n * g_worth[m];
     }
 }
 
@@ -698,7 +723,8 @@ namespace {
 int coin_count(const int money[7])
 {
     int n = 0;
-    for (int m = 0; m < 5; ++m) n += money[m] > 0 ? money[m] : 0;
+    for (int m = 0; m < 5; ++m)
+        if (m != g_weightless) n += money[m] > 0 ? money[m] : 0;
     return n;
 }
 
@@ -715,8 +741,11 @@ void set_coins(party::Character& c, const int money[7])
 
 void coins_up(int money[7])
 {
-    int up[7] = {0, 0, 0, 0, 0, money[5], money[6]};
-    coins_of(copper_worth(money), up);
+    // (a coin that weighs nothing stays as it is: Champions' coin 0)
+    int up[7] = {0, 0, 0, 0, 0, money[5], money[6]}, rest[7];
+    for (int m = 0; m < 7; ++m) rest[m] = m == g_weightless ? 0 : money[m];
+    coins_of(copper_worth(rest), up);
+    if (g_weightless >= 0) up[g_weightless] += money[g_weightless];
     if (coin_count(up) > coin_count(money)) return;         // (never heavier)
     for (int m = 0; m < 5; ++m) money[m] = up[m];
 }
@@ -731,7 +760,7 @@ void coins_up(party::Character& c)
 
 bool pay_any(party::Character& c, int* other, int gold)
 {
-    const long cost = static_cast<long>(gold) * kPerCopper[3];
+    const long cost = static_cast<long>(gold) * g_worth[3];
     const long mine = copper_worth(c), theirs = other ? copper_worth(other) : 0;
     if (mine + theirs < cost) return false;
     int m[7];

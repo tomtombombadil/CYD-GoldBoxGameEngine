@@ -3678,6 +3678,23 @@ static void test_coin_fixes()
     rules::coins_up(up);                        // (platinum full: the gold stays)
     CHECK(up[4] == 0xFFFF && up[3] == 10);
 
+    // Champions' own worths (places 0-4: copper 5, bronze 10, silver 1 - weightless, steel 50, platinum 25)
+    static const int kChamp[5] = {5, 10, 1, 50, 25};
+    rules::set_coin_worths(kChamp, 2);
+    CHECK(rules::coin_unit() == 50);
+    set({10, 5, 3, 0, 1, 0, 0});                // 50 + 50 + 3 + 25 = 128
+    ch.rec[0x187] = 40;                          // carried: 16 coins (the silver weighs nothing) + 24
+    CHECK(rules::copper_worth(ch) == 128);
+    rules::coins_up(ch);
+    CHECK(is({0, 0, 3, 2, 1}) && ch.encumbrance() == 40 - (16 - 3));        // 125: 2 steel 1 platinum, silver kept
+    CHECK(rules::pay_any(ch, nullptr, 2) && is({0, 0, 3, 0, 1}));           // 2 steel paid: 28 left
+    CHECK(!rules::pay_any(ch, nullptr, 1));                                   // 28 < 50
+    int counter2[7] = {20, 0, 0, 0, 0, 0, 0};                                  // 100 in copper
+    CHECK(rules::pay_any(ch, counter2, 2) && is({0, 0, 0, 0, 0}));            // 28 + 100 - 100
+    CHECK(counter2[0] == 0 && counter2[1] == 0 && counter2[2] == 3 && counter2[3] == 0 && counter2[4] == 1);
+    rules::set_coin_worths(nullptr, -1);
+    CHECK(rules::coin_unit() == 200);
+
     // The script: 0x4C00 = the platinum, copper + 500, then EXIT
     const profile::Profile* p = profile::find(games::Game::CurseOfTheAzureBonds, 57789, 62432);
     if (!p || !p->ecl_ops) return;

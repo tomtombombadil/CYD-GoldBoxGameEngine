@@ -3843,9 +3843,11 @@ the game's Settings (As Original: all of them).
   exact change; after a buy / sale / take / share the coins are the
   highest (`rules::coins_up` - never more coins, the carried weight goes
   down by the coins saved; gems and jewellery as they are); Take weighs
-  coins as they will be. Off: as the originals. Not for Champions
-  (copper, bronze, steel, platinum - their worths not known: TODO) and
-  the one-coin games (Darkness, Treasures, Death Knights, Dark Queen).
+  coins as they will be. Off: as the originals. Champions by its own
+  worths (v0.236.0, DS 0x0F46: silver 1, copper 5, bronze 10, platinum
+  25, steel 50 - its prices in steel; the silver weighs nothing and is
+  kept as it is; `rules::set_coin_worths`). Not for the one-coin games
+  (Darkness, Treasures, Death Knights, Dark Queen).
 - **Pool's race checks** (Tom, v0.85.1): Pool's program never gives its
   scripts the character's race (they read a memory word nothing sets: 0),
   so two checks never matched. The engine gives the race, so they work as

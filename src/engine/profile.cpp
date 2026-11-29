@@ -1769,7 +1769,7 @@ constexpr TitleStep kChampionsTitle[] = {
 
 constexpr ecl::OpSet kChampionsEcl = [] {
     ecl::OpSet s = kCurseEcl;
-    s.five_coins = false;           // (copper, bronze, steel, platinum: their worths not known)
+    s.five_coins = true;            // (Coin Exchange with its own worths - rules::set_coin_worths, play.cpp)
     s.duels = false;
     s.parlay_space = false;
     s.sizes[0x3C] = 0;

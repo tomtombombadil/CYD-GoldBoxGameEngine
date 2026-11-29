@@ -119,8 +119,15 @@ void summary(const char* what, int cases, int before)
     snprintf(w, sizeof w, "%s (%d cases)", what, cases);
     expect(P, w, cases > 0 && fails == before, "%d wrong", fails - before);
 }
-long worth(const int* m) { return rules::copper_worth(m); }
-long worth(const party::Character& c) { return rules::copper_worth(c); }
+bool champ_facts();
+long champ_units(const int* m);
+long worth(const int* m) { return champ_facts() ? champ_units(m) : rules::copper_worth(m); }
+long worth(const party::Character& c)
+{
+    int m[7];
+    for (int i = 0; i < 7; ++i) m[i] = c.money(i);
+    return worth(m);
+}
 
 // Champions: the engine's money place of each record coin (0xEB + 2i,
 // i 0-6), from the save code; its worths (DS 0x0F46, five dwords)
@@ -145,6 +152,36 @@ bool champ_facts()
     for (int i = 0; i < 7; ++i)
         if (cplace[i] < 0) return false;
     return cworth[4] > 0;
+}
+// Its worth in the program's units (coins 0-4 x their DS 0x0F46 worths)
+long champ_units(const int* m)
+{
+    long t = 0;
+    for (int i = 0; i < 5; ++i) t += m[cplace[i]] * cworth[i];
+    return t;
+}
+// The coins (engine places 0-4) worth `w`, the highest first - AD&D's 1 10 100 200 1000 or Champions' program
+// worths (Coin Exchange's "the highest coins": its expectation, not the engine's coins_of)
+void coins_for(long w, int* out)
+{
+    static const long kAdnd[5] = {1, 10, 100, 200, 1000};
+    long wv[5];
+    int place[5];
+    for (int i = 0; i < 5; ++i) {
+        place[i] = champ_facts() ? cplace[i] : i;
+        wv[i] = champ_facts() ? cworth[i] : kAdnd[i];
+        out[place[i]] = 0;
+    }
+    for (int left = 5; left > 0; --left) {
+        int b = -1;
+        for (int i = 0; i < 5; ++i)
+            if (wv[i] > 0 && (b < 0 || wv[i] > wv[b])) b = i;
+        long n = w / wv[b];
+        if (n > 0xFFFF) n = 0xFFFF;
+        out[place[b]] = static_cast<int>(n);
+        w -= n * wv[b];
+        wv[b] = 0;
+    }
 }
 // Its worth in steel (GAME.OVR 0x2A18F): coins 0-4 x their worths, / steel's
 int champ_steel(const int* m)
@@ -396,7 +433,7 @@ void identify()
                     ow, gw, cost, c.money(3), ground->money[3], c.money(0), known, om[3], gm[3], can);
             continue;
         }
-        if (dk_ui() || krynn()) {
+        if (dk_ui()) {
             const bool can = own0 >= cost || (dk_ui() ? own0 + ctr0 >= cost : ctr0 >= cost);
             int want_own = own0, want_ctr = ctr0;
             if (own0 >= cost) want_own = own0 - cost;
@@ -408,12 +445,13 @@ void identify()
             continue;
         }
         // gold: the worth (Curse's family rounds it; Game Fixes: exact)
-        const bool set = !rules::all_fixes() && (pool_files() || d->prof->game == games::Game::CurseOfTheAzureBonds || gateway());
-        const long cw = static_cast<long>(cost) * 200;
+        // (Champions here: Coin Exchange on - every coin by the program's worths, exact change)
+        const bool set = !champ && !rules::all_fixes() && (pool_files() || d->prof->game == games::Game::CurseOfTheAzureBonds || gateway());
+        const long cw = static_cast<long>(cost) * (champ ? cworth[4] : 200);
         const long own_w = set ? (w0 + 100) / 200 * 200 : w0, ctr_w = set ? (g0 + 100) / 200 * 200 : g0;
         long want_own = w0, want_ctr = g0;
         bool can = true;
-        if (rules::all_fixes()) {
+        if (champ || rules::all_fixes()) {
             if (w0 >= cw) want_own = w0 - cw;
             else if (w0 + g0 >= cw) want_own = 0, want_ctr = g0 - (cw - w0);
             else can = false;
@@ -541,7 +579,10 @@ void exchange()
         if (worth(ground->money) != w0) bad("T3 Pool keeps the money's worth", "%ld -> %ld", w0, worth(ground->money));
         if (on) {
             int want[7];
-            rules::coins_of(w0, want);
+            // (Champions' silver weighs nothing: it stays as it was, the rest made the highest)
+            const int sil = champ() ? sum0[cplace[0]] : 0;
+            coins_for(w0 - sil * (champ() ? cworth[0] : 0), want);
+            if (champ()) want[cplace[0]] += sil;
             bool up = true;
             for (int m = 0; m < 5; ++m) up &= ground->money[m] == want[m];
             if (!up) bad("T3 Coin Exchange: pooled at a shop, the highest coins", "worth %ld", w0);
@@ -561,11 +602,13 @@ void exchange()
             const party::Character& c = pt->m[i];
             int have[7], want[7];
             for (int m = 0; m < 7; ++m) have[m] = c.money(m);
-            rules::coins_of(worth(c), want);
+            const int sil = champ() ? have[cplace[0]] : 0;
+            coins_for(worth(c) - sil * (champ() ? cworth[0] : 0), want);
             bool up = true;
             for (int m = 0; m < 5; ++m) up &= have[m] <= want[m] || worth(have) != worth(want);
             int coins = 0, wcoins = 0;
-            for (int m = 0; m < 5; ++m) coins += have[m], wcoins += want[m];
+            for (int m = 0; m < 5; ++m)
+                if (!champ() || m != cplace[0]) coins += have[m], wcoins += want[m];
             if (coins > wcoins && worth(c) <= 65535L * 1000) bad("T3 Coin Exchange: shared out in the highest coins", "member %d: %d coins, %d would do", i, coins, wcoins);
             (void)up;
         }
@@ -985,7 +1028,12 @@ void champ_coins()
         for (int i = 0; same && i < nw; ++i) same = take_kind[i] == want[i];
         if (!same) bad("L1 View's coins (0x29D75: coins 6-1 down)", "%d listed, %d wanted (first %d / %d)", take_n, nw, take_n ? take_kind[0] : -1, nw ? want[0] : -1);
         take_mode = 0;
-        // the scripts' codes: 0xBB + 2i reads / writes record coin i (i 0-4)
+        // the scripts' codes: 0xBB + 2i reads / writes record coin i (i 0-4) - the original's, Coin Exchange off
+        // (on, a script's first look at a member's coins finds them made the highest: K2 below)
+        uint8_t enh_was = 0;
+        for (uint8_t b = 1; b && b <= rules::kEnhAll; b = static_cast<uint8_t>(b << 1))
+            if (rules::enh(b)) enh_was = static_cast<uint8_t>(enh_was | b);
+        rules::set_enh(static_cast<uint8_t>(enh_was & ~rules::kEnhCoins));
         for (int i = 0; i < 5; ++i) {
             ++cases;
             const uint16_t a = static_cast<uint16_t>(0x7CBB + 2 * i);
@@ -996,6 +1044,25 @@ void champ_coins()
             party::to_krynn(c, out);
             if (u16(out + 0xEB + 2 * i) != v) bad("K1 a script writes a coin (0x96AD)", "code %02X = %d: record 0x%02X %d", 0xBB + 2 * i, v, 0xEB + 2 * i, u16(out + 0xEB + 2 * i));
         }
+        // K2 Coin Exchange on: a script's first read of a coin - the member's coins the highest worth the same,
+        // the silver (weighs nothing) as it was (the program's worths, DS 0x0F46)
+        rules::set_enh(static_cast<uint8_t>(enh_was | rules::kEnhCoins));
+        vm->test_coins_done();
+        for (int i = 0; i < 7; ++i) set_money(c, i, i < 5 ? rn(300) : 0);
+        rules::recalc(c, *names, d->facts);
+        int had[7], want2[7];
+        for (int i = 0; i < 7; ++i) had[i] = c.money(i);
+        const int sil = had[cplace[0]];
+        coins_for(worth(had) - sil * cworth[0], want2);
+        want2[cplace[0]] += sil;
+        ++cases;
+        (void)vm->get(static_cast<uint16_t>(0x7CBB + 2 * rn(5)));
+        bool up = true;
+        for (int i = 0; i < 5; ++i) up = up && c.money(i) == want2[i];
+        if (!up) bad("K2 Coin Exchange: a script's first look at the coins finds them the highest", "worth %ld: places %d %d %d %d %d",
+                     worth(had), c.money(0), c.money(1), c.money(2), c.money(3), c.money(4));
+        vm->test_coins_done();
+        rules::set_enh(enh_was);
     }
     back();
     ground->clear();

@@ -331,6 +331,9 @@ public:
     long minutes_all() const { return minutes_all_; }
 #endif
 
+#ifdef CYD_TEST_HOOKS
+    void test_coins_done() { coins_done(); }    // (behave economy K2: a script's end without a script)
+#endif
 private:
     struct Op {
         uint8_t code, low, high;

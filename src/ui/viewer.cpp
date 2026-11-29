@@ -3690,8 +3690,9 @@ const char* comfort_help_text(int c)
         return "Any mix of coins pays a price, with exact change, and the shopkeeper changes coins up: after a "
                "purchase, after pooling the party's money at a shop, temple or other paid service, and when it's "
                "shared out again, the money is kept in the highest coins - so copper doesn't weigh anyone down. "
-               "Off: as the originals (some take certain prices in platinum alone). PoolRad, Curse, Secret and "
-               "Gateway - the games with five kinds of coins.";
+               "Off: as the originals (some take certain prices in platinum alone). PoolRad, Curse, Secret, "
+               "Gateway and Champions - the games with five kinds of coins (Champions' by its own worths: "
+               "50 silver, 10 copper, 5 bronze, 2 platinum to a steel piece).";
     case kCAddInfo:
         return "While Add Character to Party lists your characters, the empty half of the screen shows the "
                "highlighted one as the game's View Character does: name, race, class and levels, the six "

@@ -1672,10 +1672,10 @@ the Project as claude/TODO.md.
       plus) - as here, no DOSBox run needed.
 
 - [ ] Money with Game Fixes (Tom, 2026-10-31; SPEC 12 "Money"): done for
-      Pool, Curse, Secret, Gateway. Open: (1) Champions' coin worths
-      (found 2026-11-06: DS 0x0F46 - copper 5, bronze 10, platinum 25,
-      steel 50 to the 50; payments use them now) before its
-      money joins in; (2) Tom's rates were 2e's (1 pp = 50 sp); the engine
+      Pool, Curse, Secret, Gateway. (1) [done v0.236.0] Champions joins, by its own worths (DS 0x0F46: silver 1 -
+      weighs nothing, kept as it is - copper 5, bronze 10, platinum 25, steel 50; `rules::set_coin_worths`);
+      checked: host test, behave economy (I1 / T3 / K2 against the program's worths, Champions 15 / 0; PoolRad,
+      Secret, Gateway, Darkness, Knights 0 failures); (2) Tom's rates were 2e's (1 pp = 50 sp); the engine
       keeps the games' own (1e: 1 gp = 20 sp) - told Tom 2026-11-27; (3) [done 2026-11-27] the wagon
       driver (Pool 2:9 0x94D9, its payer 0x8056) run in the playsim: 50 gold each paid the 250 from the first
       five (the NPC's untouched), 30 each refused ("YOU DON'T GOT THE MONEY"), 20 platinum each paid; the same
@@ -2369,6 +2369,7 @@ the Project as claude/TODO.md.
       extra memory ~48 KB (the piece 42 KB + 5 KB) beside the decoder's.
 - [ ] Tom: after v0.235.0, Rescan and look at Treasures' J1 (Journal - entry 1) on a board.
 - [ ] PortMaster port: bump `kScanTag` when the pin moves past v0.235.0 (the journal making changed).
+- [ ] PortMaster port: Coin Exchange's help line names Champions too (v0.236.0: "PoolRad, Curse, Secret, Gateway and Champions").
 - [x] v0.149.1 (Tom, 2026-10-24 12:41: C5 sound fixed in every playable
       game): the C5's Curse / Secret sounds were also distorted - the
       output (PDM up-sampling / quarter scale).

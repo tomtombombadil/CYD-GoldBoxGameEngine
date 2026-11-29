@@ -133,6 +133,11 @@ void trade_up(party::Character& c);
 // and jewellery as they are). For the games with the five coins (Pool,
 // Curse, Secret, Gateway) - the front end and the script machine decide
 // when (the originals pay from the coins as they are).
+// The coins' worths for these (copper's units): AD&D's 1 10 100 200 1000 unless a game sets its own -
+// Champions of Krynn (DS 0x0F46: silver 1, copper 5, bronze 10, platinum 25, steel 50 - the record's places 2 0 1
+// 4 3; its silver weighs nothing - `weightless`, -1 none; prices in place 3's coin, steel). nullptr: AD&D's.
+void set_coin_worths(const int* worth, int weightless);
+int coin_unit();                                // a price's coin (place 3: gold / steel) in units
 long copper_worth(const int money[7]);
 long copper_worth(const party::Character& c);
 // The coins (0-4) worth `copper`, in the highest coins (each at most 65535)

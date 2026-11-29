@@ -8850,7 +8850,7 @@ void buy(int i, pic::Canvas& c)
     const uint8_t* it = goods(i);
     const int cost = rules::price(it, vm->get(0x7F6D) & 0xFF);
     const long have = coin_fix() ? rules::copper_worth(*ch) + rules::copper_worth(ground->money) : 0;
-    if (coin_fix() ? have < cost * 200L
+    if (coin_fix() ? have < static_cast<long>(cost) * rules::coin_unit()
                    : cost > price_worth(*ch) && cost > price_worth(ground->money)) {
         note(c, d->w_no_money);
         return;
@@ -9660,10 +9660,16 @@ void take_coins(int n, pic::Canvas& c)
             // (Game Fixes: the coins weigh what they will once made the highest)
             int m[7];
             for (int k = 0; k < 7; ++k) m[k] = ch.money(k);
-            const int before = m[0] + m[1] + m[2] + m[3] + m[4];
+            auto weighed = [&] {
+                int w = 0;
+                for (int k = 0; k < 5; ++k)
+                    if (k != d->facts.weightless_coin) w += m[k];
+                return w;
+            };
+            const int before = weighed();
             m[take_coin] += n;
             rules::coins_up(m);
-            if (take_coin < 5) more = m[0] + m[1] + m[2] + m[3] + m[4] - before;
+            if (take_coin < 5) more = weighed() - before;
         }
         if (ch.encumbrance() + more > rules::max_load(ch)) {
             draw_take(c);
@@ -14551,6 +14557,11 @@ __attribute__((noinline)) void load_party_text(dax::ByteSource& exe, const exepa
         memcpy(d->facts.race_weapon, pi.race_weapon, sizeof d->facts.race_weapon);
         d->facts.unarmed_no_str_hit = hl();
         d->facts.weightless_coin = static_cast<int8_t>(champions_money() ? 2 : -1);
+        {
+            // (Coin Exchange's worths: Champions' own, DS 0x0F46 - see champ_worth)
+            static const int kChampWorth[5] = {5, 10, 1, 50, 25};
+            rules::set_coin_worths(champions_money() ? kChampWorth : nullptr, 2);
+        }
         d->facts.speed_fx = pi.speed_fx;
         d->facts.sell_secret = pi.sell_secret;
         d->facts.sell_keep = pi.sell_keep;
