@@ -1017,7 +1017,7 @@ the Project as claude/TODO.md.
       characters one by one).
 
 ## Claude
-- [ ] v0.228.0 **Gateway's own item / spell code against Curse's** (Tom, 2026-11-29: "Fill that gap" - the item
+- [ ] v0.230.0 **Gateway's own item / spell code against Curse's** (Tom, 2026-11-29: "Fill that gap" - the item
       checks' expectations came from Curse's code). Compared: every routine of Gateway's GAME.OVR overlays
       for attacks (0x15FF5), spells (0x34AE3, each spell's handler through the dispatch table at 0x3B46C),
       damage / effects (0x3C033) against Curse's matched ones (tools/devkit/tools/ovrmatch.py --routines
