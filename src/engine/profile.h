@@ -947,6 +947,9 @@ struct Profile {
         // Death Knights: its Fireball at 15th level for a caster with this
         // effect (its caster routine GAME.OVR 0x34EFB, magic::set_fire15); 0: none
         uint8_t  fire15 = 0;
+        // Gateway's own Fix (GAME.OVR 0x2158D - spells::fix_plan_gw, up to 4
+        // rounds, the diseases cured): its "Nothing to fix" (GAME.OVR); 0: Curse's Fix
+        uint32_t gw_fix = 0;
     } variant;
     // Pool's wilderness map (overland.h; null: none)
     const overland::Facts* overland;

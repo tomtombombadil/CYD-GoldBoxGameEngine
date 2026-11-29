@@ -1915,7 +1915,16 @@ spell aimed 3 (Prayer) goes to the caster's whole side, none picked
 d6, anyone else d4 (0x3798B); Raise Dead also takes the poison's slowing and
 damage, and one dead by poison loses no Constitution (0x3946B); Dimension
 Door frees one a stirge holds (0x399CD); Fear leaves a holder of the death
-ward (0x85) unaffected (0x39B81). (`Facts::gw`, `Layout::gateway()`.)
+ward (0x85) unaffected (0x39B81); Dispel Magic never takes the engulfed /
+held fast effects 0x0D / 0x3A (0x37FF3); Ready on a scroll does nothing
+(0x2F1C1). Its camp's **Fix** (0x2158D): "Nothing to fix" with nothing to
+do; else a rest of the healers' time (Curse's 4 / 6 hours + 15 minutes a
+slot level) scaled by lost / their healing, plus 15 minutes a level of every
+spell still to be memorized or scribed, plus 45 minutes a turn for those who
+know Cure Disease to cure the diseased (a day when no one can heal and
+nothing is pending); after it the diseases cured, the healing shared, and
+another round while hit points are lost or spells pending, up to 4.
+(`Facts::gw`, `Layout::gateway()`, `spells::fix_plan_gw`.)
 
 **Leaving** (v0.227.0, GAME.OVR, DOSBox): the party menu's Exit asks "Quit to
 DOS " and, not saved since the menu's last choice, "Game NOT saved.  Quit

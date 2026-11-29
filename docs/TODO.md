@@ -1017,28 +1017,27 @@ the Project as claude/TODO.md.
       characters one by one).
 
 ## Claude
-- [ ] v0.230.0 **Gateway's own item / spell code against Curse's** (Tom, 2026-11-29: "Fill that gap" - the item
-      checks' expectations came from Curse's code). Compared: every routine of Gateway's GAME.OVR overlays
-      for attacks (0x15FF5), spells (0x34AE3, each spell's handler through the dispatch table at 0x3B46C),
-      damage / effects (0x3C033) against Curse's matched ones (tools/devkit/tools/ovrmatch.py --routines
-      --show); the spell checks on Gateway's own table (oracles/spells.py gateway): 819 passed, 0 failed.
-      Fixed (Gateway's own rules, each with a matrix / toggles check that fails without it): a flask of oil's
-      blow is fire (0x16281); a fighter in a stinking cloud / cloudkill as the round starts casts and uses
-      nothing that round (0x16035); a spell aimed 3 (Prayer) goes to the caster's whole side (0x1850E);
-      Strength d8 for paladins and rangers too, d4 for the rest (0x3798B); Raise Dead takes the poison's
-      slowing and damage and no Constitution from one dead by poison (0x3946B); Dimension Door frees one a
-      stirge holds (0x399CD); Fear leaves a death ward's (0x85) holder unaffected (0x39B81). Every DAX
-      game: a target's facing - the first attack of a round (PoolRad's first two) turns it to face the
-      attacker, later ones leave it: the "turn about" the originals write is undone by the redraw that
-      follows (Curse 0x14D43 / 0x40C13 and the same in all eight; behave_monsters / behave_pool's backstab
-      checks follow). The Dark Queen keeps the old rule (`face_about`) - DQK.EXE not read yet.
-      Open: (1) Charm Person on one charmed already (0x36B3D): Gateway takes the old charm off first, its
-      data side << 7 + level with no own-side bit - what its handler does when the new one ends not
-      followed; (2) Dispel Magic's first pass over 0x0D / 0x3A (held fast) only (0x37FEC, set cs:0x3459) -
-      the order only, not followed; (3) Remove Curse leaves the effect of a slot 11-13 item (0x384BE) - no
-      Gateway item with a code has such a slot; (4) not compared yet: the items overlay 0x2D8DB past
-      ready / scrolls / sell, the recalculation 0x3EB10, memorize 0x1EC90 (their routines in
-      ovrmatch's report: 18 / 26 / 22 differing, many screens and words); the Dark Queen's facing.
+- [x] v0.232.0 **Gateway's own item / spell code against Curse's** (Tom, 2026-11-29: "Fill that gap", then
+      "finish those up"). Compared: every routine of Gateway's GAME.OVR overlays for attacks (0x15FF5),
+      spells (0x34AE3, each handler through the dispatch table at 0x3B46C), damage / effects (0x3C033), the
+      items screens (0x2D8DB), names and status (0x3EB10) and camp magic / Fix (0x1EC90) against Curse's
+      matched ones (tools/devkit/tools/ovrmatch.py --routines --show); the spell checks on Gateway's own table
+      (oracles/spells.py gateway): 819 passed, 0 failed. Gateway's own rules now (each with a check that fails
+      without it): a flask of oil's blow is fire (0x16281); no spells / items for one standing in a stinking
+      cloud or cloudkill as the round starts (0x16035); a spell aimed 3 (Prayer) goes to the caster's whole
+      side (0x1850E); Strength d8 for paladins and rangers too, d4 for the rest (0x3798B); Raise Dead and
+      poison (0x3946B); Dimension Door out of a stirge's hold (0x399CD); Fear and the death ward 0x85
+      (0x39B81); Dispel Magic never takes 0x0D / 0x3A, the engulfed / held fast (0x37FF3); Ready on a scroll
+      does nothing (0x2F1C1); its own Fix (0x2158D: "Nothing to fix", the healers' time scaled by lost /
+      their healing, + 15 minutes a level of the spells still to be memorized or scribed, + 45 minutes a
+      turn to cure the diseased by those who know Cure Disease, a day when no one can heal, up to 4
+      rounds). Same as Curse's (checked): Charm Person on one charmed already (the old charm's handler
+      gives the side back, then the new - the engine's give does the same); the rest of the screens. Every
+      game: a target faces only the first attack(s) of a round (PoolRad two), no turn about - the originals'
+      redraw puts the old facing back (Curse 0x14D43 / 0x40C13 and the same in all nine, the Dark Queen
+      DQK.EXE 0x26636 / 0x2ACCB; its effect 0xD5's holder always faces east). Facts: the Project's
+      claude/rules_round24_facts.md. Left: code 14 (a race-keyed item) and Remove Curse on a slot 11-13
+      item - no Gateway item has either.
 - [ ] **PortMaster port, Character Info (v0.211.0)**: `play::Options::add_info`
       (on by default) wants a Settings line under Enhancements there.
 - [x] v0.211.0 **Character Info on Add Character** (Tom, 2026-11-18): the list's

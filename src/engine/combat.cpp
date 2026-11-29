@@ -2878,11 +2878,8 @@ Attack attack(Battle& b, int a, int c, const items::Names* names, create::Dice& 
         if (turn > 4) turn = 8 - turn;
         tg.turns = (tg.turns + turn) & 7;
         const int face_n = b.fx ? b.fx->face_n : 1;
-        if (tg.received <= face_n) {
-            if (dir < 8) tg.facing = (dir + 4) & 7;
-        } else if (b.fx && b.fx->face_about) {
-            tg.facing = (tg.facing + 4) & 7;
-        }
+        if (tg.received <= face_n && dir < 8) tg.facing = (dir + 4) & 7;
+        if (b.fx && b.fx->q.face_east && hasx(tg, b.fx->q.face_east)) tg.facing = 2;
     }
     if (dir < 8) at.facing = dir;
     const bool stab = !from_behind && can_backstab(b, a, c, names);
@@ -5911,7 +5908,10 @@ int cast(Battle& b, const classes::Tables& st, int caster, int spell, const Figh
             bool any = false;
             for (int k = 0; f.n_aff && k < *f.n_aff;) {
                 const int data = f.aff[k][3];
-                if (data == 0xFF || d.roll(100, 1) > dispel_chance(pw, data & 0x0F)) {
+                // (Gateway: never the engulfed / held fast effects - GAME.OVR 0x37FF3)
+                const bool kept = b.fx && f.aff[k][0] &&
+                                  (f.aff[k][0] == b.fx->gw.dispel_keep[0] || f.aff[k][0] == b.fx->gw.dispel_keep[1]);
+                if (data == 0xFF || kept || d.roll(100, 1) > dispel_chance(pw, data & 0x0F)) {
                     ++k;
                     continue;
                 }

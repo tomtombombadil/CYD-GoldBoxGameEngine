@@ -264,6 +264,124 @@ bool open_game()
 
 } // namespace bgate
 
+namespace bgate {
+// Ready on a scroll (GAME.OVR 0x2F1C1: its type's slot 11-13 through 0x3B275 -
+// the routine leaves at once): the scroll stays as it was, nothing said
+void ready_scroll()
+{
+    if (!play::pt->count) return (void)expect(P, "ready: a party", false);
+    int type = -1;
+    for (int t = 1; t < 128 && type < 0; ++t)
+        if (play::names->type(t).slot >= 11 && play::names->type(t).slot <= 13) type = t;
+    if (type < 0) return (void)expect(P, "ready: a scroll type", false);
+    party::Character& ch = play::pt->m[0];
+    play::pt->selected = 0;
+    const int keep_n = ch.n_items;
+    if (ch.n_items >= party::kMaxItems) ch.n_items = party::kMaxItems - 1;
+    const int i = ch.n_items++;
+    memset(ch.items[i], 0, sizeof ch.items[i]);
+    ch.items[i][0x2E] = static_cast<uint8_t>(type);
+    ch.items[i][0x39] = 1;
+    const uint8_t keep_cls = ch.rec[0x12B];
+    ch.rec[0x12B] = 0xFF;                                   // (every class: only the scroll rule can stop it)
+    play::note_until = 0;
+    play::ready_item(i, C);
+    const bool readied = ch.items[i][0x34] != 0, said = play::note_until != 0;
+    ch.n_items = keep_n;
+    ch.rec[0x12B] = keep_cls;
+    expect(P, "Ready on a scroll: nothing happens - not readied, nothing said (GAME.OVR 0x2F1C1)", !readied && !said,
+           "readied %d, a note %d", readied, said);
+}
+} // namespace bgate
+
+namespace bgate {
+// Fix (GAME.OVR 0x2158D): "Nothing to fix" with nothing to do; a spell still
+// to be memorized alone makes it rest (15 minutes a level - 0x2119F; Curse's
+// Fix only heals); a cleric's Cure Light Wounds time (4 hours + 15 minutes a
+// slot) scaled by lost / 27 (0x212DE); one who knows Cure Disease cures the
+// diseased after the rest (0x20EF8 -> 0x37D71); the rest run through
+// (Sanctuary: nothing breaks in)
+void run_rest()
+{
+    for (int k = 0; k < 20000 && play::rest.running && play::screen == play::Screen::Rest; ++k) {
+        g_now += 1000;
+        play::rest_tick(g_now, C);
+    }
+}
+void fix()
+{
+    if (!play::pt->count || !play::load_magic()) return (void)expect(P, "fix: a party and the magic tables", false);
+    party::Party& p = *play::pt;
+    static party::Party keep;
+    keep = p;
+    const auto& mf = play::d->prof->magic.facts;
+    auto heal_all = [&]() {
+        for (int i = 0; i < p.count; ++i) {
+            party::Character& c = p.m[i];
+            c.rec[0x195] = party::Okay;
+            c.rec[0x1A4] = c.rec[0x78];
+            for (int k = 0; k <= 0x50; ++k) c.rec[0x1E + k] = 0;
+            c.n_affects = 0;
+            for (int k = 0; k < 8; ++k) c.rec[0x109 + k] = 0;
+            c.rec[0x79 + 39 - 1] = 0;
+        }
+    };
+    const play::Cheat keep_cheat = play::cheat;
+    play::cheat = play::Cheat::Sanctuary;
+    // (1) nothing to do
+    heal_all();
+    play::note_until = 0;
+    play::screen = play::Screen::Camp;
+    play::fix_party(C);
+    expect(P, "Fix with nothing to do: \"Nothing to fix\" and no rest (GAME.OVR 0x215DC)",
+           play::note_until != 0 && play::screen != play::Screen::Rest, "note %d, screen %d", play::note_until != 0, (int)play::screen);
+    // (2) a 3rd level spell still to be memorized, no one hurt: a rest of 45 minutes
+    heal_all();
+    int s3 = 0;
+    for (int s = 1; s < play::mrules->tables.lay.spell_count && !s3; ++s)
+        if (play::mrules->tables.spell_level(s) == 3) s3 = s;
+    p.m[0].rec[0x1E] = static_cast<uint8_t>(s3 | 0x80);
+    play::screen = play::Screen::Camp;
+    play::fix_party(C);
+    const int left2 = play::rest.left;
+    expect(P, "Fix with only a 3rd level spell to memorize: a rest of 45 minutes (0x2119F)",
+           play::screen == play::Screen::Rest && left2 == 45, "screen %d, minutes %d", (int)play::screen, left2);
+    run_rest();
+    // (3) a 1st level cleric: Cure Light Wounds slots s, the party 9 points down: (240 + 15 s) x 9 / 27
+    heal_all();
+    party::Character& cl = p.m[0];
+    cl.rec[0x109 + classes::Cleric] = 1;
+    const int slots = classes::slots(cl, classes::Cleric, 1);
+    party::Character& hurt = p.m[p.count > 1 ? 1 : 0];
+    hurt.rec[0x1A4] = static_cast<uint8_t>(hurt.rec[0x78] > 9 ? hurt.rec[0x78] - 9 : 1);
+    const int lost = hurt.rec[0x78] - hurt.rec[0x1A4];
+    play::screen = play::Screen::Camp;
+    play::fix_party(C);
+    const int want3 = slots ? (240 + 15 * slots) * lost / 27 : 1440;
+    expect(P, "Fix: a cleric's Cure Light Wounds time scaled by lost / 27 (0x212DE)",
+           play::screen == play::Screen::Rest && play::rest.left == want3, "slots %d, lost %d: minutes %d, want %d", slots, lost,
+           play::rest.left, want3);
+    run_rest();
+    // (4) a diseased one and one who knows Cure Disease: cured after the rest
+    heal_all();
+    p.m[0].rec[0x79 + 39 - 1] = 1;
+    party::Character& sick = p.m[p.count > 1 ? 1 : 0];
+    spells::add_affect(sick, mf.disease[0], 0, 0, false);
+    play::screen = play::Screen::Camp;
+    play::fix_party(C);
+    const int left4 = play::rest.left;
+    run_rest();
+    bool still = false;
+    for (int a = 0; a < sick.n_affects; ++a)
+        if (sick.affects[a][0] == mf.disease[0]) still = true;
+    expect(P, "Fix: one who knows Cure Disease cures the diseased after a 45-minute rest (0x21018, 0x20EF8)", left4 == 45 && !still,
+           "minutes %d, still ill %d", left4, still);
+    p = keep;
+    play::cheat = keep_cheat;
+    play::screen = play::Screen::Camp;
+}
+} // namespace bgate
+
 static void behave_gateway()
 {
     using namespace bgate;
@@ -287,6 +405,16 @@ static void behave_gateway()
         play::find_saves();
         if (!play::load_game('A')) expect(P, "menus: save A loaded", false);
         else menus();
+    }
+    if (want("fix")) {
+        play::find_saves();
+        if (!play::pt->count && !play::load_game('A')) expect(P, "fix: save A loaded", false);
+        else bgate::fix();
+    }
+    if (want("ready")) {
+        play::find_saves();
+        if (!play::pt->count && !play::load_game('A')) expect(P, "ready: save A loaded", false);
+        else bgate::ready_scroll();
     }
     if (want("list")) {
         play::find_saves();

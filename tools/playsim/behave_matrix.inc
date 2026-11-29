@@ -710,6 +710,70 @@ void fear_ward()
     expect(P, "Fear: a holder of the death ward (0x85) unaffected, one without runs (Gateway GAME.OVR 0x39B81)",
            feared[0] && !feared[1], "without %d, with %d", feared[0], feared[1]);
 }
+// ---- Dispel Magic and the held (Gateway GAME.OVR 0x37FF3: 0x0D / 0x3A never
+// dispelled, every other effect its chance) - the dice at their best
+void dispel_keep()
+{
+    const combat::Facts& fx = *play::fg->b.fx;
+    const combat::FightSpell* fs = nullptr;
+    for (int i = 0; i < play::d->prof->fight.n_spells && !fs; ++i)
+        if (play::d->prof->fight.spells[i].does == combat::SpellDoes::Dispel) fs = &play::d->prof->fight.spells[i];
+    if (!fx.gw.dispel_keep[0] || !fs || !play::mrules || !fx.bless) return (void)printf("  (matrix: Dispel's kept effects - not this game)\n");
+    put(A, 0, 10, 10);
+    put(B, 1, 11, 10);
+    add_aff(B, fx.gw.dispel_keep[0], 1);
+    add_aff(B, fx.gw.dispel_keep[1], 1);
+    add_aff(B, fx.bless, 1);
+    create::g_die_hook = [](int) { return 0; };                 // (every d100 a 1: dispelled)
+    combat::SpellLine lines[8];
+    const int tg[1] = {B};
+    play::fg->b.aim_x = -1;
+    combat::cast(play::fg->b, play::mrules->tables, A, fs->spell, *fs, tg, 1, play::rng, lines, 8, 12);
+    dice_off();
+    expect(P, "Dispel Magic: engulfed (0x0D) and held fast (0x3A) kept, Bless gone (Gateway GAME.OVR 0x37FF3)",
+           has_aff(B, fx.gw.dispel_keep[0]) && has_aff(B, fx.gw.dispel_keep[1]) && !has_aff(B, fx.bless), "0x0D %d, 0x3A %d, bless %d",
+           has_aff(B, fx.gw.dispel_keep[0]), has_aff(B, fx.gw.dispel_keep[1]), has_aff(B, fx.bless));
+}
+// ---- The target's facing (round 24, every game's attack set-up and redraw):
+// the first face_n attacks of a round turn it to face its attacker, later
+// ones leave it; the Dark Queen's 0xD5 holder always faces east (2)
+void facing()
+{
+    combat::Battle& b = play::fg->b;
+    const int n = b.fx->face_n;
+    put(A, 0, 10, 10);                      // (the attacker west of it)
+    put(B, 1, 11, 10);
+    F(B).facing = 0;
+    F(B).received = 0;
+    int got[3] = {-1, -1, -1};
+    for (int k = 0; k < n + 2 && k < 3; ++k) {
+        F(A).attacks[0] = 1;
+        F(A).attacks[1] = 0;
+        dice(1);
+        play::fg->cur = A;
+        combat::attack(b, A, B, play::names, play::rng);
+        dice_off();
+        got[k] = F(B).facing;
+        if (k == n - 1) {                   // (then from the east: it stays facing west)
+            put(A, 0, 12, 10);
+        }
+    }
+    const int last = got[n < 2 ? 1 : 2];
+    expect(P, "facing: the first attacks of a round face the attacker (west, 6), a later one from the east leaves it (round 24)",
+           got[0] == 6 && last == 6, "facing %d %d %d (face_n %d)", got[0], got[1], got[2], n);
+    if (b.fx->q.face_east) {
+        put(A, 0, 10, 10);
+        put(B, 1, 11, 10);
+        F(B).received = 0;
+        add_aff(B, b.fx->q.face_east);
+        F(A).attacks[0] = 1;
+        dice(1);
+        combat::attack(b, A, B, play::names, play::rng);
+        dice_off();
+        expect(P, "facing: the Dark Queen's 0xD5 holder faces east whoever attacks (DQK.EXE 0x266DF)", F(B).facing == 2,
+               "facing %d", F(B).facing);
+    }
+}
 // ---- Heal Cures Feeblemind (Death Knights): Heal on one feebleminded by its
 // Feeblemind - cured with the fix, kept (the original looks for another
 // effect) without
@@ -1362,6 +1426,8 @@ void run()
     strength_die();
     door_stirge();
     fear_ward();
+    dispel_keep();
+    facing();
     heal_feeble();
     summon_room();
     bolt_len();
