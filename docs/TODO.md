@@ -4018,6 +4018,12 @@ the Project as claude/TODO.md.
       ~17 px at 100 dpi, not 20; one region 0.91, the rest weak - the page's curve: per-region search with the warp);
       the Citadel's 17 tower levels are alike boxes - placed by the stairs' chain (level n's up -> n + 1), the Main
       Tower 0.57 at (610, -111) on page 25.
+- [ ] **Maps laid out as the cluebooks lay them out** (Tom, 2026-11-30 09:39: "Let's try to lay out the maps the way
+      the cluebook has them"; stairs drawn as option A's rungs - up / down; no portal symbol unless the story calls it
+      a portal; paired letters only as a fallback). Tools: tools/cluebook/layout (README). Teshwave: 10 of 31 regions
+      placed and checked by eye; the headstone yards next. Then the engine (Map rows with an offset into a picture
+      larger than 16 x 16, the scan's CLUEMAPS.TXT saying where each square goes) and the port (the party's arrow by
+      that, the drawn map in that layout, a map larger than 16 x 16 shown well).
 - [ ] Exits (Tom 20:14: a shaded square, key word "Exit"): the squares whose step leaves for another map. Tried
       2026-11-27 (branch wip-exits: Vm::probe_exit - the arrival run (entry 1) and a step off the edge (entry 0, 0x7ED5),
       words passed, menus' first answer, PARTYSTRENGTH / the surprise rolls followed; NEWECL / LOAD FILES of another
