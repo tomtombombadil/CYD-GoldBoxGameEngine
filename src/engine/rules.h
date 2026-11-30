@@ -167,6 +167,11 @@ int carried_weight(const uint8_t* item);
 // Adds an item to a character (false: no room); an item the original got
 // wrong comes in fixed when that's wanted (items::fix_item)
 bool add_item(party::Character& c, const uint8_t* item);
+// The Auto-Identify cheat (Tom, 2026-11-30; CYD_AUTO_IDENTIFY, off unless
+// set): every item add_item or pile_onto puts in a member's inventory comes
+// in identified (its hidden name words shown, as the shops' Id)
+void set_auto_identify(bool on);
+bool auto_identify();
 // Every item of the character made as wanted (items::fix_item; original:
 // the original's bytes, for the files) - a readied one put away and readied
 // again around the change, so its effect comes or goes. True: any changed

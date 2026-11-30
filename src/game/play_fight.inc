@@ -5756,6 +5756,14 @@ void arena_back()
     }
 }
 
+// Weak Enemies (the Cheats page's key - Tom, 2026-11-30; features.h CYD_WEAK_ENEMIES): a foe at 1 hit point of 1
+void weaken_foe(combat::Fighter& f)
+{
+    if (!(CYD_WEAK_ENEMIES && opts.weak_enemies) || !f.team() || f.hp() <= 0) return;
+    f.rec[0x1A4] = 1;
+    f.rec[0x78] = 1;
+}
+
 void fight_start(pic::Canvas& c)
 {
     // What only other screens use goes first (they load again when needed):
@@ -6050,6 +6058,7 @@ void fight_start(pic::Canvas& c)
             b.flee_dir = (fd - ((fd + 2) % 4) / 2 + fg->t.flee_inc + 8) & 7;
         }
     }
+    for (int i = b.party_size; i < b.n; ++i) weaken_foe(b.f[i]);   // (Weak Enemies)
     combat::battle_start(b, &rng);           // those invisible from the start
     vm->queen_rounds(0);                     // (the Dark Queen's round count, 0x2DAE1)
     // Their pictures
@@ -7409,6 +7418,7 @@ void summon(int caster, const combat::FightSpell& fs)
             r[0x196] = 1;
             r[0x1A4] = r[0x78];
             r[0x197] = b.f[caster].rec[0x197];
+            weaken_foe(*f);                  // (Weak Enemies: a foe summoned too)
             f->x = static_cast<int16_t>(x);
             f->y = static_cast<int16_t>(y);
             f->size = static_cast<int16_t>(size);

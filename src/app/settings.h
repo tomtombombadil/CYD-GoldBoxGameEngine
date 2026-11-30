@@ -51,6 +51,10 @@ struct Settings {
     uint8_t saved_comforts_off3 = 0;
     uint8_t no_race_limits = 0;   // the Disable Race Level Limits cheat (CYD_NO_RACE_LIMITS; Tom, 2026-11-21): off unless turned on
     uint8_t saved_no_race_limits = 0;
+    uint8_t auto_identify = 0;    // the Auto-Identify cheat (CYD_AUTO_IDENTIFY; Tom, 2026-11-30): off unless turned on
+    uint8_t saved_auto_identify = 0;
+    uint8_t weak_enemies = 0;     // the Weak Enemies cheat (CYD_WEAK_ENEMIES; Tom, 2026-11-30): off unless turned on
+    uint8_t saved_weak_enemies = 0;
 };
 
 // The Volume key (Tom, 2026-10-24): 0-100% in 5% steps, kept in the 0-255

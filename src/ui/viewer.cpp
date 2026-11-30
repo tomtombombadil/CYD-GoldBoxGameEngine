@@ -3535,7 +3535,7 @@ void tap_sounds(const ui::Tap& t)
 // One set for all games (settings.h comforts_off), on the one Settings
 // screen (below); a comfort compiled out (app/features.h) isn't listed.
 enum Comfort { kCFont, kCGallery, kCBigIcon, kCMoreGuys, kCPortrait, kCRolls, kCCampFix, kCCompanion, kCMaxHp, kCQuick,
-               kCJoin, kCSaveInfo, kCKeepMem, kCCoins, kCOil, kCAddInfo, kCNoRaceLimits, kCThrownStr, kCBundles, kComforts };
+               kCJoin, kCSaveInfo, kCKeepMem, kCCoins, kCOil, kCAddInfo, kCNoRaceLimits, kCThrownStr, kCBundles, kCAutoId, kCWeak, kComforts };
 
 bool comfort_built(int c)
 {
@@ -3550,6 +3550,8 @@ bool comfort_built(int c)
     case kCCompanion: return CYD_COMPANION_VIEWS;
     case kCMaxHp: return CYD_MAX_HP;
     case kCNoRaceLimits: return CYD_NO_RACE_LIMITS;
+    case kCAutoId: return CYD_AUTO_IDENTIFY;
+    case kCWeak: return CYD_WEAK_ENEMIES;
     case kCQuick: return CYD_QUICK_ACTIONS;
     case kCJoin: return CYD_AUTO_JOIN;
     case kCSaveInfo: return CYD_SAVE_INFO;
@@ -3570,7 +3572,7 @@ uint32_t comfort_bit(int c)
                                               kOff2AutoJoin << 8, kOff2SaveInfo << 8, kOff2KeepMem << 8, kOffCoins,
                                               kOffOil, static_cast<uint32_t>(kOff3AddInfo) << 16, 0,
                                               static_cast<uint32_t>(kOff3ThrownStr) << 16,
-                                              static_cast<uint32_t>(kOff3Bundles) << 16};
+                                              static_cast<uint32_t>(kOff3Bundles) << 16, 0, 0};
     return kBits[c];
 }
 uint32_t comforts_off()
@@ -3589,6 +3591,8 @@ bool comfort_on(int c)
     if (!comfort_built(c)) return false;
     if (c == kCFont) return cfg->game_font != kFontGame;                   // (the game's own unless chosen - Tom)
     if (c == kCNoRaceLimits) return cfg->no_race_limits != 0;                // (a cheat: off unless chosen - Tom)
+    if (c == kCAutoId) return cfg->auto_identify != 0;
+    if (c == kCWeak) return cfg->weak_enemies != 0;
     if (c == kCMaxHp) return cfg->max_hp != 0;                             // (a cheat: off unless chosen - Tom)
     return !(comforts_off() & comfort_bit(c));
 }
@@ -3612,6 +3616,8 @@ void apply_options()
     o.cheats = CYD_CHEATS;                      // (the Cheats page is always there - Tom)
     o.max_hp = comfort_on(kCMaxHp);
     o.no_race_limits = comfort_on(kCNoRaceLimits);
+    o.auto_identify = comfort_on(kCAutoId);
+    o.weak_enemies = comfort_on(kCWeak);
     o.quick_acts = comfort_on(kCQuick);
     o.read_time = CYD_READ_TIME;                // (Tom, 2026-11-17: no switch - always)
     o.auto_join = comfort_on(kCJoin);
@@ -3659,7 +3665,8 @@ const char* const kComfortNames[kComforts] = {"Game Font",       "Icon Gallery",
                                               "Icon Portrait",   "Show Rolls",      "Camp Fix",       "Crystal Ball",
                                               "Max Hit Points",  "Quick Actions",   "Auto Join Items", "Savegame Info",
                                               "Keep Memorizing", "Coin Exchange",   "Flasks of Oil",
-                                              "Character Info",  "No Race Limits",  "Thrown Strength", "Scroll Bundles"};
+                                              "Character Info",  "No Race Limits",  "Thrown Strength", "Scroll Bundles",
+                                              "Auto-Identify",   "Weak Enemies"};
 
 // What each option does (sentence case; Tom, v0.84.0)
 const char* comfort_help_text(int c)
@@ -3723,6 +3730,14 @@ const char* comfort_help_text(int c)
         return "A cheat: no race stops a class's levels - an elf fighter trains past level 7, a new character "
                "starts at the levels its experience gives. Each game's own last level of a class stays. Off "
                "(the default): the games' limits by race, Strength and Intelligence.";
+    case kCAutoId:
+        return "A cheat: every item that comes into the party - taken from a treasure, bought, given or traded - "
+               "comes in identified, its full name shown as after a shop's Id, and joins a known pile of the "
+               "same. Items already carried stay as they are. Off (the default): as the original.";
+    case kCWeak:
+        return "A cheat: every foe in a fight, and any that joins it, has 1 hit point - a blow that lands fells "
+               "it. Experience and treasure as the game gives; breath that does the breather's hit points does "
+               "1. The party's own side is left alone. Off (the default): as the original.";
     case kCMaxHp:
         return "A cheat: a new character's hit points and each level gained by training (a training hall "
                "or the Cheats tab's Trainer) get the most their hit dice can give - 10 a fighter, 8 a "
@@ -3890,6 +3905,10 @@ void toggle_comfort(int c)
         cfg->max_hp = !cfg->max_hp;
     } else if (c == kCNoRaceLimits) {
         cfg->no_race_limits = !cfg->no_race_limits;
+    } else if (c == kCAutoId) {
+        cfg->auto_identify = !cfg->auto_identify;
+    } else if (c == kCWeak) {
+        cfg->weak_enemies = !cfg->weak_enemies;
     } else {
         set_comforts_off(comforts_off() ^ comfort_bit(c));
     }
@@ -3926,6 +3945,8 @@ void toggle_original()
         memcpy(cfg->saved_fixes_off, cfg->fixes_off, sizeof cfg->fixes_off);
         cfg->saved_max_hp = cfg->max_hp;
         cfg->saved_no_race_limits = cfg->no_race_limits;
+        cfg->saved_auto_identify = cfg->auto_identify;
+        cfg->saved_weak_enemies = cfg->weak_enemies;
         cfg->saved_game_font = cfg->game_font;
         cfg->saved_large_icons = cfg->large_icons;
         uint32_t all = 0;
@@ -3935,6 +3956,8 @@ void toggle_original()
         settings_set_fixes_off(cfg->fixes_off, ~0ull);
         cfg->max_hp = 0;
         cfg->no_race_limits = 0;
+        cfg->auto_identify = 0;
+        cfg->weak_enemies = 0;
         cfg->game_font = kFontGame;
         cfg->large_icons = 0;
         cfg->original = 1;
@@ -3947,6 +3970,8 @@ void toggle_original()
         memcpy(cfg->fixes_off, cfg->saved_fixes_off, sizeof cfg->fixes_off);
         cfg->max_hp = cfg->saved_max_hp;
         cfg->no_race_limits = cfg->saved_no_race_limits;
+        cfg->auto_identify = cfg->saved_auto_identify;
+        cfg->weak_enemies = cfg->saved_weak_enemies;
         cfg->game_font = cfg->saved_game_font;
         cfg->large_icons = cfg->saved_large_icons;
         cfg->original = 0;
@@ -3979,16 +4004,43 @@ constexpr CheatKey kCheatKeys[kCheatOpen] = {
     {"Sanctuary", "Rest never interrupted"},
     {"Trainer", "Every class, free"},
 };
-// (in a game the Character Editor's key after the four - CYD_CHAR_EDITOR - then the switches)
+// (in a game the Character Editor's key after the four - CYD_CHAR_EDITOR; the switches on a screen of their own
+// - Tom, 2026-11-30: with Auto-Identify and Weak Enemies the keys passed what a screen holds; the arrows bottom
+// right page between them. At Home only the switches.)
+struct CheatSwitch {
+    int comfort;
+    const char* name;
+    const char* on;
+};
+constexpr CheatSwitch kCheatSwitches[] = {
+    {kCMaxHp, "Max Hit Points", "On: level-ups"},
+    {kCNoRaceLimits, "No Race Limits", "On: levels"},
+    {kCAutoId, "Auto-Identify", "On: items known"},
+    {kCWeak, "Weak Enemies", "On: foes 1 HP"},
+};
+ui::Rect pg_arrow(int i);
+int cheat_pg = 0;
+int cheat_switches(int* out)
+{
+    int n = 0;
+    for (int i = 0; i < static_cast<int>(sizeof kCheatSwitches / sizeof kCheatSwitches[0]); ++i)
+        if (comfort_built(kCheatSwitches[i].comfort)) out[n++] = i;
+    return n;
+}
 int cheat_game_keys() { return kCheatOpen + (CYD_CHAR_EDITOR ? 1 : 0); }
-int cheat_keys() { return cheat_game_keys() + (CYD_MAX_HP ? 1 : 0) + (CYD_NO_RACE_LIMITS ? 1 : 0); }
-int cheat_switch0() { return in_game_menu() ? cheat_game_keys() : 0; }
+int cheat_screens()
+{
+    int sw[8];
+    const int n = cheat_switches(sw);
+    return in_game_menu() ? (n ? 2 : 1) : 1;
+}
+bool cheat_on_switches() { return !in_game_menu() || cheat_pg > 0; }
 void open_editor();
 ui::Rect cheat_key(int i)
 {
     const ui::Rect a = journal_area();
     const int gp = ui::gap(), top = a.y + ui::line_h(ui::Font::Small) * 2 + gp * 3;
-    const int rows = (cheat_keys() + 1) / 2;
+    const int rows = 3;                 // (the same size on both screens: the game's five keys need three rows)
     int h = (a.y + a.h - top - gp * (rows + 1)) / rows;
     if (h > ui::key_h() * 2) h = ui::key_h() * 2;
     const int all = ui::large() ? ui::width() * 9 / 10 : ui::width() - gp * 4;
@@ -3999,54 +4051,74 @@ ui::Rect cheat_key(int i)
 void draw_cheats()
 {
     ui::key(pg_back(), "Back");
+    if (cheat_pg >= cheat_screens()) cheat_pg = 0;
     const ui::Rect a = journal_area();
     const bool game = in_game_menu();
     const bool ready = game && play::cheats_ready();
+    const bool sws = cheat_on_switches();
     const int x = ui::gap() * 3, w = ui::width() - ui::gap() * 6;
     wrap_text(x, a.y + ui::gap(), w,
-              !game   ? "Healer, Merchant, Sanctuary and Trainer are on this page in a game's menu."
+              sws ? (game ? "Switches for the whole game, at any time." :
+                            "Healer, Merchant, Sanctuary and Trainer are on this page in a game's menu.")
               : ready ? "The game's own screens, without their costs or dangers."
                       : "Only at the exploring or travel menu - not in a fight, camp or shop.",
-              ui::Font::Small, ready ? style::kText : style::kTextMuted, true);
-    for (int i = 0; game && i < kCheatOpen; ++i)
-        ui::key2(cheat_key(i), kCheatKeys[i].name, kCheatKeys[i].sub, ready ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
-    if (CYD_CHAR_EDITOR && game)        // (Tom, 2026-11-29: "a warning to save the game before using" it)
-        ui::key2(cheat_key(kCheatOpen), "Character Editor", "Save your game first",
-                 play::edit_ready() ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
-    if (CYD_MAX_HP) {
-        const bool on = comfort_on(kCMaxHp);
-        ui::key2(cheat_key(cheat_switch0()), "Max Hit Points", on ? "On: level-ups" : "Off",
-                 on ? ui::KeyStyle::Lit : ui::KeyStyle::Normal);
+              ui::Font::Small, sws || ready ? style::kText : style::kTextMuted, true);
+    if (!sws) {
+        for (int i = 0; i < kCheatOpen; ++i)
+            ui::key2(cheat_key(i), kCheatKeys[i].name, kCheatKeys[i].sub, ready ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+        if (CYD_CHAR_EDITOR)            // (Tom, 2026-11-29: "a warning to save the game before using" it)
+            ui::key2(cheat_key(kCheatOpen), "Character Editor", "Save your game first",
+                     play::edit_ready() ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+    } else {
+        int sw[8];
+        const int n = cheat_switches(sw);
+        for (int k = 0; k < n; ++k) {
+            const CheatSwitch& cs = kCheatSwitches[sw[k]];
+            const bool on = comfort_on(cs.comfort);
+            ui::key2(cheat_key(k), cs.name, on ? cs.on : "Off", on ? ui::KeyStyle::Lit : ui::KeyStyle::Normal);
+        }
     }
-    if (CYD_NO_RACE_LIMITS) {           // (Tom, 2026-11-21: Disable Race Level Limits)
-        const bool on = comfort_on(kCNoRaceLimits);
-        ui::key2(cheat_key(cheat_switch0() + (CYD_MAX_HP ? 1 : 0)), "No Race Limits", on ? "On: levels" : "Off",
-                 on ? ui::KeyStyle::Lit : ui::KeyStyle::Normal);
+    if (cheat_screens() > 1) {
+        ui::key_arrow(pg_arrow(0), ui::Arrow::Left, cheat_pg > 0 ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+        ui::key_arrow(pg_arrow(1), ui::Arrow::Right, cheat_pg < cheat_screens() - 1 ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
     }
 }
 void tap_cheats(const ui::Tap& t)
 {
     if (pg_back().contains(t.x, t.y)) {
+        cheat_pg = 0;
         page_back();
         return;
     }
-    if (CYD_CHAR_EDITOR && in_game_menu() && cheat_key(kCheatOpen).contains(t.x, t.y)) {
+    if (cheat_screens() > 1) {
+        if (pg_arrow(0).contains(t.x, t.y)) {
+            if (cheat_pg > 0) --cheat_pg, dirty = true;
+            return;
+        }
+        if (pg_arrow(1).contains(t.x, t.y)) {
+            if (cheat_pg < cheat_screens() - 1) ++cheat_pg, dirty = true;
+            return;
+        }
+    }
+    if (cheat_on_switches()) {
+        int sw[8];
+        const int n = cheat_switches(sw);
+        for (int k = 0; k < n; ++k)
+            if (cheat_key(k).contains(t.x, t.y)) {
+                toggle_comfort(kCheatSwitches[sw[k]].comfort);      // (the Settings key's switch)
+                dirty = true;
+                return;
+            }
+        return;
+    }
+    if (CYD_CHAR_EDITOR && cheat_key(kCheatOpen).contains(t.x, t.y)) {
         if (play::edit_ready()) open_editor();     // (dimmed: the note says why)
         return;
     }
-    if (CYD_MAX_HP && cheat_key(cheat_switch0()).contains(t.x, t.y)) {
-        toggle_comfort(kCMaxHp);            // (the Settings key's switch)
-        dirty = true;
-        return;
-    }
-    if (CYD_NO_RACE_LIMITS && cheat_key(cheat_switch0() + (CYD_MAX_HP ? 1 : 0)).contains(t.x, t.y)) {
-        toggle_comfort(kCNoRaceLimits);
-        dirty = true;
-        return;
-    }
-    for (int i = 0; in_game_menu() && i < kCheatOpen; ++i) {
+    for (int i = 0; i < kCheatOpen; ++i) {
         if (!cheat_key(i).contains(t.x, t.y)) continue;
         if (!play::cheats_ready()) return;          // (dimmed: the note says why)
+        cheat_pg = 0;
         leave_menu();
         if (screen == Screen::Play) play::cheat_open(i, frame::canvas());
         return;

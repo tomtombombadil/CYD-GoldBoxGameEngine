@@ -846,12 +846,19 @@ bool too_heavy(party::Character& c, const uint8_t* item, const items::Names& nam
     return u16(c.rec, kWeight) + carried_weight(item) > max_encumbrance(c) + 1500;
 }
 
+namespace {
+bool g_auto_id = false;
+}
+void set_auto_identify(bool on) { g_auto_id = on; }
+bool auto_identify() { return g_auto_id; }
+
 bool add_item(party::Character& c, const uint8_t* item)
 {
     if (c.n_items >= party::kMaxItems) return false;
     uint8_t* r = c.items[c.n_items++];
     memcpy(r, item, items::kRecordSize);
     items::fix_item(r);
+    if (g_auto_id) r[0x35] &= 0xF8;     // (the hidden words - the shops' Id; the games' own clear the low 3 bits)
     return true;
 }
 
@@ -1220,10 +1227,22 @@ BundleJoin join_scrolls(party::Character& c, int i, bool (*is_scroll)(const uint
 
 bool pile_onto(party::Character& c, const uint8_t* item, bool secret)
 {
+    // (Auto-Identify: the item as it will be once taken - identified - so it joins a known pile of the same, and
+    // the pile it joins is known then)
+    uint8_t known[items::kRecordSize];
+    if (g_auto_id) {
+        memcpy(known, item, sizeof known);
+        known[0x35] &= 0xF8;
+        item = known;
+    }
     for (int k = 0; k < c.n_items; ++k) {
         uint8_t* p = c.items[k];
-        if (!(secret ? secret_pile(p, item) && secret_pile(item, p) : same_pile(p, item))) continue;
-        if (p[0x39] + item[0x39] > 255) continue;
+        uint8_t was = p[0x35];
+        if (g_auto_id) p[0x35] &= 0xF8;
+        if (!(secret ? secret_pile(p, item) && secret_pile(item, p) : same_pile(p, item)) || p[0x39] + item[0x39] > 255) {
+            p[0x35] = was;
+            continue;
+        }
         p[0x39] = static_cast<uint8_t>(p[0x39] + item[0x39]);
         return true;
     }

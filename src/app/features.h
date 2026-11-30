@@ -247,6 +247,29 @@
 #define CYD_NO_RACE_LIMITS 1
 #endif
 
+// Auto-Identify (Tom, 2026-11-30, from the Gold Box Companion's list): a
+// cheat, OFF by default (Options::auto_identify; the Cheats page's key). On:
+// an item taken from a treasure, bought, given or traded comes into the
+// member's inventory identified - its full name shown, as the shops' Id
+// (record 0x35's low 3 bits cleared), and it joins a known pile of the same.
+// Items already carried stay as they are. 0: no such switch. Where:
+// engine/rules.* (add_item, pile_onto), play.cpp (set_options), viewer.cpp.
+#ifndef CYD_AUTO_IDENTIFY
+#define CYD_AUTO_IDENTIFY 1
+#endif
+
+// Weak Enemies (Tom, 2026-11-30, from the Gold Box Companion's list): a cheat,
+// OFF by default (Options::weak_enemies; the Cheats page's key). On: every
+// foe in a fight - those there at its start and those that join it - has 1
+// hit point of 1 (record 0x1A4 and 0x78), so a blow that lands fells it; its
+// experience (rolled hit points x the game's factor + base) and treasure as
+// the game gives. Breath that does the breather's hit points does 1. The
+// party's side (NPCs, allies) is left alone. 0: no such switch. Where:
+// play_fight.inc (weaken_foe), viewer.cpp.
+#ifndef CYD_WEAK_ENEMIES
+#define CYD_WEAK_ENEMIES 1
+#endif
+
 // The Character Editor (Tom, 2026-11-29; the Cheats page, where the other
 // cheats open): a member's stats, hit points, experience, levels, coins,
 // age, condition and name; their items (ready / unready, remove, identify,

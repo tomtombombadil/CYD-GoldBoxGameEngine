@@ -588,6 +588,13 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   a Settings key and the same switch on the Cheats tab; training's hit
   dice at their highest (`create::Dice::max`), the rest of the game's sum
   unchanged; level-ups and (Tom, 2026-11-06) a new character's dice too.
+  **Auto-Identify** and **Weak Enemies** (Tom, 2026-11-30, from the Gold Box Companion's list;
+  `CYD_AUTO_IDENTIFY` / `CYD_WEAK_ENEMIES`, `Settings::auto_identify` / `weak_enemies`, `Options::`, OFF by
+  default, off under Original Games): an item coming into a member's inventory identified (`rules::add_item` /
+  `pile_onto`); every foe of a fight - and any that joins it - at 1 hit point of 1 (play_fight.inc
+  `weaken_foe`; experience and treasure the game's). The Cheats page: the game's screens + the Character Editor
+  on its first screen, the switches (Max Hit Points, No Race Limits, Auto-Identify, Weak Enemies) on a second,
+  page arrows bottom right; at Home the switches alone. Checks: `behave features` K10 / K11.
 - Auto Join (Tom, 2026-11-16; `CYD_AUTO_JOIN`, Settings key, `comforts_off2`
   bit 32, on by default; SPEC 11): an item taken from a treasure joins a pile
   of the same its taker carries (Join's own test), needing no slot.

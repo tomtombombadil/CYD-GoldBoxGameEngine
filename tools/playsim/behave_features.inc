@@ -14,6 +14,12 @@
 //      the camp breaks
 //   K7 Companion views: the Party view's members are the party's (names'
 //      hit points, health)
+//   K10 Auto-Identify: a treasure's unknown item taken - identified with the
+//      cheat on, its name still hidden off; an unknown copy of a carried
+//      known pile joins that pile (Auto Join) with it on
+//   K11 Weak Enemies: a fight's foes at 1 hit point of 1 with the cheat on,
+//      their own hit points off; the party's untouched; the experience the
+//      same either way
 // (Show Rolls - every blow's roll on a page - and the Battle view's dots
 // are checked in fights: fx_check.inc K8 / K9; Max Hit Points: behave
 // levels ONLY=maxhp.)
@@ -234,6 +240,128 @@ void companion()
     }
 }
 
+
+// K10 Auto-Identify: the treasure's Take with the cheat on and off
+void auto_identify()
+{
+    to_explore();
+    party::Character& c = pt->m[0];
+    pt->selected = 0;
+    uint8_t it[items::kRecordSize] = {};
+    bool have = false;
+    for (int m = 0; m < pt->count && !have; ++m)
+        for (int i = 0; i < pt->m[m].n_items && !have; ++i)
+            if (!bundle::is(pt->m[m].items[i])) {
+                memcpy(it, pt->m[m].items[i], sizeof it);
+                have = true;
+            }
+    if (!have && cheat_open(1, C)) {          // (a party with empty packs: the Merchant's first good)
+        if (cheat == Cheat::Merchant && goods_count() > 0) {
+            memcpy(it, goods(0), sizeof it);
+            have = true;
+        }
+        cheat_end(C);
+        to_explore();
+    }
+    if (!have) {
+        expect(P, "K10 Auto-Identify: an item to try", false, "the party carries no item (%d members, %d items)", pt->count, pt->count ? pt->m[0].n_items : -1);
+        return;
+    }
+    it[0x34] = 0;
+    it[0x35] = 6;                           // (words 1 and 2 hidden - the games' unknown "Long Sword +1")
+    it[0x37] = 0;                           // (no weight: room whatever the load)
+    it[0x38] = 0;
+    for (int on = 0; on < 2; ++on) {
+        if (c.n_items >= party::kMaxItems) rules::remove_item(c, c.n_items - 1);
+        Options o = opts;
+        o.auto_identify = on;
+        o.auto_join = false;
+        set_options(o);
+        ground->n = 1;
+        memcpy(ground->item[0], it, sizeof it);
+        const int n0 = c.n_items;
+        screen = Screen::Loot;
+        take_loot(0, C);
+        note_until = 0;
+        const bool took = c.n_items == n0 + 1;
+        const int hid = took ? c.items[c.n_items - 1][0x35] & 7 : -1;
+        expect(P, on ? "K10 Auto-Identify on: the taken item identified" : "K10 Auto-Identify off: its words still hidden",
+               took && (on ? hid == 0 : hid == 6), "took %d, hidden %d", took, hid);
+        if (took) rules::remove_item(c, c.n_items - 1);
+    }
+    // A pile: the same item known in the pack, an unknown copy taken - joins it (Auto Join) with the cheat on
+    if (c.n_items < party::kMaxItems) {
+        uint8_t pile[items::kRecordSize];
+        memcpy(pile, it, sizeof pile);
+        pile[0x35] = 0;
+        pile[0x39] = 2;
+        rules::add_item(c, pile);
+        const int at = c.n_items - 1;
+        uint8_t copy[items::kRecordSize];
+        memcpy(copy, pile, sizeof copy);
+        copy[0x35] = 6;
+        copy[0x39] = 3;
+        Options o = opts;
+        o.auto_identify = true;
+        o.auto_join = true;
+        set_options(o);
+        ground->n = 1;
+        memcpy(ground->item[0], copy, sizeof copy);
+        const int n0 = c.n_items;
+        screen = Screen::Loot;
+        take_loot(0, C);
+        note_until = 0;
+        expect(P, "K10 Auto-Identify + Auto Join: an unknown copy joins the known pile",
+               c.n_items == n0 && c.items[at][0x39] == 5 && (c.items[at][0x35] & 7) == 0, "items %d -> %d, count %d",
+               n0, c.n_items, c.items[at][0x39]);
+        rules::remove_item(c, at);
+    }
+    Options o = opts;
+    o.auto_identify = false;
+    o.auto_join = true;
+    set_options(o);
+    ground->n = 0;
+    screen = Screen::Game;
+}
+
+// K11 Weak Enemies: the same fight with the cheat off, then on
+void weak_enemies()
+{
+    int foes[2] = {}, weak[2] = {}, party_hp[2] = {};
+    long exp[2] = {};
+    for (int on = 0; on < 2; ++on) {
+        if (!monkey_boot()) {
+            expect(P, "K11 the game booted", false);
+            return;
+        }
+        Options o = opts;
+        o.weak_enemies = on;
+        set_options(o);
+        if (!start_fight() || !fg) {
+            expect(P, "K11 Weak Enemies: a fight to try", false, "no fight started (FIGHTAT)");
+            return;
+        }
+        const combat::Battle& b = fg->b;
+        for (int i = 0; i < b.party_size; ++i) party_hp[on] += b.f[i].hp_max();   // (the maximum: a foe's first breath may already have hurt)
+        for (int i = b.party_size; i < b.n; ++i) {
+            const combat::Fighter& f = b.f[i];
+            if (!f.team() || f.gone) continue;
+            ++foes[on];
+            if (f.hp() == 1 && f.hp_max() == 1) ++weak[on];
+            exp[on] += f.rec[0x13E] * f.rec[0x12C] + static_cast<int16_t>(f.rec[0x13C] | f.rec[0x13D] << 8);
+        }
+    }
+    expect(P, "K11 Weak Enemies on: every foe at 1 hit point of 1", foes[1] > 0 && weak[1] == foes[1], "%d of %d",
+           weak[1], foes[1]);
+    expect(P, "K11 Weak Enemies off: the foes' own hit points", foes[0] > 0 && weak[0] < foes[0], "%d of %d at 1",
+           weak[0], foes[0]);
+    expect(P, "K11 Weak Enemies: the party's hit points untouched, the experience the same", party_hp[0] == party_hp[1] && exp[0] == exp[1],
+           "party %d / %d, experience %ld / %ld", party_hp[0], party_hp[1], exp[0], exp[1]);
+    Options o = opts;
+    o.weak_enemies = false;
+    set_options(o);
+}
+
 void run()
 {
     if (!monkey_boot()) {
@@ -249,6 +377,8 @@ void run()
     if (!only || strstr(only, "campfix")) camp_fix();
     if (!only || strstr(only, "memorize")) keep_memorizing();
     if (!only || strstr(only, "companion")) companion();
+    if (!only || strstr(only, "autoid")) auto_identify();
+    if (!only || strstr(only, "weak")) weak_enemies();     // (last: it boots the game again)
 }
 
 } // namespace bft

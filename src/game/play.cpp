@@ -20220,6 +20220,7 @@ void set_options(const Options& o)
 {
     opts = o;
     create::set_race_limits(!(CYD_NO_RACE_LIMITS && opts.no_race_limits));
+    rules::set_auto_identify(CYD_AUTO_IDENTIFY && opts.auto_identify);
     if (!d) return;
     // The items the originals got wrong: as now wanted, the party's too (mid-game)
     items::set_flame_fix(&d->prof->items.flame, CYD_ADND_RULES && (opts.adnd & rules::kAdndItems));

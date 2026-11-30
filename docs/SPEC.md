@@ -373,13 +373,13 @@ stay in the session's scratch space, never in the repo.
   arrows bottom-right; each switch has its "?".
   - Top, in a game: Display, Audio, Game Play, Journal, Cheats, Quick
     Actions, System, Exit Game (one tap, no question). At Home: Display,
-    Audio, Game Play, Cheats (Max Hit Points only), System.
+    Audio, Game Play, Cheats (its switches only), System.
   - Display: Brightness, Right Handed / Left Handed, Rotate 180, Invert
     Colors, Swap Red/Blue, Recalibrate Touch, Crystal Ball Strip (5.0").
   - Audio: Game Sound, AdLib Music, Volume; in a game the effects to hear.
   - Game Play: Original Games (switch), Enhancements, AD&D 1E Rules, Game
     Fixes. Original Games on turns every Enhancement, AD&D 1E Rule, Game Fix
-    and Max Hit Points off (the game's own font) and keeps the player's own
+    and the cheats' switches off (the game's own font) and keeps the player's own
     set, given back when it goes off; any switch can still be turned on by
     itself meanwhile; the board's settings and the Cheats page's cheats are
     never touched.
@@ -410,7 +410,9 @@ stay in the session's scratch space, never in the repo.
     that game's); each fix its own switch, on each page of a game it
     touches (`rules::fix_info`: names, games, help).
   - Journal: the entries met so far; Whole Journal (the book).
-  - Cheats: Healer, Merchant, Sanctuary, Trainer, Max Hit Points.
+  - Cheats: Healer, Merchant, Sanctuary, Trainer, Character Editor; a
+    second screen (page arrows) of switches - Max Hit Points, No Race
+    Limits, Auto-Identify, Weak Enemies (Tom, 2026-11-30).
   - Quick Actions: its page, On / Off at the top (off: dimmed, the
     originals' Quick).
   - System: Rescan Card (in a game: leaves it first), Clean Up Game Files
@@ -3118,6 +3120,21 @@ a PC, PortMaster handhelds):
     nobody is past it): a character the cheat took past its limit stays stopped with the cheat
     off again - and so does an over-limit character from an edited save, which the originals
     would train on (ours; the behave checks expect it).
+  - `CYD_AUTO_IDENTIFY` (Tom, 2026-11-30, one of the Gold Box Companion's):
+    **Auto-Identify**, a cheat, off by default and under Original Games: an
+    item taken from a treasure, bought, given or traded comes into the
+    member's inventory identified (record 0x35's low 3 bits cleared, as the
+    games' own Id - `rules::add_item`), and an unknown copy of a carried
+    known pile joins it (`rules::pile_onto`). Items already carried stay
+    as they are. Check: `behave features` K10.
+  - `CYD_WEAK_ENEMIES` (Tom, 2026-11-30, one of the Gold Box Companion's):
+    **Weak Enemies**, a cheat, off by default and under Original Games:
+    every foe of a fight at its start, and any that joins it (summoned),
+    at 1 hit point of 1 (records 0x1A4 / 0x78 - play_fight.inc
+    `weaken_foe`), so morale reads as unhurt; experience (rolled hit points
+    x factor + base) and treasure as the game gives them; breath that does
+    the breather's hit points does 1. The party's side is left alone.
+    Check: `behave features` K11.
   - `CYD_MAX_HP` (Tom, 2026-11-06): **Max Hit Points**, a cheat the
     player opts into - the Settings key (with its help) and the same
     switch on the Cheats tab (both show and change `Settings::max_hp`; OFF

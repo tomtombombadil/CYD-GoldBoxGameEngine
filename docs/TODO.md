@@ -2359,9 +2359,9 @@ the Project as claude/TODO.md.
       (titles, 3D view, camp, wilderness water); the fight's field = EGA's. Not seen in DOSBox: a VGA fight, the
       title's fades.
 - [ ] **Gold Box Companion's features** (Tom, 2026-11-30; the Project's claude/gbc_features_facts.md). Tom's picks:
-  - [ ] Claude: Cheats **Auto-Identify** (an item identified as it goes into a member's inventory) and **Weak
-        Enemies** (foes at 1 HP) - each a Cheats key, an engine Option, help, off under Original Games; the port's /
-        app's pages in the version that moves their pin.
+  - [x] Cheats **Auto-Identify** and **Weak Enemies** - v0.256.0 (the Cheats page's switches on a second screen).
+  - [ ] The PortMaster port / the Android app: lines for `Options::auto_identify` / `weak_enemies` on their
+        Cheats pages when they move their pin past 0.256.0 (their own chats).
   - [ ] Waiting on the other chats' maps: **fog of war** (a cheat), **map notes**, the **stitched world maps**.
   - [ ] Low priority: a random name maker.
   - [x] XP bar on the Crystal Ball's party card, the classes / state line moved under the name, both bars at the
