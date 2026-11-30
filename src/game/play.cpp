@@ -14590,6 +14590,45 @@ void pm_tap(int x, int y, pic::Canvas& c)
 
 // Reads the menu's words from the program (and GAME.OVR) and the save
 // folder from the game's configuration file
+// GOG's Secret: the save kinds found beside the game files (SAVGAMx.DAT, CHRDAT*, characters' .WHO / .STF /
+// .SFX, VAULT.DAT) copied into its new save folder - the originals stay where they are
+bool secret_save_kind(const char* nm)
+{
+    const size_t n = strlen(nm);
+    const char* ext = n > 4 ? nm + n - 4 : "";
+    if (strncasecmp(nm, "SAVGAM", 6) == 0 && n == 11 && strcasecmp(ext, ".DAT") == 0) return true;
+    if (strncasecmp(nm, "CHRDAT", 6) == 0) return true;
+    if (strcasecmp(nm, "VAULT.DAT") == 0) return true;
+    return strcasecmp(ext, ".WHO") == 0 || strcasecmp(ext, ".STF") == 0 || strcasecmp(ext, ".SFX") == 0;
+}
+__attribute__((noinline)) void move_secret_saves()
+{
+    char root[160];
+    snprintf(root, sizeof root, "%s/%s", games::kRootDir, d->data_dir);
+    plat::File dir = plat::open(root, "r");
+    if (!dir || !dir.isDirectory()) return;
+    int copied = 0;
+    for (plat::File f = dir.openNextFile(); f; f = dir.openNextFile()) {
+        if (f.isDirectory()) continue;
+        const char* nm = f.name();
+        const char* slash = strrchr(nm, '/');
+        if (slash) nm = slash + 1;
+        if (!secret_save_kind(nm)) continue;
+        char to[200];
+        snprintf(to, sizeof to, "%s/%s", d->save_dir, nm);
+        plat::File out = plat::open(to, "w");
+        if (!out) continue;
+        uint8_t buf[256];
+        bool ok = true;
+        for (int got; ok && (got = f.read(buf, sizeof buf)) > 0;) ok = out.write(buf, static_cast<size_t>(got)) == static_cast<size_t>(got);
+        out.close();
+        if (!ok) plat::remove(to);
+        else ++copied;
+    }
+    dir.close();
+    plat::log("[play] Secret's save folder made: %d files copied in\n", copied);
+}
+
 __attribute__((noinline)) void load_party_text(dax::ByteSource& exe, const exepack::Info& info)
 {
     if (d->prof->delay_table) {
@@ -15092,10 +15131,11 @@ __attribute__((noinline)) void load_party_text(dax::ByteSource& exe, const exepa
         if (sub[0]) games::path_of(d->data_dir, sub, d->save_dir, sizeof d->save_dir);
         else snprintf(d->save_dir, sizeof d->save_dir, "%s/%s", games::kRootDir, d->data_dir);
     }
-    // GOG's Secret: BLADES.CFG names C:\SAVE\, which isn't there - its
-    // sample party is beside the game's files: the saves go there too
-    if (!plat::exists(d->save_dir) && secret_files())
-        snprintf(d->save_dir, sizeof d->save_dir, "%s/%s", games::kRootDir, d->data_dir);
+    // GOG's Secret: BLADES.CFG names C:\SAVE\, which isn't there - its sample party is beside the game's
+    // files. Made as the original makes it at its first save (Tom, 2026-11-29: "Make it work like the other
+    // games" - until v0.244.0 the engine saved beside the game files, where the original never looks), the
+    // saves found beside the game files copied in (the sample, and ours from before)
+    if (!plat::exists(d->save_dir) && secret_files() && plat::mkdir(d->save_dir)) move_secret_saves();
 }
 
 // ---- the script host ------------------------------------------------------------

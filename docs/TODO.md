@@ -1077,10 +1077,10 @@ the Project as claude/TODO.md.
       engine save stopped the original at "Unable to load 1 from 8x8d0" - the .PTY's word after the look (DS 0xA9FA)
       was written 1, the original's own saves 0 (bisected byte by byte in DOSBox). Fixed in load_look; Gateway,
       Treasures, Queen unchanged (their saves loaded).
-- [ ] Noticed in the editor's DOSBox check (no change made): GOG Secret's BLADES.CFG names C:\SAVE\, which the
-      GOG folder lacks, so the engine saves beside the game files (play.cpp's fallback) - the original reads only
-      SAVE\ (it makes the folder at its first save). A player moving between the two must copy the files. Tom: worth
-      changing (the engine making SAVE\ and saving there)?
+- [x] v0.244.0 **GOG Secret's save folder** (Tom, 2026-11-29: "Make it work like the other games"): BLADES.CFG
+      names C:\SAVE\, which GOG's folder lacks - the engine now makes it (as the original does at its first save)
+      and copies the saves beside the game files into it (the sample party, ours from before); its saves go there.
+      Checked: playsim save A -> B in SAVE\, the original loads B from SAVE\ untouched (DOSBox).
 - [x] v0.232.0 **Gateway's own item / spell code against Curse's** (Tom, 2026-11-29: "Fill that gap", then
       "finish those up"). Compared: every routine of Gateway's GAME.OVR overlays for attacks (0x15FF5),
       spells (0x34AE3, each handler through the dispatch table at 0x3B46C), damage / effects (0x3C033), the
