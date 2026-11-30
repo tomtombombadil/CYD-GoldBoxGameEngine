@@ -1181,7 +1181,7 @@ int join(party::Character& c, int i, bool secret)
 
 BundleJoin join_scrolls(party::Character& c, int i, bool (*is_scroll)(const uint8_t*, const void*), const void* ctx)
 {
-    if (i < 0 || i >= c.n_items) return BundleJoin::None;
+    if (i < 0 || i >= c.n_items || !bundle::can_make()) return BundleJoin::None;
     auto plain = [&](const uint8_t* x) { return is_scroll(x, ctx) && !bundle::stored(x); };
     if (!bundle::is(c.items[i]) && !plain(c.items[i])) return BundleJoin::None;
     if (c.items[i][0x39] >= bundle::kMax) return BundleJoin::Limit;

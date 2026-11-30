@@ -1,5 +1,7 @@
 #include "savegame.h"
 
+#include "bundle.h"
+
 #include <new>
 
 #include <cstdio>
@@ -150,15 +152,61 @@ bool read_darkness(dax::ByteSource& src, ecl::GameState& gs, Header& h)
 // A character after its record (`rec`, read at at - kQueenRecordSize): its
 // items (17 bytes each - party::queen_item_in), its effects (a chain from
 // the record's pointer: Curse's 9 bytes); `at` moves past them
-static bool queen_member_in(dax::ByteSource& src, const uint8_t* rec, uint32_t& at, party::Character& c)
+static bool queen_member_in(dax::ByteSource& src, const uint8_t* rec, uint32_t& at, party::Character& c,
+                            const QueenBundles* bundles = nullptr, int member = -1)
 {
     party::from_queen(rec, c);
     bool ok = true;
+    uint8_t* group = nullptr;               // (the bundle being rebuilt, and the scrolls still to come into it)
+    int group_left = 0;
     for (int k = 0; ok && k < rec[0xC9]; ++k) {
+        if (group_left > 0) {
+            uint8_t q[kQueenItem], r[items::kRecordSize];
+            ok = src.read_at(at, q, sizeof q) == sizeof q;
+            at += kQueenItem;
+            if (ok) {
+                party::queen_item_in(q, r);
+                if (bundle::add(group, r)) {
+                    // (as Join leaves it: the value the scrolls' sum, the count word and weight the count)
+                    const int v = (group[0x3A] | group[0x3B] << 8) + (r[0x3A] | r[0x3B] << 8);
+                    group[0x3A] = static_cast<uint8_t>(v);
+                    group[0x3B] = static_cast<uint8_t>(v >> 8);
+                    group[0x30] = group[0x37] = group[0x39];
+                    group[0x38] = 0;
+                }
+            }
+            --group_left;
+            continue;
+        }
+        int want = 0;
+        for (int b = 0; bundles && b < bundles->n; ++b)
+            if (bundles->g[b].member == member && bundles->g[b].at == k) want = bundles->g[b].count;
         uint8_t q[kQueenItem];
         ok = src.read_at(at, q, sizeof q) == sizeof q;
         at += kQueenItem;
-        if (ok && c.n_items < party::kMaxItems) party::queen_item_in(q, c.items[c.n_items++]);
+        uint8_t* it = ok && c.n_items < party::kMaxItems ? c.items[c.n_items++] : nullptr;
+        if (it) party::queen_item_in(q, it);
+        if (it && want >= 2 && want <= bundle::kMax && k + want <= rec[0xC9] && q[0] != bundle::kSecretType &&
+            bundle::make(it)) {
+            group = it;
+            group_left = want - 1;
+        }
+        // A bundle (type 0x49): its scrolls' records follow it, as many as its count (DQK.EXE's loader
+        // 0x338AF - queen_bundle_facts.md); the bundle's own record counts once in 0xC9
+        if (ok && q[0] == bundle::kSecretType) {
+            const int n = q[0x0D];
+            const bool keep = it && bundle::secret() && n > 0 && n <= bundle::kMax && bundle::start(it);
+            for (int s = 0; ok && s < n; ++s) {
+                uint8_t sq[kQueenItem];
+                ok = src.read_at(at, sq, sizeof sq) == sizeof sq;
+                at += kQueenItem;
+                uint8_t rec[items::kRecordSize];
+                if (ok && keep) {
+                    party::queen_item_in(sq, rec);
+                    bundle::add(it, rec);
+                }
+            }
+        }
     }
     bool more = rec[4] || rec[5] || rec[6] || rec[7];
     for (int k = 0; ok && more && k < 64; ++k) {
@@ -183,9 +231,20 @@ static bool queen_member_out(Sink& out, const party::Character& c, uint8_t* q, i
 {
     party::to_queen(c, q);
     if (slot >= 0) q[0xC5] = static_cast<uint8_t>(slot);
+    // (a bundle as its scrolls, one plain record each - the record's item count counts them all)
+    int records = 0;
+    for (int k = 0; k < c.n_items; ++k) records += bundle::stored(c.items[k]) ? bundle::count(c.items[k]) : 1;
+    q[0xC9] = q[0x08] = static_cast<uint8_t>(records > 255 ? 255 : records);     // (0x08: the count DQK.EXE's loader goes by)
     bool ok = out.put(q, party::kQueenRecordSize);
     for (int k = 0; ok && k < c.n_items; ++k) {
         uint8_t it[kQueenItem];
+        if (bundle::stored(c.items[k])) {
+            for (int s = 0; ok && s < bundle::count(c.items[k]); ++s) {
+                party::queen_item_out(bundle::scroll(c.items[k], s), it);
+                ok = out.put(it, sizeof it);
+            }
+            continue;
+        }
         party::queen_item_out(c.items[k], it);
         ok = out.put(it, sizeof it);
     }
@@ -221,7 +280,7 @@ bool write_queen_char(Sink& out, const party::Character& c, dax::ByteSource* src
     return ok;
 }
 
-bool read_queen(dax::ByteSource& src, ecl::GameState& gs, Header& h, party::Party& p)
+bool read_queen(dax::ByteSource& src, ecl::GameState& gs, Header& h, party::Party& p, const QueenBundles* bundles)
 {
     if (src.size() < kQueenHead) return false;
     h = Header{};
@@ -252,7 +311,7 @@ bool read_queen(dax::ByteSource& src, ecl::GameState& gs, Header& h, party::Part
         if (!ok) break;
         at += party::kQueenRecordSize;
         party::Character& c = p.m[p.count];
-        ok = queen_member_in(src, rec, at, c);
+        ok = queen_member_in(src, rec, at, c, bundles, i);
         c.name(h.names[i], sizeof h.names[i]);
         if (ok) ++p.count;
     }

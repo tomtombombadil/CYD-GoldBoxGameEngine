@@ -385,10 +385,19 @@ stay in the session's scratch space, never in the repo.
     Auto Join Items, Keep Memorizing, Camp Fix, Coin Exchange, Flasks of
     Oil, Thrown Strength, Scroll Bundles, More Characters, Icon Portrait, Icon Gallery, Large Icon (320x240).
     (Scroll Bundles - Tom, 2026-11-28, `rules::kEnhBundles`: Secret's bundles
-    in every other DAX game but the Dark Queen's; there a bundle is its first
-    scroll's record marked in its name bytes, saved as the record then its
-    scrolls' - an original reading the file sees an empty scroll and the
-    scrolls; off: kept, shown as that scroll.)
+    in every other game (Tom, 2026-11-29: "for all games"); in the DAX games
+    a bundle is its first scroll's record marked in its name bytes, saved as
+    the record then its scrolls' - an original reading the file sees an empty
+    scroll and the scrolls; off: kept, shown as that scroll. The Dark Queen
+    (v0.240.0; claude/queen_bundle_facts.md): its program has Secret's
+    bundles (type 0x49, its words 77 "Bundle of" / 39 "Scroll") but never
+    makes one, and its loader drops every bundle it reads, scrolls and all
+    (DOSBox) - so Join makes them only with the switch on, a save holds a
+    bundle as its scrolls, plain records (0x08 / 0xC9 counting them; the
+    original loads them as scrolls), and _CYD/<folder>/QBUNDLEx.TXT ("member
+    record count" a line) which of them the engine puts back together as it
+    loads; off: they load as scrolls. A character file (.QCH) keeps the
+    scrolls only.)
     (Coin Exchange and Flasks of Oil - Tom, 2026-11-17: additions of ours,
     not 1E rules; the engine's `rules::enh` bits.)
   - AD&D 1E Rules (section 12): Magic Missile, Multi-Class Hit Points,
@@ -3415,12 +3424,17 @@ the game's Settings (As Original: all of them).
   a monster's steps wait nothing (150 ms each before). A script's text
   prints speed x 3 ms a letter (Pool x 10; 12 ms at every speed before;
   Treasures prints a page at once - its letter routine, GAME.EXE 0x6870,
-  has no wait, DOSBox; Gateway's / Dark Queen's letter waits not found -
-  theirs taken as x 3). A rest's messages ("has memorized", "Healed",
-  "interrupted") stay the game delay, as the originals' rest routine
-  (PoolRad GAME.OVR 0x2A332: speed x 225 ms; Curse 0x2B693 / 0x2B74B:
-  x 100; v0.196.2 - was ours, speed x 0.3 s), Readable Messages' 1 s
-  at least.
+  has no wait, DOSBox; Gateway's letter wait not found - taken as x 3;
+  the Dark Queen's read: x 3, its game delay x 100 - DQK.EXE's own
+  Delay(ms) counts its 72.8 Hz clock). A rest's messages ("has memorized",
+  "Healed", "interrupted") stay the game delay, as the originals' rest
+  routine (PoolRad GAME.OVR 0x2A332: speed x 225 ms; Curse 0x2B693 /
+  0x2B74B: x 100; v0.196.2 - was ours, speed x 0.3 s), Readable
+  Messages' 1 s at least. The Dark Queen has a second delay (DQK.EXE
+  0xD380, v0.240.0): table[speed] from its program (10, 100, 250, 500,
+  1,000 ... ms) - its "Healed" / "interrupted", and in fights "Casts a
+  Spell", the damage-from lines and the waiting 0xB14E lines ("lost a
+  spell" ...); its melee results the game delay x 2 as the others.
 - **Charm and lost levels in PoolRad** (Game Fixes, Tom 2026-11-11,
   Valhingen's vampire): PoolRad's fight end (no list of effects it takes
   away) keeps a charm's effect after the fight - with Game Fixes it ends

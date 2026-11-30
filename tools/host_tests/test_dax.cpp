@@ -5797,6 +5797,40 @@ static void test_party()
                 CHECK(savegame::read_queen(ns, qgs, qh, back) && back.m[1].rec[0x126] == 0x71 &&
                       back.m[1].ext[party::kExtQ5E] == 0x11 && back.m[0].rec[0x126] == 0);
             }
+            // A bundle (the Scroll Bundles Enhancement, queen_bundle_facts.md): written as its scrolls, one
+            // plain record each (0x08 / 0xC9 counting them - DQK.EXE drops its own type 0x49 bundles as it
+            // loads), and rebuilt from the groups beside the save as it's read
+            {
+                bundle::configure_own(77, 39, true);
+                static party::Party bp;
+                bp = qp;
+                party::Character& c = bp.m[0];             // (two items: 0x20.. and 0x21..)
+                c.items[0][0x2E] = 0x28;
+                c.items[1][0x2E] = 0x27;
+                CHECK(bundle::make(c.items[0]) && bundle::add(c.items[0], c.items[1]));
+                rules::remove_item(c, 1);
+                c.items[0][0x39] = 2;
+                CHECK(c.n_items == 1 && bundle::count(c.items[0]) == 2);
+                VecSink bs;
+                CHECK(savegame::write_queen(bs, qgs, qh, bp, nullptr));
+                const uint32_t it0 = savegame::kQueenHead + party::kQueenRecordSize;
+                CHECK(bs.v[savegame::kQueenHead + 8] == 2 && bs.v[savegame::kQueenHead + 0xC9] == 2 && bs.v[it0] == 0x28 &&
+                      bs.v[it0 + savegame::kQueenItem] == 0x27);
+                dax::MemorySource src(bs.v.data(), static_cast<uint32_t>(bs.v.size()));
+                static party::Party back;
+                CHECK(savegame::read_queen(src, qgs, qh, back) && back.m[0].n_items == 2);       // (no groups: two scrolls)
+                savegame::QueenBundles groups;
+                groups.g[0] = savegame::QueenBundles::Group{0, 0, 2};
+                groups.n = 1;
+                CHECK(savegame::read_queen(src, qgs, qh, back, &groups) && back.m[0].n_items == 1 &&
+                      bundle::is(back.m[0].items[0]) && bundle::count(back.m[0].items[0]) == 2 &&
+                      back.m[0].items[0][0x31] == 77 && back.m[0].items[0][0x2F] == 39 &&
+                      bundle::scroll(back.m[0].items[0], 1)[0x2E] == 0x27 && back.m[1].n_items == 1);
+                bundle::configure_own(77, 39, false);       // (Scroll Bundles off: the scrolls stay as they are)
+                CHECK(savegame::read_queen(src, qgs, qh, back, &groups) && back.m[0].n_items == 2);
+                bundle::configure(false, false);
+                bundle::clear();
+            }
             // the rest cut at the original's file size
             std::vector<uint8_t> big(q);
             big.insert(big.end(), 9000, 0x55);

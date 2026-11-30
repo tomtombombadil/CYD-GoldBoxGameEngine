@@ -476,6 +476,8 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   Journal Pop-Up / Tap to Stop Demo switches (always on). The settings file
   is SET2 (64 bytes; SET1 files read into its start, their Game Fixes off =
   every fix off). New switches: a page entry, a name, help ("?").
+- **Scroll Bundles is for all games** (Tom, 2026-11-29): the Dark Queen too - its saves hold a bundle as
+  plain scrolls (its own loader drops type 0x49 bundles) and `_CYD/<folder>/QBUNDLEx.TXT` the groups (SPEC 11).
 - **AD&D 1E Rules vs Game Fixes** (Tom, 2026-11-17): a rule of the 1st
   edition books the originals left out is an AD&D 1E Rule (`rules::adnd`,
   `Adnd` bits, `rules::adnd_info` - name, games, help): Magic Missile,

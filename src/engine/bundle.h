@@ -41,8 +41,16 @@ constexpr uint8_t kSecretType = 0x49;   // Secret's bundle item type (its ITEMS 
 // changes; the store stays.
 enum class Kind : uint8_t { None, Secret, Marked };
 void configure(bool secret, bool enhancement_on);
+// A game whose own program has bundles but never makes them (the Dark
+// Queen: DQK.EXE loads, casts from, halves and sells type 0x49 bundles -
+// queen_bundle_facts.md): its records are bundles as Secret's, with its
+// own words ("Bundle of", "Scroll"); Join makes them only with the
+// Enhancement on (`make`)
+void configure_own(uint8_t bundle_word, uint8_t scroll_word, bool make);
 Kind kind();
 inline bool on() { return kind() != Kind::None; }
+// Join may make bundles and add scrolls to them
+bool can_make();
 
 // Is this item record a bundle that works (in the game's way)?
 bool is(const uint8_t* r);

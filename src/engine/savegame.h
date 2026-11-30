@@ -96,11 +96,22 @@ bool write_dkk(Sink& out, const ecl::GameState& gs, const Header& h);
 constexpr uint32_t kQueenHead = kDarknessBlock + 15;
 constexpr uint32_t kQueenItem = 17, kQueenEffect = 9;
 constexpr uint32_t kQueenFile = 7965;   // (DQK.EXE's saves: always this size)
-bool read_queen(dax::ByteSource& src, ecl::GameState& gs, Header& h, party::Party& p);
+// Scroll bundles in the Dark Queen's saves (the Scroll Bundles Enhancement; queen_bundle_facts.md): DQK.EXE
+// drops every type 0x49 bundle it loads (its scrolls with it), so the engine writes a bundle as its scrolls,
+// one plain record each, and keeps which records form bundles beside the save (_CYD/<folder>/QBUNDLEx.TXT -
+// play): `at` the member's item record in the file, `count` the scrolls from there
+struct QueenBundles {
+    struct Group { uint8_t member, at, count; };
+    Group g[48];
+    int n = 0;
+};
+// (bundles: the groups to rebuild as the records are read - nullptr: none)
+bool read_queen(dax::ByteSource& src, ecl::GameState& gs, Header& h, party::Party& p,
+                const QueenBundles* bundles = nullptr);
 // Writes one: gs and h as read_queen reads them, the party's records - each
 // laid over its own record in `src` (a saved game holding the character by
 // that name: what the engine doesn't keep stays; else over zeros) - their
-// items and effects, then src's rest (none without a src).
+// items (a bundle as its scrolls) and effects, then src's rest (none without a src).
 bool write_queen(Sink& out, const ecl::GameState& gs, const Header& h, const party::Party& p, dax::ByteSource* src);
 void file_name_queen(char slot, char* out, size_t cap);
 // Its characters saved one by one (queen_facts_4.md 7; SAVE\NAME.QCH, Add's
