@@ -14591,7 +14591,8 @@ void pm_tap(int x, int y, pic::Canvas& c)
 // Reads the menu's words from the program (and GAME.OVR) and the save
 // folder from the game's configuration file
 // GOG's Secret: the save kinds found beside the game files (SAVGAMx.DAT, CHRDAT*, characters' .WHO / .STF /
-// .SFX, VAULT.DAT) copied into its new save folder - the originals stay where they are
+// .SFX, VAULT.DAT) moved into its save folder (Tom, 2026-11-29: "Move them into the SAVE folder" - one place
+// for the player's saves, to back up or carry to another device)
 bool secret_save_kind(const char* nm)
 {
     const size_t n = strlen(nm);
@@ -14601,32 +14602,72 @@ bool secret_save_kind(const char* nm)
     if (strcasecmp(nm, "VAULT.DAT") == 0) return true;
     return strcasecmp(ext, ".WHO") == 0 || strcasecmp(ext, ".STF") == 0 || strcasecmp(ext, ".SFX") == 0;
 }
+// (the same bytes in both: a copy left by v0.244.0)
+bool same_file(const char* x, const char* y)
+{
+    plat::File a = plat::open(x, "r"), b = plat::open(y, "r");
+    bool same = a && b && a.size() == b.size();
+    uint8_t ba[128], bb[128];
+    while (same) {
+        const int na = a.read(ba, sizeof ba), nb = b.read(bb, sizeof bb);
+        if (na != nb || (na > 0 && memcmp(ba, bb, static_cast<size_t>(na)) != 0)) same = false;
+        if (na <= 0) break;
+    }
+    if (a) a.close();
+    if (b) b.close();
+    return same;
+}
+bool copy_file(const char* from, const char* to)
+{
+    plat::File in = plat::open(from, "r");
+    if (!in) return false;
+    plat::File out = plat::open(to, "w");
+    bool ok = static_cast<bool>(out);
+    uint8_t buf[256];
+    for (int got; ok && (got = in.read(buf, sizeof buf)) > 0;)
+        ok = out.write(buf, static_cast<size_t>(got)) == static_cast<size_t>(got);
+    in.close();
+    if (out) out.close();
+    if (!ok) plat::remove(to);
+    return ok;
+}
 __attribute__((noinline)) void move_secret_saves()
 {
     char root[160];
     snprintf(root, sizeof root, "%s/%s", games::kRootDir, d->data_dir);
-    plat::File dir = plat::open(root, "r");
-    if (!dir || !dir.isDirectory()) return;
-    int copied = 0;
-    for (plat::File f = dir.openNextFile(); f; f = dir.openNextFile()) {
-        if (f.isDirectory()) continue;
-        const char* nm = f.name();
-        const char* slash = strrchr(nm, '/');
-        if (slash) nm = slash + 1;
-        if (!secret_save_kind(nm)) continue;
-        char to[200];
-        snprintf(to, sizeof to, "%s/%s", d->save_dir, nm);
-        plat::File out = plat::open(to, "w");
-        if (!out) continue;
-        uint8_t buf[256];
-        bool ok = true;
-        for (int got; ok && (got = f.read(buf, sizeof buf)) > 0;) ok = out.write(buf, static_cast<size_t>(got)) == static_cast<size_t>(got);
-        out.close();
-        if (!ok) plat::remove(to);
-        else ++copied;
+    if (strcasecmp(root, d->save_dir) == 0) return;     // (a release whose save folder is the game's own)
+    // (the names first, the folder closed: nothing moved while it is being read)
+    constexpr int kMax = 160;
+    char (*names_)[13] = static_cast<char(*)[13]>(malloc(sizeof(char[13]) * kMax));
+    if (!names_) return;
+    int n = 0;
+    {
+        plat::File dir = plat::open(root, "r");
+        if (dir && dir.isDirectory())
+            for (plat::File f = dir.openNextFile(); f && n < kMax; f = dir.openNextFile()) {
+                if (f.isDirectory()) continue;
+                const char* nm = f.name();
+                const char* slash = strrchr(nm, '/');
+                if (slash) nm = slash + 1;
+                if (strlen(nm) < 13 && secret_save_kind(nm)) strlcpy(names_[n++], nm, 13);
+            }
+        if (dir) dir.close();
     }
-    dir.close();
-    plat::log("[play] Secret's save folder made: %d files copied in\n", copied);
+    int moved = 0, kept = 0;
+    for (int i = 0; i < n; ++i) {
+        char from[200], to[200];
+        snprintf(from, sizeof from, "%s/%s", root, names_[i]);
+        snprintf(to, sizeof to, "%s/%s", d->save_dir, names_[i]);
+        if (plat::exists(to)) {
+            // (in both: the root's goes when it is the same file; a different one stays, logged)
+            if (same_file(from, to)) plat::remove(from), ++moved;
+            else ++kept, plat::log("[play] %s: a different one in the save folder - left beside the game\n", names_[i]);
+            continue;
+        }
+        if (plat::rename(from, to) || (copy_file(from, to) && plat::remove(from))) ++moved;
+    }
+    free(names_);
+    if (n) plat::log("[play] Secret's saves moved into its save folder: %d (%d left)\n", moved, kept);
 }
 
 __attribute__((noinline)) void load_party_text(dax::ByteSource& exe, const exepack::Info& info)
@@ -15134,8 +15175,17 @@ __attribute__((noinline)) void load_party_text(dax::ByteSource& exe, const exepa
     // GOG's Secret: BLADES.CFG names C:\SAVE\, which isn't there - its sample party is beside the game's
     // files. Made as the original makes it at its first save (Tom, 2026-11-29: "Make it work like the other
     // games" - until v0.244.0 the engine saved beside the game files, where the original never looks), the
-    // saves found beside the game files copied in (the sample, and ours from before)
-    if (!plat::exists(d->save_dir) && secret_files() && plat::mkdir(d->save_dir)) move_secret_saves();
+    // saves found beside the game files moved in (the sample, ours from before)
+    if (secret_files() && (plat::exists(d->save_dir) || plat::mkdir(d->save_dir))) {
+        // (a save beside the game files: some to move - the sample at the first start, or a copy left by v0.244.0)
+        bool any = false;
+        for (char slot = 'A'; slot <= 'J' && !any; ++slot) {
+            char p[200];
+            snprintf(p, sizeof p, "%s/%s/SAVGAM%c.DAT", games::kRootDir, d->data_dir, slot);
+            any = plat::exists(p);
+        }
+        if (any) move_secret_saves();
+    }
 }
 
 // ---- the script host ------------------------------------------------------------

@@ -3598,8 +3598,10 @@ the game's Settings (As Original: all of them).
   Mouse/Joystick isn't shown (nothing to set up: taps are the mouse);
   when BLADES.CFG's save folder (C:\SAVE\) isn't on the card it is made, as
   the original makes it at its first save, and the saves beside the game
-  files (GOG's sample party, ours from before v0.244.0) are copied in - the
-  original then sees the engine's saves (Tom, 2026-11-29).
+  files (GOG's sample party, ours from before v0.244.0) are MOVED in - one
+  place for the player's saves; the original then sees the engine's saves
+  (Tom, 2026-11-29). v0.244.0's copies: removed beside the game when the same
+  bytes are in SAVE (a different one stays, logged).
   Its temple's Raise Dead: as the original since v0.116.4 (a point of
   Constitution, own and in use, the maximum hit points kept - DOSBox).
   Heal's two lines show together (rows 21-22), the original one after the

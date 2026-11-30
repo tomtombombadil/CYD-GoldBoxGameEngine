@@ -1079,7 +1079,8 @@ the Project as claude/TODO.md.
       Treasures, Queen unchanged (their saves loaded).
 - [x] v0.244.0 **GOG Secret's save folder** (Tom, 2026-11-29: "Make it work like the other games"): BLADES.CFG
       names C:\SAVE\, which GOG's folder lacks - the engine now makes it (as the original does at its first save)
-      and copies the saves beside the game files into it (the sample party, ours from before); its saves go there.
+      and moves the saves beside the game files into it (v0.244.1, Tom: "don't leave the originals where they
+      were" - one place to back up or move; v0.244.0's copies cleared too); its saves go there.
       Checked: playsim save A -> B in SAVE\, the original loads B from SAVE\ untouched (DOSBox).
 - [x] v0.232.0 **Gateway's own item / spell code against Curse's** (Tom, 2026-11-29: "Fill that gap", then
       "finish those up"). Compared: every routine of Gateway's GAME.OVR overlays for attacks (0x15FF5),
