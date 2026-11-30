@@ -1,0 +1,44 @@
+{
+ "CURSE": [
+  {
+   "map": "GEO6.DAX:69",
+   "page": 25,
+   "cx": [
+    0.5378963950005164,
+    0,
+    0,
+    0,
+    0.2523995455014978,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "cy": [
+    0.09669059011164276,
+    0.32509303561935143,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "name_box": [
+    414.0,
+    515.0,
+    562.0,
+    575.0
+   ],
+   "name": "Teshwave Ruins",
+   "w": 24,
+   "h": 15,
+   "layout": "teshwave.json",
+   "regions": "teshwave_regions.json"
+  }
+ ],
+ "_": "Maps drawn by the cluebook in their real layout (larger than the game's 16 x 16, its parts placed as the book draws them - layout/README.md): the book's grid on its page (fractions of the page picture, as maketable.py's rows), the name's box (points from the page's foot), the name as printed (the text layer misreads it), the grid's size, and the files placing the game's squares on it. maketable.py adds them to their book; makelayouts.py writes src/engine/cluebook_layouts.cpp. Positions only."
+}

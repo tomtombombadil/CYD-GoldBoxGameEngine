@@ -147,6 +147,21 @@ void grid_point(const Map& m, float u, float v, float* x, float* y)
     *y = poly(m.cy, u, v);
 }
 
+const Layout* layout(games::Game game, uint8_t geo, uint8_t block)
+{
+    for (int i = 0; i < kLayoutCount; ++i)
+        if (kLayouts[i].game == game && kLayouts[i].geo == geo && kLayouts[i].block == block) return &kLayouts[i];
+    return nullptr;
+}
+
+bool laid(const Layout& l, int x, int y, int* u, int* v)
+{
+    if (x < 0 || y < 0 || x >= 16 || y >= 16 || l.at[y * 16 + x] == kNowhere) return false;
+    *u = l.at[y * 16 + x] & 0xFF;
+    *v = l.at[y * 16 + x] >> 8;
+    return true;
+}
+
 void tidy_name(const char* in, char* out, size_t cap)
 {
     if (!cap) return;

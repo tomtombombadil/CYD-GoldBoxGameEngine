@@ -49,6 +49,40 @@ NAME_FIX = {
 }
 
 
+GAME_ID = {'POOLRAD': 'PoolOfRadiance', 'CURSE': 'CurseOfTheAzureBonds', 'SECRET': 'SecretOfTheSilverBlades',
+           'Pools_of_Darkness': 'PoolsOfDarkness', 'Champions_of_Krynn': 'ChampionsOfKrynn',
+           'Death_Knights_of_Krynn': 'DeathKnightsOfKrynn', 'Gateway_to_the_Savage_Frontier': 'GatewayToTheSavageFrontier',
+           'Treasures_of_the_Savage_Frontier': 'TreasuresOfTheSavageFrontier'}
+
+
+def layouts_cpp():
+    """kLayouts from layout/rows.json: each laid-out map's squares on the book's grid (y * 16 + x -> v << 8 | u,
+    0xFFFF: not drawn there). Two game squares may share a book square (where the book and the game differ)."""
+    import os
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'layout')
+    lay = os.path.join(here, 'rows.json')
+    rows = json.load(open(lay)) if os.path.exists(lay) else {}
+    L, T = [], []
+    for g, rs in rows.items():
+        if g == '_': continue
+        for r in rs:
+            f, b = r['map'].split(':')
+            num = int(re.search(r'(\d+)', f)[1]) if re.search(r'\d', f) else 0
+            regs = json.load(open(os.path.join(here, r['regions'])))
+            off = json.load(open(os.path.join(here, r['layout'])))
+            at = [0xFFFF] * 256
+            for k, (ox, oy) in sorted(off.items(), key=lambda kv: int(kv[0][1:])):
+                for x, y in regs[k]:
+                    u, v = x + ox, y + oy
+                    if 0 <= u < r['w'] and 0 <= v < r['h'] and at[y * 16 + x] == 0xFFFF: at[y * 16 + x] = v << 8 | u
+            nm = f'kAt_{num}_{b}'
+            L.append(f'const uint16_t {nm}[256] = {{   // {r["map"]}')
+            for y in range(16): L.append('    ' + ', '.join(f'0x{a:04X}' for a in at[y * 16:y * 16 + 16]) + ',')
+            L.append('};')
+            T.append(f'    {{games::Game::{GAME_ID[g]}, {num}, {b}, {r["w"]}, {r["h"]}, {nm}}},')
+    return L, T
+
+
 def page_info(pdf):
     """The page count and each page's size in points (they differ within a book: a cover, then spreads)."""
     t = subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout
@@ -198,6 +232,16 @@ def main():
                         fx = np.array(pc['cx']) / (pw * DPI / 72.0)
                         fy = np.array(pc['cy']) / (ph * DPI / 72.0)
                     maps.append((num, int(b), pc['page'], fx, fy, None, name, pc['name'] or None, tuple(r), rank))
+        # The maps laid out as the book draws them (layout/rows.json: larger than 16 x 16, the game's squares placed
+        # on the book's grid by src/engine/cluebook_layouts.cpp): a row each, its own grid's size
+        lay = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'layout', 'rows.json')
+        for r in (json.load(open(lay)).get(g, []) if os.path.exists(lay) else []):
+            f, b = r['map'].split(':')
+            num = int(re.search(r'(\d+)', f)[1]) if re.search(r'\d', f) else 0
+            maps = [m for m in maps if m[6] != r['map']]
+            maps.append((num, int(b), r['page'], np.array(r['cx']), np.array(r['cy']), tuple(r['name_box']) + ('',),
+                         r['map'], r['name'], (0, 0, r['w'], r['h']), 0, (r['w'], r['h'])))
+        maps = [m if len(m) == 11 else m + (None,) for m in maps]
         # (a map's rows in a row - its pieces put together - the maps in the order of their first page)
         firsts = {}
         for m in maps:
@@ -215,16 +259,18 @@ def main():
          '#include "cluebook.h"', '', 'namespace cluebook {', 'namespace {']
     for bi, (game, n, asp, maps, pdf, lg) in enumerate(books):
         L.append(f'const Map kMaps{bi}[] = {{')
-        for num, b, page, fx, fy, nb, name, fix, rect, rank in maps:
+        for num, b, page, fx, fy, nb, name, fix, rect, rank, size in maps:
             if rank and not rect: rect = (0, 0, 16, 16)
             if rect and not rank and tuple(rect) == (0, 0, 16, 16) and fix is not None and nb is None and page: rect = None
             box = f'{{{nb[0]:.1f}f, {nb[1]:.1f}f, {nb[2]:.1f}f, {nb[3]:.1f}f}}' if nb else '{0, 0, 0, 0}'
             L.append(f'    {{{num}, {b}, {page}, {{' + ', '.join(flt(v) for v in fx) + '}, {' +
                      ', '.join(flt(v) for v in fy) + f'}}, {box}, ' +
                      ('nullptr' if fix is None else '"' + fix.replace('"', '\\"') + '"') +
-                     (f', {rect[0]}, {rect[1]}, {rect[2]}, {rect[3]}' if rect else '') + (f', {rank}' if rank else '') +
+                     (f', {rect[0]}, {rect[1]}, {rect[2]}, {rect[3]}' if rect else '') + (f', {rank}' if rank and not size else '') + (f', {rank}, {size[0]}, {size[1]}' if size else '') +
                      f'}},   // {name}')
         L.append('};')
+    LL, LT = layouts_cpp()
+    L += LL
     L.append('}  // namespace')
     L.append('')
     L.append('const Book kBooks[] = {')
@@ -232,6 +278,11 @@ def main():
         L.append(f'    {{games::Game::{game}, {n}, {asp:.4f}f, kMaps{bi}, {len(maps)}, {lg}}},')
     L.append('};')
     L.append(f'const int kBookCount = {len(books)};')
+    L.append('')
+    L.append('const Layout kLayouts[] = {')
+    L += LT
+    L.append('};')
+    L.append(f'const int kLayoutCount = {len(LT)};')
     L.append('')
     L.append('}  // namespace cluebook')
     # (the Dark Queen's rows are queen.py's: kept as they were)

@@ -62,6 +62,25 @@ struct Book {
 extern const Book kBooks[];
 extern const int kBookCount;
 
+// A map the book draws as the place really is (Tom, 2026-11-30: "lay out the maps the way the cluebook has them"):
+// the games pack a place's parts into one 16 x 16 map, joined by doors and stairs that move the party (play::
+// map_portal); the book draws the parts where they lie - Curse's Teshwave ruins 24 x 15. Its Map row is the book's
+// grid (w x h); this puts each game square on it (made by tools/cluebook/maketable.py from tools/cluebook/layout/ -
+// positions only)
+struct Layout {
+    games::Game     game;
+    uint8_t         geo, block;     // the map (as Map's)
+    uint8_t         w, h;           // the book's grid
+    const uint16_t* at;             // [y * 16 + x]: the game square's place, v << 8 | u; kNowhere: not drawn there
+};
+constexpr uint16_t kNowhere = 0xFFFF;
+extern const Layout kLayouts[];
+extern const int kLayoutCount;
+// That map's layout; nullptr: drawn square for square
+const Layout* layout(games::Game game, uint8_t geo, uint8_t block);
+// The game square (x, y)'s place on the book's grid; false: not drawn there
+bool laid(const Layout& l, int x, int y, int* u, int* v);
+
 // The maps' keys (Tom, 2026-11-29: the cluebook's numbered entries in the Crystal Ball): for an edition, which maps
 // each key section is for, and where each entry's words are printed (cluebook_keys.cpp, made by tools/cluebook/
 // keys.py - positions only; the words are read from the player's PDF at the scan)

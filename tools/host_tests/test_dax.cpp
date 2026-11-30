@@ -10642,6 +10642,23 @@ static void test_cluebook()
                 CHECK(m.x1 <= o.x0 || o.x1 <= m.x0 || m.y1 <= o.y0 || o.y1 <= m.y0);
             }
         }
+    // (a map laid out as the book draws it - Curse's Teshwave ruins, 24 x 15: its row the book's grid, each square on
+    // it inside the grid, the rubbled room's Exit square - game 6,10 - at the book's 2,14 - Tom, 2026-11-30)
+    for (int i = 0; i < cluebook::kLayoutCount; ++i) {
+        const cluebook::Layout& l = cluebook::kLayouts[i];
+        CHECK(cluebook::layout(l.game, l.geo, l.block) == &l);
+        for (int s = 0; s < 256; ++s) {
+            int u, v;
+            if (cluebook::laid(l, s % 16, s / 16, &u, &v)) CHECK(u < l.w && v < l.h);
+        }
+    }
+    {
+        const cluebook::Layout* t = cluebook::layout(games::Game::CurseOfTheAzureBonds, 6, 69);
+        int u = -1, v = -1;
+        CHECK(t && t->w == 24 && t->h == 15 && cluebook::laid(*t, 6, 10, &u, &v) && u == 2 && v == 14);
+        CHECK(!cluebook::layout(games::Game::CurseOfTheAzureBonds, 6, 68));
+        CHECK(!(t && cluebook::laid(*t, 16, 0, &u, &v)));
+    }
     {
         const cluebook::Book* curse = cluebook::find(games::Game::CurseOfTheAzureBonds, 27);
         int pieces = 0;
@@ -10713,8 +10730,12 @@ static void test_cluebook()
         }
         for (int b = 0; b < cluebook::kBookCount; ++b)
             if (cluebook::kBooks[b].game != games::Game::DarkQueenOfKrynn)
-                for (int i = 0; i < cluebook::kBooks[b].n; ++i)
-                    CHECK(cluebook::kBooks[b].maps[i].w == 16 && cluebook::kBooks[b].maps[i].h == 16);
+                for (int i = 0; i < cluebook::kBooks[b].n; ++i) {
+                    // (16 x 16 - but a map laid out as the book draws it: its layout's grid)
+                    const cluebook::Map& m = cluebook::kBooks[b].maps[i];
+                    const cluebook::Layout* l = cluebook::layout(cluebook::kBooks[b].game, m.geo, m.block);
+                    CHECK(l ? m.w == l->w && m.h == l->h : m.w == 16 && m.h == 16);
+                }
     }
 }
 

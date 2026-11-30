@@ -4020,10 +4020,12 @@ the Project as claude/TODO.md.
       Tower 0.57 at (610, -111) on page 25.
 - [ ] **Maps laid out as the cluebooks lay them out** (Tom, 2026-11-30 09:39: "Let's try to lay out the maps the way
       the cluebook has them"; stairs drawn as option A's rungs - up / down; no portal symbol unless the story calls it
-      a portal; paired letters only as a fallback). Tools: tools/cluebook/layout (README). Teshwave: 10 of 31 regions
-      placed and checked by eye; the headstone yards next. Then the engine (Map rows with an offset into a picture
-      larger than 16 x 16, the scan's CLUEMAPS.TXT saying where each square goes) and the port (the party's arrow by
-      that, the drawn map in that layout, a map larger than 16 x 16 shown well).
+      a portal; paired letters only as a fallback). Tools: tools/cluebook/layout (README). **v0.252.0: Teshwave laid
+      out** - 15 regions on the book's page 25 (checked by eye); the Map row is the book's 24 x 15 grid, `cluebook::
+      Layout` (kLayouts, from layout/rows.json by maketable.py) puts each game square on it; the port draws the arrow
+      and its own map by it (PM). Left in Teshwave: the book's 2,7 - 2,8, its east room (21 - 23, 10 - 11) and the
+      low room (9 - 14, 12 - 13) - no region fits (the book and the game differ; another page?); g2 and g17 share
+      book 5,2 - 5,3. Next: the Flying Citadel (the tower levels by the stairs' chain), then the other packed maps.
 - [ ] Exits (Tom 20:14: a shaded square, key word "Exit"): the squares whose step leaves for another map. Tried
       2026-11-27 (branch wip-exits: Vm::probe_exit - the arrival run (entry 1) and a step off the edge (entry 0, 0x7ED5),
       words passed, menus' first answer, PARTYSTRENGTH / the surprise rolls followed; NEWECL / LOAD FILES of another

@@ -3679,6 +3679,11 @@ the game's Settings (As Original: all of them).
   positions only, plus the names the books' OCR misread) cut from the player's own PDF at the scan, straightened,
   with the area's name read from the PDF's text; `play::map_source` names the map shown. No legend words under the
   map (Tom: the symbols say it).
+  v0.252.0 (Tom, 2026-11-30: "lay out the maps the way the cluebook has them"): **maps laid out as the place
+  really is** - the games pack a place's parts into one 16 x 16 map joined by doors that move the party
+  (`play::map_portal`); a book may draw it as it lies (Curse's Teshwave ruins: 24 x 15). Its Map row is the book's
+  grid (w x h); `cluebook::Layout` (`kLayouts`, `layout()`, `laid()`) puts each game square on it (kNowhere: the book
+  doesn't draw it there) - made by maketable.py from tools/cluebook/layout/rows.json and the regions' placing.
   v0.228.0 (Tom, 2026-11-28): **maps drawn in pieces** - a cluebook may draw one 16 x 16 map as several pieces
   (Curse's Tilverton City and Thieves' Guild its halves, the Sewers three strips, the Wizard's Tower five levels side
   by side, Haptooth and the Cave of the Dracolich on two pages, the Dagger Falls Dungeon and Caverns interlocking):
