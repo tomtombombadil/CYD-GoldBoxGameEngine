@@ -246,6 +246,11 @@ void box_text(const pdf::TextLine* lines, int n, const float box[4], const char*
         size_t p = 1;
         while (out[p] == '.' || out[p] == ' ') ++p;
         memmove(out, out + p, strlen(out + p) + 1);
+    } else if (label[0] == '1' && isdigit(static_cast<unsigned char>(label[1])) && !label[2] && out[0] == label[1] &&
+               out[1] == ' ') {
+        memmove(out, out + 2, strlen(out + 2) + 1);     // (the tens' 1 cut off by the scan's edge - Treasures)
+    } else if (label[0] == '1' && !label[1] && (out[0] == 'I' || out[0] == 'l') && out[1] == ' ') {
+        memmove(out, out + 2, strlen(out + 2) + 1);     // (the OCR's "I" for 1 - Treasures)
     } else if (label[0] && out[0] == label[0]) {
         size_t p = 0;
         for (;;) {
@@ -261,6 +266,11 @@ void box_text(const pdf::TextLine* lines, int n, const float box[4], const char*
             p = out[q] ? q + 1 : q;
         }
         if (p) memmove(out, out + p, strlen(out + p) + 1);
+    } else if (isdigit(static_cast<unsigned char>(label[0])) && isdigit(static_cast<unsigned char>(out[0]))) {
+        // (a number the OCR misread - Treasures' "1" for 7, "11" for 17: the entry placed by its order)
+        size_t p = 1;
+        if (isdigit(static_cast<unsigned char>(out[1]))) p = 2;
+        if (out[p] == ' ' && isupper(static_cast<unsigned char>(out[p + 1]))) memmove(out, out + p + 1, strlen(out + p + 1) + 1);
     }
     // (spaces before stops and commas, doubled spaces)
     size_t w = 0;
@@ -522,6 +532,58 @@ const KeyFix kKeyFixes[] = {
     {games::Game::Unknown, "I f", "If"},
     {games::Game::Unknown, "offwith", "off with"},
     {games::Game::Unknown, "opensthe", "opens the"},
+    {games::Game::TreasuresOfTheSavageFrontier, "anives", "arrives"},
+    {games::Game::TreasuresOfTheSavageFrontier, "baning", "barring"},
+    {games::Game::TreasuresOfTheSavageFrontier, "party's chann", "party's charm"},
+    {games::Game::TreasuresOfTheSavageFrontier, "(hann", "(harm"},
+    {games::Game::TreasuresOfTheSavageFrontier, "declpher", "decipher"},
+    {games::Game::TreasuresOfTheSavageFrontier, "efreed", "efreet"},
+    {games::Game::TreasuresOfTheSavageFrontier, "emple of Tymora", "temple of Tymora"},
+    {games::Game::TreasuresOfTheSavageFrontier, "etdns", "ettins"},
+    {games::Game::TreasuresOfTheSavageFrontier, "ffer useful", "offer useful"},
+    {games::Game::TreasuresOfTheSavageFrontier, "flankblack-robed", "flank black-robed"},
+    {games::Game::TreasuresOfTheSavageFrontier, "golern", "golem"},
+    {games::Game::TreasuresOfTheSavageFrontier, "helpl", "help!"},
+    {games::Game::TreasuresOfTheSavageFrontier, "kamfults", "karnfults"},
+    {games::Game::TreasuresOfTheSavageFrontier, "keyevents", "key events"},
+    {games::Game::TreasuresOfTheSavageFrontier, "neootyughs", "neo-otyughs"},
+    {games::Game::TreasuresOfTheSavageFrontier, "priorlocations", "prior locations"},
+    {games::Game::TreasuresOfTheSavageFrontier, "T riboar", "Triboar"},
+    {games::Game::TreasuresOfTheSavageFrontier, "slayliving", "slay living"},
+    {games::Game::TreasuresOfTheSavageFrontier, "tavem", "tavern"},
+    {games::Game::TreasuresOfTheSavageFrontier, "cavems", "caverns"},
+    {games::Game::TreasuresOfTheSavageFrontier, "yed and ice", "yeti and ice"},
+    {games::Game::TreasuresOfTheSavageFrontier, "undeadcontrolled", "undead-controlled"},
+    {games::Game::TreasuresOfTheSavageFrontier, "monsterspells", "monster spells"},
+    {games::Game::TreasuresOfTheSavageFrontier, "attackthe", "attack the"},
+    {games::Game::TreasuresOfTheSavageFrontier, "neubalizepoison", "neutralize poison"},
+    {games::Game::TreasuresOfTheSavageFrontier, "Hosdower", "Hosttower"},
+    {games::Game::TreasuresOfTheSavageFrontier, "himjoin", "him join"},
+    {games::Game::TreasuresOfTheSavageFrontier, "willjoin", "will join"},
+    {games::Game::TreasuresOfTheSavageFrontier, "tojoin", "to join"},
+    {games::Game::TreasuresOfTheSavageFrontier, "orJarbarkas", "or Jarbarkas"},
+    {games::Game::TreasuresOfTheSavageFrontier, "dustfilled", "dust-filled"},
+    {games::Game::TreasuresOfTheSavageFrontier, "blackrobers", "black-robed"},
+    {games::Game::TreasuresOfTheSavageFrontier, "hillgiants", "hill giants"},
+    {games::Game::TreasuresOfTheSavageFrontier, "greenhags", "green hags"},
+    {games::Game::TreasuresOfTheSavageFrontier, "greenhag", "green hag"},
+    {games::Game::TreasuresOfTheSavageFrontier, "IfSiulajia", "If Siulajia"},
+    {games::Game::TreasuresOfTheSavageFrontier, "FYeezefire", "Freezefire"},
+    {games::Game::TreasuresOfTheSavageFrontier, "Mremine", "Firemine"},
+    {games::Game::TreasuresOfTheSavageFrontier, "Geildan's", "Geildarr's"},
+    {games::Game::TreasuresOfTheSavageFrontier, "Uorkh", "Llorkh"},
+    {games::Game::TreasuresOfTheSavageFrontier, "Mintam", "Mintarn"},
+    {games::Game::TreasuresOfTheSavageFrontier, "1of the", "of the"},
+    {games::Game::TreasuresOfTheSavageFrontier, "T1to check", "to check"},
+    {games::Game::TreasuresOfTheSavageFrontier, "1ho ere", "here"},
+    {games::Game::TreasuresOfTheSavageFrontier, "ot attack him", "not attack him"},
+    {games::Game::TreasuresOfTheSavageFrontier, "This Is", "This is"},
+    {games::Game::TreasuresOfTheSavageFrontier, "Inside.", "inside."},
+    {games::Game::TreasuresOfTheSavageFrontier, "Ifthe", "If the"},
+    {games::Game::TreasuresOfTheSavageFrontier, "ofthe", "of the"},
+    {games::Game::TreasuresOfTheSavageFrontier, "byAmanitas", "by Amanitas"},
+    {games::Game::TreasuresOfTheSavageFrontier, "forces ofZhentil", "forces of Zhentil"},
+    {games::Game::TreasuresOfTheSavageFrontier, "number ofyell", "number of yeti"},
     {games::Game::PoolOfRadiance, "causetrouble", "cause trouble"},
     {games::Game::PoolOfRadiance, "himI", "him!"},
     {games::Game::PoolOfRadiance, "southem", "southern"},
@@ -646,6 +708,11 @@ bool glued(const char* w, size_t n, size_t* cut)
     for (const char* h : heads) {
         const size_t hl = strlen(h);
         if (n <= hl + 1 || strncmp(w, h, hl) != 0) continue;
+        // ("ofcold", "oflightning": no English word but "off..." / "oft..." begins "of" and goes on 4 letters more)
+        if (!strcmp(h, "of") && n >= hl + 4 && w[hl] != 'f' && w[hl] != 't' && islower(static_cast<unsigned char>(w[hl]))) {
+            *cut = hl;
+            return true;
+        }
         if (!strcmp(h, "of") && isupper(static_cast<unsigned char>(w[hl])) && islower(static_cast<unsigned char>(w[hl + 1]))) {
             *cut = hl;
             return true;
@@ -717,8 +784,9 @@ void read_keys(games::Game game, int n_pages, dax::ByteSource& src, pdf::Doc& do
         if (kKeyBooks[i].game == game && kKeyBooks[i].pages == n_pages) kb = &kKeyBooks[i];
     if (!kb) return;
     PageLines* pl = new (std::nothrow) PageLines;
-    char* words = static_cast<char*>(malloc(2048));
-    char* part = static_cast<char*>(malloc(1024));
+    const size_t kWords = 4096, kPart = 3072;      // (Treasures' longest entries pass 1,000 letters a box)
+    char* words = static_cast<char*>(malloc(kWords));
+    char* part = static_cast<char*>(malloc(kPart));
     if (!pl || !words || !part) {
         delete pl;
         free(words);
@@ -742,13 +810,13 @@ void read_keys(games::Game game, int n_pages, dax::ByteSource& src, pdf::Doc& do
                 pl->done();
             }
             const float box[4] = {b.box[0] / 8.0f - 1, b.box[1] / 8.0f - 1, b.box[2] / 8.0f + 1, b.box[3] / 8.0f + 1};
-            box_text(pl->l, pl->n, box, j == i ? k.label : "", part, 1024);
+            box_text(pl->l, pl->n, box, j == i ? k.label : "", part, kPart);
             if (!part[0]) continue;
             const size_t a = strlen(words);
             const bool join = a > 1 && words[a - 1] == '-' && islower(static_cast<unsigned char>(part[0]));
-            snprintf(words + a - (join ? 1 : 0), 2048 - a, "%s%s", a && !join ? " " : "", part);
+            snprintf(words + a - (join ? 1 : 0), kWords - a + (join ? 1 : 0), "%s%s", a && !join ? " " : "", part);
         }
-        fix_key(game, words, 2048);
+        fix_key(game, words, kWords);
         if (words[0])
             for (int m = 0; m < kb->nmaps; ++m)
                 if (kb->maps[m].section == k.section)

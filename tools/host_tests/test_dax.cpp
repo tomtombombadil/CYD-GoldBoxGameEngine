@@ -10699,8 +10699,10 @@ static void test_cluebook()
         cluebook::box_text(l, 4, box, "3", out, sizeof out);
         CHECK(strcmp(out, "An old woman and child are burying their relatives.") == 0);
         // (Death Knights' numbers: "10 .", "6-8.", "1,", "X.")
-        const char* nums[5][3] = {{"10 . The inn.", "10", "The inn."}, {"6-8. Undead.", "6-8", "Undead."},
-                                  {"1, The gate.", "1", "The gate."}, {"X. After it.", "X", "After it."}, {"4E. The Auction.", "4", "The Auction."}};
+        const char* nums[8][3] = {{"10 . The inn.", "10", "The inn."}, {"6-8. Undead.", "6-8", "Undead."},
+                                  {"1, The gate.", "1", "The gate."}, {"X. After it.", "X", "After it."}, {"4E. The Auction.", "4", "The Auction."},
+                                  {"I Barge shop.", "1", "Barge shop."}, {"4 The area.", "14", "The area."},
+                                  {"1 This room.", "7", "This room."}};
         for (auto& nn : nums) {
             pdf::TextLine one = l[0];
             one.text = nn[0];

@@ -183,7 +183,8 @@ def legend(rows, pdf, p0, p1):
                                 (len(l['w']) >= 2 and len(flat) > 8 and t.upper() == t and not LABEL.match(t.split()[0]))):
             cur = None      # (Pool of Radiance's "Finale:" / "Where You Can Rest" after the last entry, a page's
             continue        # heading in capitals)
-        if re.match(r'^map(lo|l0)', flat) and len(flat) <= 16:     # (and the OCR's "Map LOcauons")
+        if (re.match(r'^map(lo|l0)', flat) and len(flat) <= 16) or flat == 'events':
+            # (and the OCR's "Map LOcauons"; Treasures' "Events:")
             if not sections or sections[-1]['open']:
                 # (no Synopsis before it - Pool of Radiance's "Storyline", its drop capital garbled: a section of
                 # its own, named by its page's heading - the page's first line in a larger type)
@@ -231,8 +232,12 @@ def legend(rows, pdf, p0, p1):
         # (the OCR's doubled digit - Pool of Radiance's "44." after 3)
         if ws_ and re.match(r'^(\d)\1$', ws_[0]) and int(ws_[0][0]) == last + 1:
             ws_ = [ws_[0][0]] + ws_[1:]
+        if len(ws_) > 1 and ws_[0] in ('I', 'l') and last == 0 and ws_[1][:1].isupper():
+            ws_ = ['1'] + ws_[1:]               # (the OCR's "I" for the first entry's 1 - Treasures)
         if len(ws_) > 2 and ws_[0] in ('A', 'Al') and ws_[1] == '.' and last == 3:
             ws_ = ['4'] + ws_[2:]               # (the OCR's "Al ." for "4.")
+        if len(ws_) > 1 and re.match(r'^\d$', ws_[0]) and int(ws_[0]) + 10 == last + 1 and ws_[1][:1].isupper():
+            ws_ = [str(int(ws_[0]) + 10)] + ws_[1:]     # (the tens' 1 cut off with the scan's edge - Treasures' 14 - 18)
         first = ws_[0] if ws_ else ''
         m = LABEL.match(first)
         second = ws_[1] if len(ws_) > 1 else ''
@@ -248,6 +253,11 @@ def legend(rows, pdf, p0, p1):
             es.append(cur)
         elif len(ws_) > 1 and ws_[0] == 'X.' and ws_[1][:1].isupper() and not ws_[1].isupper() and es:
             cur = {'n': 'X', 'boxes': [], 'text': ''}      # (Death Knights' Kalaman: an X on the map)
+            es.append(cur)
+        elif m and second and second[0].isupper() and len(second.strip('.,:;')) >= 2 and int(m.group(1)) <= last and \
+                cur is not None and abs(l['x0'] - l.get('c0', l['x0'])) < 8:
+            # (a number the OCR misread out of order - Treasures' "11" for 17, "1" for 7: placed by order below)
+            cur = {'n': None, 'boxes': [], 'text': '', 'misread': True}
             es.append(cur)
         elif re.match(r'^\d{1,3}$', t.strip()):
             continue    # (a page number)
@@ -289,6 +299,21 @@ def legend(rows, pdf, p0, p1):
             a = int(re.findall(r'\d+', out[-1]['n'])[-1]) if out and re.search(r'\d', out[-1]['n']) else 0
             b = int(re.match(r'\d+', es[j]['n']).group(0)) if j < len(es) and es[j]['n'][:1].isdigit() else None
             run = es[i:j]
+            mis = [r for r in run if r.get('misread')]
+            if b is not None and a and b - a - 1 != len(run) and b - a - 1 == len(mis) and run[0].get('misread'):
+                # (more paragraphs than numbers left out, as many misread numbers as those: each misread number an
+                # entry, the paragraphs after it its going on)
+                for r in run:
+                    if r.get('misread'):
+                        r['n'] = str(a + 1 + mis.index(r))
+                        r['guessed'] = True
+                        out.append(r)
+                    else:
+                        out[-1]['boxes'] += r['boxes']
+                        out[-1].setdefault('starts', []).extend(['x'] * len(r['boxes']))
+                        out[-1]['text'] += r['text']
+                i = j
+                continue
             if b is not None and b - a - 1 == len(run) and a:
                 for k, r in enumerate(run):
                     r['n'] = str(a + 1 + k)
@@ -303,6 +328,7 @@ def legend(rows, pdf, p0, p1):
         s['entries'] = out
         for e in s['entries']:
             e.pop('h', None)
+            e.pop('misread', None)
             # (a piece after the first that is one line starting with a capital or a number: a map's label met on
             # the way - an entry going on over a column's foot goes on mid-sentence)
             st = e.pop('starts', [])

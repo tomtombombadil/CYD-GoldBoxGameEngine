@@ -28,7 +28,7 @@ MAPS = {
 }
 
 # Books whose sections' headings don't name their maps: a section's maps are those drawn on its page
-PAGEJOIN = {'PoolOfRadiance'}
+PAGEJOIN = {'PoolOfRadiance', 'TreasuresOfTheSavageFrontier'}
 
 # Entries the text layer misleads (checked by eye on the pages): (section heading, label) -> its boxes
 FIX = {
