@@ -540,6 +540,9 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   magenta too unless it is the chosen one, white) - its name and level only ("Fighter 2/Magic-User
   1/Thief 2": only "Magic-User 1"; short "M1"), `PanelMember::ready`
   (`create::ready_classes`; play.cpp `ready_bits`, cached per member).
+  The party card (Tom, 2026-11-30, from mockups): name / HP, then classes / state, then the HP bar and
+  an XP bar together at the foot (`PanelMember::xp_pct`: the class nearest its next level; magenta when
+  ready; none past every last level) - the bars part one member from the next. Not the bars apart.
 - Show Rolls (Tom, 2026-10-31; `CYD_COMBAT_ROLLS`, on by default): fight
   pages show their rolls at the panel's foot (rows 19-21, never over the
   message) - "To Hit: d20+mods=total" / "Needed: N" (counted from THAC0

@@ -101,7 +101,9 @@ The games draw a 320x200 screen. The canvas is presented:
   corner, its legend under it, the Party view beside it (its icons and
   rows, 141 px wide). No view names over the panel (Tom, 2026-11-14); the
   party's names white for the chosen one, cyan for the rest (the
-  originals'); secret doors cyan.
+  originals'); secret doors cyan. A member's card (Tom, 2026-11-30): name
+  and hit points, the classes and state under them, then the HP bar and an XP
+  bar (the class nearest its next level, magenta when ready) at its foot.
 
 ### Controls (Tom, 2026-10-06; mockup `docs/controls-proposal.png`)
 
@@ -3843,6 +3845,17 @@ the game's Settings (As Original: all of them).
   the level to 21st, but its table's rows for 19th-21st are empty - 0,
   so from 19th level every save is made. With Game Fixes on those levels
   keep the 18th's row (`classes::saving_throws`).
+- **Secret's paladin at 15th level** (Game Fixes "Paladin's 15th Level";
+  one of the Gold Box Companion's fixes, 2026-11-30): Secret's class table
+  asks 2,460,001 experience for 15th; the PHB (p.24) has 350,000 a level
+  from 12th on - 2,450,001. With the fix on, 14th to 15th takes the 13th to
+  14th step (`classes::Tables::exp_needed`). Toggle check X20.
+- **The Dark Queen's paladin's spells past 18th** (Game Fixes "Paladin's
+  Spells Past 18th"; a Gold Box Companion fix, 2026-11-30): the original
+  keeps one 4th-level cleric spell past 18th; the PHB's table (p.24) gives
+  two at 19th, three from 20th (`classes.cpp` queen_slots). Toggle check X21.
+  (The Companion's other two - the Dark Queen's saves past 18th and Gateway's
+  thief skills wrapping - were fixed already.)
 - **The Krynn games' paladins' hit points** (Game Fixes; the level value
   tests, 2026-11-01): Champions' and Death Knights' training (GAME.OVR
   0x24D43) gives the fighters' Constitution bonus and the fixed gain past

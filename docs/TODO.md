@@ -2358,18 +2358,19 @@ the Project as claude/TODO.md.
       app; the classic boards EGA), always - as Darkness / Treasures / Queen, no switch. Pixel for pixel = DOSBox VGA
       (titles, 3D view, camp, wilderness water); the fight's field = EGA's. Not seen in DOSBox: a VGA fight, the
       title's fades.
-- [ ] **Gold Box Companion's features we lack** (Tom, 2026-11-30: "see what we're missing"; the Project's
-      claude/gbc_features_facts.md): Tom to pick any - a fog-of-war map (squares shown as explored, reveal / clear),
-      map notes (a short ID + words a square), the scripts' event numbers on the map, a map saved as a picture;
-      Gateway / Treasures' wilderness as one stitched world map, world-map captions; XP bars to the next level;
-      store / restore memorized spells; auto-identify on pickup; auto-ammo; levels without a hall, several at once;
-      save tools (members between saves, an inventory copied between slots - Darkness's Limbo, a backup of the
-      last save); PoolRad paladins / rangers / monks; weaken foes to 1 HP; XP tables / monster manual / random
-      names. Not to copy: its maps don't unpack the packed maps either (Secret's mines, Curse's Teshwave ruins -
-      shown as the raw 16 x 16, the arrow jumping) - the port's / app's cluebook layout is beyond it.
-- [ ] Claude: originals' mistakes the Companion lists, unchecked here (Game Fix candidates once checked in the
-      programs): Secret's paladin needs 2,460,001 for level 15 (2,450,001 elsewhere); the Dark Queen sets every
-      save to 0 at level 19+ and gives a paladin one 4th-level cleric spell at most; Gateway's thief skills over 200.
+- [ ] **Gold Box Companion's features** (Tom, 2026-11-30; the Project's claude/gbc_features_facts.md). Tom's picks:
+  - [ ] Claude: Cheats **Auto-Identify** (an item identified as it goes into a member's inventory) and **Weak
+        Enemies** (foes at 1 HP) - each a Cheats key, an engine Option, help, off under Original Games; the port's /
+        app's pages in the version that moves their pin.
+  - [ ] Waiting on the other chats' maps: **fog of war** (a cheat), **map notes**, the **stitched world maps**.
+  - [ ] Low priority: a random name maker.
+  - [x] XP bar on the Crystal Ball's party card, the classes / state line moved under the name, both bars at the
+        foot (Tom picked it from mockups, 2026-11-30) - v0.255.0.
+  - Not picked yet: the scripts' event numbers on the map, a map saved as a picture, store / restore memorized
+    spells, auto-ammo, levels without a hall, save tools, PoolRad paladins / rangers / monks, monster manual.
+- [x] The originals' mistakes the Companion lists - v0.255.0: Secret's paladin at 15th and the Dark Queen's paladin's
+      4th-level spells past 18th are new Game Fixes; the Dark Queen's saves past 18th and Gateway's thief skills were
+      fixed already.
 - [ ] Tom: Gateway's VGA on the S3 / C5 boards (the colours, the wilderness water flowing) - and whether to offer
       EGA there as a choice (the original's setup had both; the engine has none for Darkness either).
 - [ ] PortMaster / Android chats: Gateway now runs in VGA there when they move the pin (nothing to change; the

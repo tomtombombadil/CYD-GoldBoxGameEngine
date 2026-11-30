@@ -589,6 +589,43 @@ void saves18()
            sv[1] > 0 && sv[0] == 0, "on %d, off %d", sv[1], sv[0]);
 }
 
+// X20 Paladin's 15th Level (Secret): the experience from 14th to 15th - the
+// PHB's 350,000 step with the fix (2,450,001), the original's table off
+// (2,460,001)
+void spal15()
+{
+    const uint64_t bit = 1ull << rules::kFixSPal15;
+    if (!rules_ready() || !lists(bit)) return;
+    Making* m = blv::m;
+    int32_t xp[2] = {};
+    fix_both(bit, [&](bool on) { xp[on] = m->tables.exp_needed(classes::Paladin, 14); });
+    expect(P, "X20 Paladin's 15th Level: 2,450,001 experience (fix on - PHB p.24), the original's 2,460,001 (off)",
+           xp[1] == 2450001 && xp[0] == 2460001, "on %d, off %d", (int)xp[1], (int)xp[0]);
+}
+
+// X21 Paladin's Spells Past 18th (the Dark Queen): a paladin's 4th-level
+// cleric slots at 19th and 20th - 2 and 3 with the fix (PHB p.24), the
+// original's 18th-level count off
+void qpalspells()
+{
+    const uint64_t bit = 1ull << rules::kFixQPalSpells;
+    if (!rules_ready() || !lists(bit)) return;
+    Making* m = blv::m;
+    int n[2][2] = {};
+    fix_both(bit, [&](bool on) {
+        for (int k = 0; k < 2; ++k) {
+            party::Character a;
+            blv::fresh(a, classes::Paladin);
+            a.rec[0x109 + classes::Paladin] = static_cast<uint8_t>(19 + k);
+            classes::spell_slots(a, m->tables);
+            n[on][k] = a.rec[0x12D + 3];
+        }
+    });
+    expect(P, "X21 Paladin's Spells Past 18th: 4th-level slots 2 at 19th, 3 at 20th (fix on), the 18th's on both (off)",
+           n[1][0] == 2 && n[1][1] == 3 && n[0][0] == n[0][1] && n[0][0] < 2,
+           "on %d/%d, off %d/%d", n[1][0], n[1][1], n[0][0], n[0][1]);
+}
+
 // X14 Wisdom 13 (the Dark Queen): multi-class clerics made with the lowest
 // dice - Wisdom 13 at least with the fix (the rule fires), off the original
 void wis13()
@@ -948,6 +985,8 @@ void run()
     if (want("palhp")) pal_hp();
     if (want("saves18")) saves18();
     if (want("wis13")) wis13();
+    if (want("spal15")) spal15();
+    if (want("qpalspells")) qpalspells();
     if (want("raise")) raise_dead();
     if (want("temple")) temple_raise();
     if (want("flame")) flame_tongue();

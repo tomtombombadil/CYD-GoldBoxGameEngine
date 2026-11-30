@@ -451,6 +451,8 @@ struct PanelMember {
     bool     drained;                   // levels lost to a drain, not restored (create::drained)
     uint8_t  ready;                     // bit k: class k has the experience for its next level
     bool     knight;                    // monk's place = Knight (the three Krynn games; the Dark Queen keeps "Magic-User")
+    uint8_t  xp_pct = 255;              // the way to the next level, 0-100 (100: may train), of the class nearest
+                                        // it; 255: none (every class at its last level or stopped by its race)
 };
 int  panel_members();
 bool panel_member(int i, PanelMember& m);

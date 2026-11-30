@@ -284,8 +284,13 @@ void queen_slots(party::Character& c, const Tables& t)
     }
     lv = c.level(Paladin);
     if (lv > 8) {
-        for (int k = 0; k < 4; ++k)
-            cast(c, 0, k) = static_cast<uint8_t>(cast(c, 0, k) + t.queen_slots_at(10, lv, k + 1));
+        for (int k = 0; k < 4; ++k) {
+            int n = t.queen_slots_at(10, lv, k + 1);
+            // (Game Fixes: the 4th-level spells go on past 18th - PHB p.24's 2 at 19th, 3 at 20th; the
+            // original's row stays at 18th's)
+            if (k == 3 && lv > 18 && n > 0 && rules::fix(rules::kFixQPalSpells)) n = n + (lv - 18) > 3 ? 3 : n + (lv - 18);
+            cast(c, 0, k) = static_cast<uint8_t>(cast(c, 0, k) + n);
+        }
         for (int s = 1; s < 127 && s < t.lay.spell_count; ++s) {
             const int lvl = t.spell_level(s);
             if (t.spell_class(s) == 0 && lvl >= 1 && lvl <= 9 && cast(c, 0, lvl - 1) > 0) learn(c, s);
@@ -871,5 +876,7 @@ bool queen_pack(Tables& t, const Layout& ds, DsReader read, void* ctx)
     }
     return t.adopt(l, b, at, kList, sizeof kList);
 }
+
+bool fix_spal15() { return rules::fix(rules::kFixSPal15); }
 
 } // namespace classes

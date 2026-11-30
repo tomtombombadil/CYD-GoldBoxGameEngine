@@ -19662,6 +19662,7 @@ int panel_members()
 struct ReadyLook {
     uint32_t key = 0;
     uint8_t  bits = 0;
+    uint8_t  xp = 255;                  // (PanelMember::xp_pct)
 };
 ReadyLook ready_look[party::kMaxParty];
 
@@ -19680,6 +19681,16 @@ uint32_t ready_key(const party::Character& ch)
     return h | 1u;                      // (0: not worked out)
 }
 
+// How far exp has gone from `from` (this level's figure) to `need` (the next one's): 0-100; -1: no next level
+int xp_pct_of(uint32_t exp, int32_t from, int32_t need)
+{
+    if (need <= 0 || need == 0x7FFFFFFF) return -1;
+    if (from < 0 || from >= need) from = 0;
+    if (static_cast<int64_t>(exp) >= need) return 100;
+    if (static_cast<int64_t>(exp) <= from) return 0;
+    return static_cast<int>((static_cast<int64_t>(exp) - from) * 100 / (need - from));
+}
+
 uint8_t ready_bits(int i)
 {
     const party::Character& ch = pt->m[i];
@@ -19695,6 +19706,14 @@ uint8_t ready_bits(int i)
             const int32_t need = d->gw_xp[k * 11 + lv - 1];
             if (need > 0 && static_cast<int64_t>(ch.exp()) >= need) b |= static_cast<uint8_t>(1u << k);
         }
+        r.xp = 255;
+        for (int k = 0; k < 7; ++k) {
+            const int lv = ch.level(k);
+            if (lv <= 0 || lv >= 12 || lv >= d->gw_xp[88 + k] || create::gw_race_limited(ch, k, lv)) continue;
+            const int32_t need = d->gw_xp[k * 11 + lv - 1], from = lv > 1 ? d->gw_xp[k * 11 + lv - 2] : 0;
+            const int pct = xp_pct_of(ch.exp(), from, need);
+            if (pct >= 0 && (r.xp == 255 || pct > r.xp)) r.xp = static_cast<uint8_t>(pct);
+        }
         r.bits = b;
         r.key = key;
         return b;
@@ -19706,6 +19725,15 @@ uint8_t ready_bits(int i)
         t = &own->tables;
     }
     r.bits = static_cast<uint8_t>(create::ready_classes(ch, *t));
+    // (the XP bar: the class nearest its next level - its share of the way from this level's figure)
+    r.xp = 255;
+    for (int k = 0; k < classes::kClasses; ++k) {
+        const int lv = ch.level(k);
+        if (lv <= 0 || lv >= t->top_level() || create::train_limited(ch, *t, k, lv)) continue;
+        const int32_t need = t->exp_needed(k, lv, &ch), from = lv > 1 ? t->exp_needed(k, lv - 1, &ch) : 0;
+        const int pct = xp_pct_of(ch.exp(), from, need);
+        if (pct >= 0 && (r.xp == 255 || pct > r.xp)) r.xp = static_cast<uint8_t>(pct);
+    }
     r.key = key;
     delete own;
     return r.bits;
@@ -19770,6 +19798,7 @@ bool panel_member(int i, PanelMember& m)
     m.krynn = krynn_rules();
     m.knight = m.krynn || hl();       // (the Dark Queen's knights read "Monk" on the Party view)
     m.ready = static_cast<uint8_t>(ready_bits(i) & ~m.stopped);
+    m.xp_pct = ready_look[i].xp;
     return true;
 }
 

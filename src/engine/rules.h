@@ -403,6 +403,8 @@ enum Fix : uint8_t {
     kFixAiItems,        // Monsters' Items: the computer uses its magic items as the earlier games' does (Darkness,
                         // Treasures, Death Knights, the Dark Queen - their item routine never picks one)
     kFixKBlink,         // Blink's Words: camp Blink says "is blinking" (Death Knights - the original's says nothing)
+    kFixSPal15,         // Paladin's 15th Level: 2,450,001 experience, the 350,000 step (Secret's table: 2,460,001)
+    kFixQPalSpells,     // Paladin's Spells Past 18th: 4th-level cleric spells 2 at 19th, 3 from 20th (the Dark Queen: 1)
     kFixCount
 };
 static_assert(kFixCount <= 64, "the fixes' bits");

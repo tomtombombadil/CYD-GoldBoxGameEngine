@@ -171,6 +171,8 @@ int trainable(const party::Character& c, const classes::Tables& t);
 // The same as bits by class index (bit k: class k - cleric 0 ... monk 7);
 // the Companion's Party view marks those classes (Tom, 2026-11-14)
 int ready_classes(const party::Character& c, const classes::Tables& t);
+// Class cls at level lvl stopped from training (its race's limit, as ready_classes asks)
+bool train_limited(const party::Character& c, const classes::Tables& t, int cls, int lvl);
 // Gateway's race limits for training (its GAME.OVR overlay 0x3EB10 +0x382E:
 // fighters only but the half-elf cleric at 5; by the Strength in use) - the
 // party list's "may train" colour and the classes' own training

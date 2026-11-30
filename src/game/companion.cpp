@@ -28,6 +28,7 @@ constexpr uint16_t kBarBack = rgb(50, 50, 56);
 constexpr uint16_t kBarOk   = rgb(40, 200, 40);
 constexpr uint16_t kBarHalf = rgb(230, 200, 40);
 constexpr uint16_t kBarLow  = rgb(230, 50, 40);
+constexpr uint16_t kXpBar   = rgb(70, 130, 235);    // the way to the next level (magenta when there)
 
 // s cut to n characters
 void put(Painter& p, int x, int y, const char* s, uint16_t col, int n = 64)
@@ -224,19 +225,6 @@ void party_row(Painter& p, const Rows& r, int i, const play::PanelMember& m)
     // chosen member stays white; Tom, 2026-11-20)
     put(p, r.tx, y, m.name, m.current ? kWhite : (m.ready & ~m.stopped) ? kReady : style::kCyan, cols - hl - 1);
     put(p, r.tx + (cols - hl) * kCharW, y, hp, style::kText);
-    // The bar: green, yellow under half, red under a quarter
-    const int by = y + 9, bh = r.pitch >= 24 ? 4 : 3;
-    p.fill(r.tx, by, r.tw, bh, kBarBack);
-    const bool up = m.health == party::Okay || m.health == party::Animated;
-    if (m.hp_max > 0 && m.hp > 0) {
-        int fw = r.tw * (m.hp > m.hp_max ? m.hp_max : m.hp) / m.hp_max;
-        if (fw < 1) fw = 1;
-        const uint16_t col = !up ? style::kTextMuted
-                           : m.hp * 4 < m.hp_max ? kBarLow
-                           : m.hp * 2 < m.hp_max ? kBarHalf
-                                                 : kBarOk;
-        p.fill(r.tx, by, fw, bh, col);
-    }
     // Classes left, state right: the long classes while they fit beside the whole words
     Word w[kMaxWords];
     const int nw = state_words(m.health, m.fx, m.drained, w);
@@ -248,7 +236,10 @@ void party_row(Painter& p, const Rows& r, int i, const play::PanelMember& m)
     if (cl + 1 + full_state > cols) cl = class_spans(m, false, cs, &nc);
     if (cl > cols) nc = 0, cl = 0;
     const int sl = state_spans(w, nw, cols - cl - (cl ? 1 : 0), ss, &ns);
-    const int ty = by + bh + 2;
+    // (Tom, 2026-11-30: the classes and state right under the name, the bars under them - the bars then
+    // part one member from the next)
+    const int hb1 = r.pitch >= 25 ? 3 : 2;
+    const int ty = y + 9;
     int x = r.tx;
     for (int i = 0; i < nc; ++i) {
         p.text(x, ty, cs[i].t, cs[i].col);
@@ -258,6 +249,27 @@ void party_row(Painter& p, const Rows& r, int i, const play::PanelMember& m)
     for (int i = 0; i < ns; ++i) {
         p.text(x, ty, ss[i].t, ss[i].col);
         x += static_cast<int>(strlen(ss[i].t)) * kCharW;
+    }
+    // The HP bar: green, yellow under half, red under a quarter
+    const int by = ty + 9, bh = hb1;
+    p.fill(r.tx, by, r.tw, bh, kBarBack);
+    const bool up = m.health == party::Okay || m.health == party::Animated;
+    if (m.hp_max > 0 && m.hp > 0) {
+        int fw = r.tw * (m.hp > m.hp_max ? m.hp_max : m.hp) / m.hp_max;
+        if (fw < 1) fw = 1;
+        const uint16_t col = !up ? style::kTextMuted
+                           : m.hp * 4 < m.hp_max ? kBarLow
+                           : m.hp * 2 < m.hp_max ? kBarHalf
+                                                 : kBarOk;
+        p.fill(r.tx, by, fw, bh, col);
+    }
+    // The XP bar under it (Tom, 2026-11-30, from the Gold Box Companion's): the way to the next level of the
+    // class nearest it - magenta when full (may train), none past every class's last level
+    const int xy = by + bh + 1, xh = r.pitch >= 24 ? 2 : r.pitch >= 22 ? 1 : 0;
+    if (xh && m.xp_pct != 255) {
+        p.fill(r.tx, xy, r.tw, xh, kBarBack);
+        const int fw = r.tw * (m.xp_pct > 100 ? 100 : m.xp_pct) / 100;
+        if (fw > 0) p.fill(r.tx, xy, fw, xh, m.xp_pct >= 100 ? kReady : kXpBar);
     }
 }
 

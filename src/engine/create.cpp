@@ -159,7 +159,7 @@ bool gw_race_limited(const party::Character& c, int cls, int lvl)
 // hall, GAME.OVR 0x2650E +0x5153, takes the cap and then Curse's race
 // limits - the party list's colour has the fewer limits above) or the
 // race's limit
-static bool train_limited(const party::Character& c, const classes::Tables& t, int cls, int lvl)
+bool train_limited(const party::Character& c, const classes::Tables& t, int cls, int lvl)
 {
     // (the Cheats' Disable Race Level Limits: in the Krynn games' race x class
     // tables the character counts as a human, row 6 - what is no race's limit

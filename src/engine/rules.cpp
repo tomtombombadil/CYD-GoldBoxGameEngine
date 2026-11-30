@@ -1848,7 +1848,13 @@ const FixInfo kFixes[kFixCount] = {
      "uses them."},
     {kFixKBlink, "Blink's Words", kKnights,
      "Blink cast in camp says \"is blinking\", as every other spell that leaves an effect says what it did. The "
-     "original casts it silently."}
+     "original casts it silently."},
+    {kFixSPal15, "Paladin's 15th Level", kSecret,
+     "A paladin reaches 15th level at 2,450,001 experience, 350,000 after 14th as every level from 12th (PHB "
+     "p.24). The original's table asks 2,460,001."},
+    {kFixQPalSpells, "Paladin's Spells Past 18th", kQueen,
+     "A paladin's 4th-level cleric spells go on past 18th level: two at 19th, three at 20th and after (PHB p.24, "
+     "Paladins Table II). The original stops at one."}
 };
 
 const AdndInfo kAdnd[kAdndCount] = {

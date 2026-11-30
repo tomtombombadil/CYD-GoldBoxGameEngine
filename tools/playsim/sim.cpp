@@ -250,6 +250,14 @@ static void panel_shot(const char* name)
     a.fill(320, 0, 1, 200, style::kKeyEdge);
     companion::draw_party(a, {321, 0, 159, 200}, true);
     a.save((base + "_party.ppm").c_str());
+    if (const char* pa = getenv("PARTYAREA")) {     // (PARTYAREA=w,h: the party view alone at that size - mockups)
+        int pw = 0, ph = 0;
+        if (sscanf(pa, "%d,%d", &pw, &ph) == 2 && pw > 0 && ph > 0 && pw <= 800 && ph <= 600) {
+            SimPainter d(pw, ph);
+            companion::draw_party(d, {0, 0, pw, ph}, true);
+            d.save((base + "_partyarea.ppm").c_str());
+        }
+    }
     if (!play::fighting()) return;
     SimPainter b(480, 200);
     b.canvas(0);

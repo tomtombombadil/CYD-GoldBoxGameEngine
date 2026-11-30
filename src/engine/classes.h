@@ -141,6 +141,9 @@ constexpr int kKrynnRace = 100;
 
 // A copy of the tables (read from the program; on the heap, as big as the
 // game's tables are)
+// The Game Fix kFixSPal15 on (rules::fix - here so this header needs no rules.h)
+bool fix_spal15();
+
 class Tables {
 public:
     Layout   lay{};
@@ -279,6 +282,11 @@ public:
             return i32(static_cast<uint16_t>(lay.class_records + cls * 204 + (level + 1) * 4));
         }
         if (level < 1 || level > top_level() - 1 || cls >= (row && lay.krynn ? 10 : classes())) return -1;
+        // (Secret's paladin at 14th: the Game Fix's 350,000 step after 13th's - fix_spal15)
+        if (lay.secret && cls == 3 && level == 14 && fix_spal15()) {
+            const int32_t a = exp_needed(cls, 13, row), b = exp_needed(cls, 12, row);
+            if (a > 0 && b > 0 && a > b) return a + (a - b);
+        }
         if (lay.dk) {
             // (Darkness, ovr 0x39349: the table to 11th level, then steps)
             const uint16_t r = static_cast<uint16_t>(lay.class_records + cls * 301);
