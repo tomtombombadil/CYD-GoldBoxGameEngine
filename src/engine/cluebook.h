@@ -14,6 +14,7 @@
 #include "dax.h"
 #include "games.h"
 #include "geo.h"
+#include "pdf_text.h"
 
 namespace cluebook {
 
@@ -61,6 +62,33 @@ struct Book {
 extern const Book kBooks[];
 extern const int kBookCount;
 
+// The maps' keys (Tom, 2026-11-29: the cluebook's numbered entries in the Crystal Ball): for an edition, which maps
+// each key section is for, and where each entry's words are printed (cluebook_keys.cpp, made by tools/cluebook/
+// keys.py - positions only; the words are read from the player's PDF at the scan)
+struct KeyMap {
+    uint8_t geo, block;     // a map (as Map's)
+    uint8_t section;        // the key section that is its
+    uint8_t rect[4];        // its squares that section keys (x0, y0, x1, y1 - a map of several places: Pools of
+                            // Darkness's minis); all 0: the whole map
+};
+struct Key {
+    uint8_t  section;       // its section
+    uint8_t  page;          // the PDF's page, from 1
+    char     label[6];      // the entry's number as printed ("12", "49a"; one entry for two: "14,15")
+    uint16_t box[4];        // where its words are: x0, y0, x1, y1 in eighths of a point, y from the page's foot -
+                            // an entry printed in several pieces (over a column's foot) has a row for each, in a row
+};
+struct KeyBook {
+    games::Game game;
+    uint16_t    pages;
+    const KeyMap* maps;
+    int         nmaps;
+    const Key*  keys;
+    int         nkeys;
+};
+extern const KeyBook kKeyBooks[];
+extern const int kKeyBookCount;
+
 // The edition of that game's cluebook with that many pages whose first map page is that shape (aspect < 0: the
 // first with that many pages); nullptr: none known
 const Book* find(games::Game game, int pages, float aspect = -1);
@@ -83,10 +111,25 @@ struct Sink {
     virtual void name(const Map& m, const char* text) = 0;
     // n of total maps done
     virtual void progress(int n, int total) { (void)n; (void)total; }
+    // A key entry of the map (geo, block), its words as the book prints them (tidied: a line's hyphen joined, its
+    // number gone) - after the maps, each map's entries in the book's order
+    // rect: the squares it is for (KeyMap::rect - all 0: the whole map)
+    virtual void key(uint8_t geo, uint8_t block, const uint8_t rect[4], const char* label, const char* text)
+    {
+        (void)geo;
+        (void)block;
+        (void)rect;
+        (void)label;
+        (void)text;
+    }
     // The game's own map (GEO<geo>.DAX block; kGlb: GEO.GLB's map of that id - the squares a book leaves blank drawn
     // from it); false: not to be had
     virtual bool map(uint8_t geo, uint8_t block, geo::Map& out) { (void)geo; (void)block; (void)out; return false; }
 };
+
+// The words of the lines inside a box (x0, y0, x1, y1 points, y from the foot), top to bottom, left to right, a
+// line's end hyphen joined to the next line's word; a leading label dropped. Into out (cap bytes); public for the tests
+void box_text(const pdf::TextLine* lines, int n, const float box[4], const char* label, char* out, size_t cap);
 
 // The maps of the book in src (a PDF). The maps made; -1: not a known edition of that game's cluebook (or not a
 // PDF this reads), -2: no memory.

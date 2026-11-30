@@ -15378,7 +15378,7 @@ struct Host : ecl::Host {
         d->save.look = static_cast<uint16_t>(look);
         // (the .PTY's word after the look - DS 0xA9FA - is 0 in the original's own saves after a LOAD FILES
         // (DOSBox, Phlan); with 1 its load stops at "Unable to load 1 from 8x8d0" - every save of ours
-        // until v0.241.0)
+        // until v0.243.0)
         d->save.look_slot = 0;
         plat::log("[play] look %d: %d wall sets, tiles %s\n", look, n, tiles ? "ok" : "missing");
     }

@@ -98,9 +98,9 @@ book; memorizing stays the game's own (camp).
 
 `tools/devkit/edit_all.sh` runs the playsim's `EDITTEST` on save A of every game (fields with their
 bounds both ways, steps, sets, the catalogue, an item added and readied, the spells, a save B).
-2026-11-29 (v0.241.0): every game's save B so edited (Intelligence 18, most hit points 60,
+2026-11-29 (v0.243.0): every game's save B so edited (Intelligence 18, most hit points 60,
 experience 30,000, the name EDITED, a magic item added) loaded in the original under DOSBox - the
 character screen checked (values and the item) in PoolRad, Curse, Secret, Champions, Knights and
 Queen, the party list (name, hit points) in Darkness, Gateway and Treasures. Darkness's own saves
 needed a fix for it (the .PTY's word after the look was 1, the original's 0 - "Unable to load 1
-from 8x8d0" on every engine save until v0.241.0).
+from 8x8d0" on every engine save until v0.243.0).

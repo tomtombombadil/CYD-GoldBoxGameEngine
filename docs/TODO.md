@@ -615,7 +615,7 @@ to the bottom with their version, then drop off after a while. Synced to
 the Project as claude/TODO.md.
 
 ## Tom
-- [ ] v0.241.0 **The Character Editor** (Tom, 2026-11-29; SPEC 11, docs/character_editor.md): Game menu - Cheats -
+- [ ] v0.243.0 **The Character Editor** (Tom, 2026-11-29; SPEC 11, docs/character_editor.md): Game menu - Cheats -
       Character Editor ("Save your game first"), at the exploring / travel menu. Tabs Stats (name, stats, hit points,
       experience, levels, coins, age, condition: - / +, a tap on a value types it), Items (Ready, Remove, Id, Uncurse,
       -1 / +1), Add Item (the game's items, magic ones or all, Find A-Z), Spells (learn into the book), Effects (take
@@ -1073,7 +1073,7 @@ the Project as claude/TODO.md.
       characters one by one).
 
 ## Claude
-- [x] v0.241.0 **Darkness's saves loaded by the original** (found by the Character Editor's DOSBox check): every
+- [x] v0.243.0 **Darkness's saves loaded by the original** (found by the Character Editor's DOSBox check): every
       engine save stopped the original at "Unable to load 1 from 8x8d0" - the .PTY's word after the look (DS 0xA9FA)
       was written 1, the original's own saves 0 (bisected byte by byte in DOSBox). Fixed in load_look; Gateway,
       Treasures, Queen unchanged (their saves loaded).
@@ -4007,6 +4007,14 @@ the Project as claude/TODO.md.
       map = an exit): it finds none in PoolRad's Slums nor Curse's Tilverton - the way out there is something else
       (PoolRad: the program's own edge handling, map.pool_edge; Curse: to trace which op a known gate runs). Next:
       follow a known exit square's run op by op in the playsim.
+- [x] v0.241.0: the maps' keys (the words) for the Dark Queen (tools/cluebook/legend2.py, keys.py; keys_<game>.json).
+- [x] v0.242.0: Pools of Darkness's and Champions' keys (the Map Locations layout); their sections not joined to a map
+      by name (Pools: Limbo, the Huts, the Way House, Descent to the Depths, the Web Dimension minis, Moander, Cave of
+      the Beholder, Dark Phlan; Champions: the two Citadels) to be joined by hand (keys.py MAPS) once their maps are
+      known. A few entries still run on into the next (the text layer's number lost at a column's top).
+- [ ] The keys of the other books: legend2.py reads the "Synopsis ... Map Locations" layout (the Dark Queen, Pools of
+      Darkness, Curse, Champions mostly); PoolRad, Secret, Treasures, Gateway and Death Knights lay their keys out
+      otherwise - a reader each; every book checked by eye (keys.py's FIX for what the text layer misleads).
 - [ ] The markers (Tom, 2026-11-28): a matrix of our own in this repo - game, map, area name, square, marker number
       (no legend text: the scan reads each numbered entry's words from the player's PDF, as the names; our own short
       wording only for the editions with no text layer). Positions: tools/cluebook/markers.py - the book's own digits

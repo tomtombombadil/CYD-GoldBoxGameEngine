@@ -54,6 +54,9 @@ public:
     // Its inflate window, to lend to Doc::window (never in use between
     // page() calls' own reads)
     uint8_t* window() const;
+    // The gap that is a word space, as a part of the letters' size (0.2; the cluebooks' keys 0.1 - their OCR layers
+    // draw words a little closer than Times' widths say)
+    void set_space_gap(float g);
 
     struct Impl;
 
