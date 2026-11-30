@@ -9,3 +9,6 @@ __pycache__/
 *.dax
 *.pdf
 /gamefiles/
+
+# the checker's map dumps made from a game's GEO files (game data - scratch only)
+tools/cluebook/geo_*.txt
