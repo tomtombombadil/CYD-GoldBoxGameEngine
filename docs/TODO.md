@@ -4016,8 +4016,11 @@ the Project as claude/TODO.md.
       known. A few entries still run on into the next (the text layer's number lost at a column's top).
 - [x] v0.246.0: Death Knights', Pool of Radiance's and Treasures' keys (Steam editions). Knights' Graveyard,
       Dulcimer, Voice Wood, Shipwreck, Cursed Village and Father of Trees have keys but no map in the table yet.
-- [ ] The keys of Secret (letter entries, "Common Events" a level, level ranges), Curse (its text layer garbled),
-      Gateway (its maps in picture mode); the GOG editions' books.
+- [x] v0.247.0: Secret's, Curse's and Gateway's keys (Steam); the GOG books are the same scans and get them too.
+- [ ] Keys read but not shown, no map in the cluebook table yet: Secret's mines (Levels 1 - 10, their Common Events),
+      the Ruins of Old Verdigris and the Crevasses; Death Knights' Graveyard, Dulcimer, Voice Wood, Shipwreck, Cursed
+      Village, Father of Trees; Curse's Oxam's Tower Levels 3 - 7, Shadowdale; Pools' / Champions' sections not
+      joined (above). GOG Secret / GOG Gateway: no text layer and no maps (our own wording when their maps come).
 - [ ] The markers (Tom, 2026-11-28): a matrix of our own in this repo - game, map, area name, square, marker number
       (no legend text: the scan reads each numbered entry's words from the player's PDF, as the names; our own short
       wording only for the editions with no text layer). Positions: tools/cluebook/markers.py - the book's own digits

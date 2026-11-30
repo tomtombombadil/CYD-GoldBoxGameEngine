@@ -19,7 +19,7 @@ STOP = {'Key', 'KEY', 'Wall', 'Door', 'Secret', 'Impassable', 'Rubble', 'Archway
         'Impenetrable', 'Forest', 'of', 'Trees', 'False', 'One', 'Way', 'One-Way', 'Stepped', 'Portal', 'or', 'Gate',
         'Passage', 'Passageway', 'Walls', 'Doors', 'Inaccessible', 'Wall-', 'Exit', 'Entrance', ''}
 # The last page of a book's areas (the pages after: hints, tables - never a key)
-LAST = {'DeathKnightsOfKrynn': 22, 'PoolOfRadiance': 28}
+LAST = {'DeathKnightsOfKrynn': 22, 'PoolOfRadiance': 28, 'GatewayToTheSavageFrontier': 29}
 # Books whose areas' sections open at their headings ("E. Mine Level 1")
 HEADED = {'SecretOfTheSilverBlades': True}
 # Books read as runs of numbers: an entry 1 starts a new section (Curse - its headings' order on the page too loose)
@@ -207,7 +207,8 @@ def legend(rows, pdf, p0, p1):
             sections.append({'title': title, 'page': p, 'entries': [], 'open': bool(HEADED.get(GAME) or SEQ.get(GAME))})
             continue
         if cur is not None and (re.match(r'^(finale|w?hereyoucanrest|thestoryline)', flat) or
-                                (len(l['w']) >= 2 and len(flat) > 8 and t.upper() == t and not LABEL.match(t.split()[0]))):
+                                (GAME == 'PoolOfRadiance' and len(l['w']) >= 2 and len(flat) > 8 and t.upper() == t and
+                                 not LABEL.match(t.split()[0]))):
             cur = None      # (Pool of Radiance's "Finale:" / "Where You Can Rest" after the last entry, a page's
             continue        # heading in capitals)
         if (re.match(r'^(level\w{1,2})?[mnl]ap(lo|l0)', flat) and (len(flat) <= 22 or (re.match(r'^(level\w{1,2})?[mnl]ap(lo|l0)c', flat) and len(t) < 40))) \
@@ -275,7 +276,7 @@ def legend(rows, pdf, p0, p1):
         prev = cur['boxes'][-1] if cur and cur['boxes'] else None
         para = prev is not None and prev[0] == p and abs(prev[1] - l['x0']) < 14 and \
             0.45 * hh <= l['y0'] - prev[4] < 3 * hh
-        if m and second and second.strip('.,:;') not in ('KEY', 'Key') and ((second[0].isupper() and (len(second.strip('.,:;')) >= 2 or second in ('A', 'I'))) or second[0] in '-"(\'' or
+        if m and second and second.strip('.,:;') not in ('KEY', 'Key') and ((second[0].isupper() and (len(second.strip('.,:;')) >= 2 or second in ('A', 'I'))) or second[0] in '-"(\'\u201c\u2018' or
                        (int(m.group(1)) == last + 1 and re.match(r'^[a-z]{3}', second))) and \
                 (last < int(m.group(1)) <= last + 8 or (int(m.group(1)) == last and m.group(2)) or
                  (HEADED.get(GAME) and last == 0 and not es) or (SEQ.get(GAME) and int(m.group(1)) == 1)):    # (Secret's mines: numbered on from level to level)
@@ -306,7 +307,8 @@ def legend(rows, pdf, p0, p1):
             es.append(cur)
         if cur is None: continue
         cur['h'] = l['body'] or hh
-        if abs(hh - cur['h']) > 0.25 * cur['h'] and not (m and cur['boxes'] == []):
+        if (abs(hh - cur['h']) > 0.25 * cur['h'] or (hh > 1.2 * cur['h'] and t.upper() == t and len(flat) > 4)) and \
+                not (m and cur['boxes'] == []):
             continue        # (another size of type: a map's key or caption - passed over, the entry may go on)
         prev = cur['boxes'][-1] if cur['boxes'] else None
         if prev and prev[0] == p and abs(prev[1] - l['x0']) < 14 and -0.6 * hh <= l['y0'] - prev[4] < 1.6 * hh:
@@ -418,7 +420,8 @@ if __name__ == '__main__':
     GAME = game
     n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout)[1])
     p0, p1 = (int(sys.argv[4]), int(sys.argv[5])) if len(sys.argv) > 5 else (1, LAST.get(game, n))
-    secs = legend(books[game]['rows'] if game in books else [], pdf, p0, p1)
+    # (a book whose grids are a picture's - Gateway's: they don't place the page's words; no map's words left out)
+    secs = legend(books[game]['rows'] if game in books and not books[game].get('picture') else [], pdf, p0, p1)
     json.dump(secs, open(f'legend_{game}.json', 'w'), indent=0)
     for s in secs:
         print(f"== p{s['page']} {s['title'][:50]!r}: {len(s['entries'])} entries")

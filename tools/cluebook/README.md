@@ -62,3 +62,12 @@ section's entries and the boxes their words are in, from the text layer's lines 
 sections joined to the maps by their names; FIX for what the text layer misleads - keys_<game>.json, committed),
 `keys.py table src/engine/cluebook_keys.cpp`. `markfind.py`: the number words the text layers have on the maps (the
 markers' squares - a first look).
+Each book's way (legend2.py's LAST / HEADED / SEQ / LOSTGAP / LOSTFIX, keys.py's MAPS / MAPSONLY / PAGEJOIN / FIX):
+the Dark Queen, Pools of Darkness, Champions, Death Knights - "Synopsis ... Map Locations" (Knights' "8." / "10 ."
+numbers); Pool of Radiance - "Map Locations" sections named by their page; Treasures, Gateway - "Events"; Secret - a
+section at each heading, the mines' lettered Common Events, joined by "p<page>#<first entry>"; Curse - runs of numbers
+(an entry 1 starts a section), its italic numbers lost in the gutter placed by order, joined by
+"p<page>#<first>#<count>" with each place's squares. Secret's book: the player's full 30 MB file (the cropped pages'
+boxes go by the MediaBox). The GOG books are the Steam scans (the same words, the same places) - but GOG Secret and GOG
+Gateway, which have no text layer and no maps yet. keys_<game>.json are the outputs checked by eye: a re-run with
+today's tools differs in a few boxes for the books done first (kept as checked).

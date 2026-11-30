@@ -3719,6 +3719,8 @@ the game's Settings (As Original: all of them).
   of order placed by its order); PoolRad's "Map Locations" and Treasures' "Events" sections named by their page,
   joined to the maps drawn there (keys.py PAGEJOIN); `TextReader::set_column_gap` (a map's labels beside a column
   never joined to its lines); an entry's words up to 4 KB.
+  v0.247.0: Secret's, Curse's and Gateway's keys - every Steam book keyed (the GOG books the same scans); a page's
+  ornament read as marks dropped from an entry's words; a key box by the page's MediaBox (Secret's cropped pages).
 - **Secret's outdoor fights** (v0.210.0): Secret has no terrain table
   (our facts); the engine read its flags from leftover memory, so its
   outdoor fields varied with what was there before (found by the toggle
