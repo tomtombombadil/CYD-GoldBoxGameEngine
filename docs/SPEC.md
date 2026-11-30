@@ -1915,6 +1915,21 @@ the titles). No intro files: straight to the titles.
 
 ## 6e. Gateway to the Savage Frontier (Tom, 2026-10-23: started after Darkness)
 
+**Its VGA mode** (v0.254.0, Tom 2026-11-30: "finish it"; facts the Project's claude/gateway_vga_facts.md,
+checks tools/devkit/gwvga/check.sh): on a 256-colour screen (`plat::vga_screen()`: the PSRAM boards, the
+PortMaster port, the Android app - as Darkness / Treasures / Queen; the classic boards keep the EGA mode)
+Gateway draws as the original with GAME.CFG's V: its pictures' raw values (`pic::sf_vga`, `sf_row8`; the
+wall tiles a byte a pixel in `TileSet::vpx`), 0-15 the EGA colours, 16-31 from the block drawn last (its
+24-byte part: byte 3i + k's low nibble channel k of colour 16 + i, the high nibble of 24 + i, x 4 - an Amiga
+palette); 16 and 17 never from a block (the program sets them once - read from the player's GAME.OVR,
+profile `sf_vga_fixed`); the frame's value 13 drawn; in the wilderness every view pixel of value 29-31 steps
+down one, 29 to 31, each time more than a quarter second has passed (GAME.OVR 0x45280 / 0x46434, VGA only -
+the water flows; `gw_water_tick`); under water a fight's colour 8 is the program's own (`sf_vga_water`). Its
+own palette store (`gwv`), never `vga` (that one means Darkness-type pictures to the fights and screens).
+Checked pixel for pixel against DOSBox VGA: TITLE 1, 3, 4, 5, the version line, the start's 3D view, the
+camp fire's frames, the wilderness and the water's steps; the fight's field = the EGA fight's (16-colour
+blocks). Not seen in DOSBox: a fight in VGA, the title's fades (EGA has none; the engine shows none).
+
 **Its own rules where its code differs from Curse's** (2026-11-29, GAME.OVR
 routine by routine against Curse's - tools/devkit/tools/ovrmatch.py): a flask
 of oil's blow is fire (0x16281); one standing in a stinking cloud or a

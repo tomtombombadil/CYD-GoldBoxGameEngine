@@ -43,7 +43,9 @@ HAL, CI, flasher and UI rules come from there; copy from it freely.
   engine).
 - **Boards and games (Tom, 2026-10-12)**: the original series - Pool,
   Curse, Secret, Darkness - must be complete and playable on a basic
-  (classic ESP32, no PSRAM) CYD. Darkness (and Treasures) run there in
+  (classic ESP32, no PSRAM) CYD. Gateway's VGA mode (v0.254.0, SPEC 6e: each picture's colours 16-31,
+  the wilderness water flowing) on every 256-colour screen, its EGA mode on the classic boards.
+  Darkness (and Treasures) run there in
   **their own EGA mode**: their setup offers EGA / Tandy / VGA, and in
   EGA the original draws the same VGA pictures in 16 colours - each
   palette entry's EGA nibble kept in the picture itself, no dither, no
