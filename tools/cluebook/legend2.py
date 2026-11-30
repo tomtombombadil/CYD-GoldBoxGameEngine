@@ -22,7 +22,13 @@ STOP = {'Key', 'KEY', 'Wall', 'Door', 'Secret', 'Impassable', 'Rubble', 'Archway
 LAST = {'DeathKnightsOfKrynn': 22, 'PoolOfRadiance': 28}
 # Books whose areas' sections open at their headings ("E. Mine Level 1")
 HEADED = {'SecretOfTheSilverBlades': True}
+# Books read as runs of numbers: an entry 1 starts a new section (Curse - its headings' order on the page too loose)
+SEQ = {'CurseOfTheAzureBonds': True}
 GAME = ''
+# Books whose entries' numbers the text layer lost stand in the gutter before the line (Curse's italic numbers)
+LOSTGAP = {'CurseOfTheAzureBonds': True}
+# Lines checked by eye: entries whose numbers were lost though no ink was found, and paragraphs that only look so
+LOSTFIX = {'CurseOfTheAzureBonds': {'lost': ['The Tilverton Gene'], 'not': ['fxits to Tilverton']}}
 LABEL = re.compile(r'^(\d{1,2})([a-z])?$')
 
 
@@ -135,7 +141,9 @@ def lost_number(inkmap, l):
     """the line stands in from its column's edge with ink there: a number the text layer lost (Champions: its
     entries' numbers in bold, missing from the OCR)"""
     c0 = l.get('c0', l['x0'])
-    if l['x0'] - c0 < 7: return False
+    if GAME in LOSTGAP:
+        c0 = l['x0'] - 11       # (Curse: the italic number out in the gutter, left of the column's words)
+    elif l['x0'] - c0 < 7: return False
     x0, x1 = int(c0) - 1, int(l['x0']) - 2
     y0, y1 = int(l['y0'] + 2), int(l['y1'] - 2)
     if x1 <= x0 or y1 <= y0: return False
@@ -160,6 +168,7 @@ def legend(rows, pdf, p0, p1):
     titles = {re.sub(r'[^a-z]', '', text(stream[i][1]).lower()) for i in heads if i >= 0}
     sections = []
     cur = None
+    last_head = ''
     for i, (p, l) in enumerate(stream):
         t = text(l)
         if i in heads: continue
@@ -172,6 +181,7 @@ def legend(rows, pdf, p0, p1):
                 (re.match(r'^\d{1,3} -', t) and len(re.findall(r'[i~=:.\-]', t)) >= 8):
             continue    # (Secret's page number and its rule, OCR'd as letters: "41 -~---iii!il")
         flat = re.sub(r'[^a-z]', '', t.lower())
+        if len(t) <= 48 and re.match(r'^[A-Z][.,] ?[A-Z]', t): last_head = t
         if HEADED.get(GAME) and len(t) <= 48 and re.match(r'^[A-Z][.,] ?[A-Za-z(]', t) and \
                 not re.match(r'^[A-Z][.,] ?[a-z]', t) and l['y1'] - l['y0'] >= 0.85 * l['body']:
             # (Secret: an area's heading opens its section - its levels have no Synopsis, their entries follow it)
@@ -194,13 +204,14 @@ def legend(rows, pdf, p0, p1):
                 if stream[k][0] == p and lk['y1'] - lk['y0'] > 1.12 * lk['body'] and re.match(r'^\w{1,2}\.? ', text(lk)):
                     title = text(lk)
                     break
-            sections.append({'title': title, 'page': p, 'entries': [], 'open': bool(HEADED.get(GAME))})
+            sections.append({'title': title, 'page': p, 'entries': [], 'open': bool(HEADED.get(GAME) or SEQ.get(GAME))})
             continue
         if cur is not None and (re.match(r'^(finale|w?hereyoucanrest|thestoryline)', flat) or
                                 (len(l['w']) >= 2 and len(flat) > 8 and t.upper() == t and not LABEL.match(t.split()[0]))):
             cur = None      # (Pool of Radiance's "Finale:" / "Where You Can Rest" after the last entry, a page's
             continue        # heading in capitals)
-        if (re.match(r'^map(lo|l0)', flat) and len(flat) <= 16) or re.match(r'^eve[a-z]{1,4}$', flat):
+        if (re.match(r'^(level\w{1,2})?[mnl]ap(lo|l0)', flat) and (len(flat) <= 22 or (re.match(r'^(level\w{1,2})?[mnl]ap(lo|l0)c', flat) and len(t) < 40))) \
+                or re.match(r'^eve[a-z]{1,4}$', flat):
             # (and the OCR's "Map LOcauons"; Treasures' "Events:")
             if not sections or sections[-1]['open']:
                 # (no Synopsis before it - Pool of Radiance's "Storyline", its drop capital garbled: a section of
@@ -251,7 +262,7 @@ def legend(rows, pdf, p0, p1):
         # (the OCR's doubled digit - Pool of Radiance's "44." after 3)
         if ws_ and re.match(r'^(\d)\1$', ws_[0]) and int(ws_[0][0]) == last + 1 and last >= 1:
             ws_ = [ws_[0][0]] + ws_[1:]
-        if len(ws_) > 1 and ws_[0] in ('I', 'l') and last == 0 and ws_[1][:1].isupper():
+        if len(ws_) > 1 and ws_[0] in ('I', 'l') and (last == 0 or SEQ.get(GAME)) and ws_[1][:1].isupper():
             ws_ = ['1'] + ws_[1:]               # (the OCR's "I" for the first entry's 1 - Treasures)
         if len(ws_) > 2 and ws_[0] in ('A', 'Al') and ws_[1] == '.' and last == 3:
             ws_ = ['4'] + ws_[2:]               # (the OCR's "Al ." for "4.")
@@ -264,10 +275,13 @@ def legend(rows, pdf, p0, p1):
         prev = cur['boxes'][-1] if cur and cur['boxes'] else None
         para = prev is not None and prev[0] == p and abs(prev[1] - l['x0']) < 14 and \
             0.45 * hh <= l['y0'] - prev[4] < 3 * hh
-        if m and second and second.strip('.,:;') not in ('KEY', 'Key') and ((second[0].isupper() and (len(second.strip('.,:;')) >= 2 or second in ('A', 'I'))) or second[0] in '-"(' or
+        if m and second and second.strip('.,:;') not in ('KEY', 'Key') and ((second[0].isupper() and (len(second.strip('.,:;')) >= 2 or second in ('A', 'I'))) or second[0] in '-"(\'' or
                        (int(m.group(1)) == last + 1 and re.match(r'^[a-z]{3}', second))) and \
                 (last < int(m.group(1)) <= last + 8 or (int(m.group(1)) == last and m.group(2)) or
-                 (HEADED.get(GAME) and last == 0 and not es)):    # (Secret's mines: numbered on from level to level)
+                 (HEADED.get(GAME) and last == 0 and not es) or (SEQ.get(GAME) and int(m.group(1)) == 1)):    # (Secret's mines: numbered on from level to level)
+            if SEQ.get(GAME) and int(m.group(1)) == 1 and es:
+                sections.append({'title': last_head, 'page': p, 'entries': [], 'open': True})
+                es = sections[-1]['entries']
             cur = {'n': rng or (m.group(1) + (m.group(2) or '')), 'boxes': [], 'text': ''}
             if alias: cur['alias'] = alias
             es.append(cur)
@@ -288,7 +302,7 @@ def legend(rows, pdf, p0, p1):
         elif (para or l.get('lost')) and first[:1].isupper() and cur is not None:
             # (a paragraph after a gap, no number: an entry whose number the text layer lost - or the entry's own
             # next paragraph; told apart when the section is done)
-            cur = {'n': None, 'boxes': [], 'text': ''}
+            cur = {'n': None, 'boxes': [], 'text': '', 'misread': bool(l.get('lost') and GAME in LOSTGAP)}
             es.append(cur)
         if cur is None: continue
         cur['h'] = l['body'] or hh
@@ -306,6 +320,21 @@ def legend(rows, pdf, p0, p1):
             cur['boxes'].append([p, round(l['x0'], 1), round(l['y0'], 1), round(l['x1'], 1), round(l['y1'], 1)])
             cur.setdefault('starts', []).append(l['w'][0][4] if l['w'] else '')
         cur['text'] += t + ' '
+    if SEQ.get(GAME):
+        # (a "1" whose next number runs on from the section before: a number misread as 1 - Curse's "1 Paper /
+        # Explosive Rune" for 11 - the entries going on there)
+        num = lambda e: int(re.findall(r'\d+', e['n'])[-1]) if e['n'] and re.search(r'\d', e['n']) else None
+        keep = []
+        for s in sections:
+            nums = [num(e) for e in s['entries'] if num(e) is not None]
+            pn = [num(e) for e in keep[-1]['entries'] if num(e) is not None] if keep else []
+            if keep and len(nums) >= 2 and nums[0] == 1 and nums[1] > 2 and pn and pn[-1] < nums[1]:
+                s['entries'][0]['n'] = None
+                s['entries'][0]['misread'] = True
+                keep[-1]['entries'] += s['entries']
+                continue
+            keep.append(s)
+        sections[:] = keep
     for s in sections:
         s.pop('open')
         # (the unnumbered paragraphs: where as many come between two numbers as the numbers leave out, those
@@ -323,8 +352,11 @@ def legend(rows, pdf, p0, p1):
             a = int(re.findall(r'\d+', out[-1]['n'])[-1]) if out and re.search(r'\d', out[-1]['n']) else 0
             b = int(re.match(r'\d+', es[j]['n']).group(0)) if j < len(es) and es[j]['n'][:1].isdigit() else None
             run = es[i:j]
+            for r in run:       # (the book's lines checked by eye: an entry whose number was lost, or not)
+                if any(r['text'].startswith(x) for x in LOSTFIX.get(GAME, {}).get('lost', [])): r['misread'] = True
+                if any(r['text'].startswith(x) for x in LOSTFIX.get(GAME, {}).get('not', [])): r['misread'] = False
             mis = [r for r in run if r.get('misread')]
-            if b is not None and a and b - a - 1 != len(run) and b - a - 1 == len(mis) and run[0].get('misread'):
+            if b is not None and a and b - a - 1 != len(run) and b - a - 1 == len(mis):
                 # (more paragraphs than numbers left out, as many misread numbers as those: each misread number an
                 # entry, the paragraphs after it its going on)
                 for r in run:
@@ -332,7 +364,7 @@ def legend(rows, pdf, p0, p1):
                         r['n'] = str(a + 1 + mis.index(r))
                         r['guessed'] = True
                         out.append(r)
-                    else:
+                    elif out:
                         out[-1]['boxes'] += r['boxes']
                         out[-1].setdefault('starts', []).extend(['x'] * len(r['boxes']))
                         out[-1]['text'] += r['text']

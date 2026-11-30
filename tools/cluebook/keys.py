@@ -31,12 +31,24 @@ MAPS = {
                                 'p18#27': [[2, 65]], 'p19#45': [[2, 66]], 'p20#1': [[2, 68]],
                                 'p21#13': [[2, 68]], 'p23#1': [[3, 81]], 'p25#1': [[3, 96]], 'p25#24': [[3, 96]],
                                 'p26#1': [[3, 97]], 'p27#1': [[3, 98]]},
+    # (Curse: read as runs of numbers, its headings too loosely placed - each section by its page, first entry and
+    # count, "p<page>#<label>#<entries>"; a map holding several places, each place's squares)
+    'CurseOfTheAzureBonds': {
+        'p6#1': [[2, 1, 0, 0, 8, 16]], 'p7#1#4': [[2, 1, 8, 0, 16, 16]], 'p7#1#12': [[2, 3]], 'p8#1': [[2, 4]],
+        'p9#1#6': [[5, 50, 0, 0, 6, 16]], 'p9#1#9': [[5, 50, 6, 0, 16, 16]], 'p11#1': [[5, 51]],
+        'p13#1#10': [[3, 16]], 'p13#1#6': [[3, 17, 0, 0, 8, 16]], 'p14#1#8': [[3, 17, 8, 0, 16, 16]],
+        'p14#1#11': [[4, 32, 0, 0, 16, 8], [4, 32, 10, 8, 16, 16]], 'p15#1': [[4, 32, 0, 8, 10, 16]],
+        'p16#1': [[4, 33]], 'p17#1': [[6, 64]], 'p18#1': [[6, 66]], 'p19#1': [[6, 67]],
+        'p21#1#5': [[4, 37, 0, 0, 6, 3], [4, 37, 2, 3, 4, 6]], 'p21#1#4': [[4, 37, 6, 0, 11, 3], [4, 37, 11, 0, 13, 3]],
+        'p22#1#9': [[4, 37, 0, 3, 2, 9], [4, 37, 4, 3, 13, 4], [4, 37, 4, 4, 16, 9], [4, 37, 2, 6, 4, 9],
+                    [4, 37, 0, 9, 11, 10], [4, 37, 0, 10, 3, 12]],
+        'p22#1#11': [[4, 37, 11, 9, 16, 10], [4, 37, 3, 10, 16, 12], [4, 37, 0, 12, 16, 16]]},
     'DeathKnightsOfKrynn': {'E. Throtl Keep': [[2, 51]], 'G. Turef': [[2, 67]], 'L. Dragon Pit': [[2, 50]],
                             'S. Dargaard Keep -Third Floor': [[3, 98]], '10 KEY M [I]': [[3, 83, 0, 8, 8, 16]]},
 }
 
 # Books joined by MAPS alone (no name matching)
-MAPSONLY = {'SecretOfTheSilverBlades'}
+MAPSONLY = {'SecretOfTheSilverBlades', 'CurseOfTheAzureBonds'}
 
 # Books whose sections' headings don't name their maps: a section's maps are those drawn on its page
 PAGEJOIN = {'PoolOfRadiance', 'TreasuresOfTheSavageFrontier'}
@@ -143,12 +155,14 @@ def join(tables_cpp, game, pdf):
             for r in (rects or [None]):
                 if [list(k), r] not in hit: hit.append([list(k), r])
         key = f"p{s['page']}#{s['entries'][0]['n']}" if s['entries'] else ''
+        fixed = False
         if game in MAPSONLY: hit = []
-        for kk in (s['title'], key):
+        for kk in (s['title'], key, f"{key}#{len(s['entries'])}"):
             if kk in MAPS.get(game, {}):
                 hit = [[k[:2], k[2:] or None] for k in MAPS[game][kk]]
+                fixed = True
         fix = FIX.get(game, {})
-        out.append({'title': s['title'], 'maps': hit,
+        out.append({'title': s['title'], 'maps': hit, 'fixed': fixed,
                     'entries': [dict({'n': e['n'], 'boxes': fix.get((s['title'], e['n']), e['boxes'])},
                                      **({'alias': e['alias']} if e.get('alias') else {})) for e in s['entries']]})
     # (a map keyed by one section only: all of it - its pieces' blank squares between too)
@@ -158,9 +172,10 @@ def join(tables_cpp, game, pdf):
     for o in out:
         m = []
         for k, r in o['maps']:
-            r = r if count[tuple(k)] > 1 or (s_fixed(game, o) and r) else None
+            r = r if count[tuple(k)] > 1 or (o['fixed'] and r) else None
             if [k, r] not in m: m.append([k, r])
         o['maps'] = m
+        o.pop('fixed')
     # (the MediaBox's height: pdftotext -bbox measures from its top, the engine from its foot - a page cropped
     # inside it, Secret's 26, isn't the "size" pdfinfo gives)
     info = subprocess.run(['pdfinfo', '-box', '-f', '1', '-l', str(pages), pdf], capture_output=True, text=True).stdout
