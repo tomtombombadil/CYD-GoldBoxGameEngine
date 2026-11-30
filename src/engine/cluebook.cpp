@@ -6,12 +6,14 @@
 #include <cstdlib>
 #include <cstring>
 #include <new>
+#include <utility>
 
 #include "inflate.h"
 #include "jpeg.h"
 #include "pdf.h"
 #include "pdf_text.h"
 #include "font.h"
+#include <cstdio>
 
 namespace cluebook {
 
@@ -201,6 +203,57 @@ void tidy_name(const char* in, char* out, size_t cap)
     (void)start;
 }
 
+void box_text(const pdf::TextLine* lines, int n, const float box[4], const char* label, char* out, size_t cap)
+{
+    if (!cap) return;
+    out[0] = 0;
+    // (the lines inside: their middles)
+    int idx[256];
+    int k = 0;
+    for (int i = 0; i < n && k < 256; ++i) {
+        const pdf::TextLine& l = lines[i];
+        const float mx = (l.x + l.x_end) / 2, my = l.y + l.size * 0.35f;
+        if (mx >= box[0] && mx <= box[2] && my >= box[1] && my <= box[3] && l.len > 0) idx[k++] = i;
+    }
+    // (top to bottom - a line a size's half apart is the same line - then left to right)
+    for (int a = 1; a < k; ++a)
+        for (int b = a; b > 0; --b) {
+            const pdf::TextLine &p = lines[idx[b - 1]], &q = lines[idx[b]];
+            const float tol = 0.5f * (p.size > q.size ? p.size : q.size);
+            const bool before = q.y > p.y + tol || (std::fabs(q.y - p.y) <= tol && q.x < p.x);
+            if (!before) break;
+            std::swap(idx[b - 1], idx[b]);
+        }
+    size_t o = 0;
+    for (int a = 0; a < k; ++a) {
+        const pdf::TextLine& l = lines[idx[a]];
+        const char* t = l.text;
+        int len = l.len;
+        while (len && *t == ' ') ++t, --len;
+        while (len && t[len - 1] == ' ') --len;
+        if (!len) continue;
+        // (a hyphen at a line's end and a word going on in small letters: one word)
+        const bool join = o > 1 && out[o - 1] == '-' && out[o - 2] != ' ' && islower(static_cast<unsigned char>(*t));
+        if (join) --o;
+        else if (o && o + 1 < cap) out[o++] = ' ';
+        for (int c = 0; c < len && o + 1 < cap; ++c) out[o++] = t[c];
+    }
+    out[o] = 0;
+    // (the entry's own number first: gone)
+    const size_t ll = strlen(label);
+    if (ll && strncmp(out, label, ll) == 0 && (out[ll] == ' ' || out[ll] == 0)) memmove(out, out + ll + (out[ll] ? 1 : 0), strlen(out + ll + (out[ll] ? 1 : 0)) + 1);
+    // (spaces before stops and commas, doubled spaces)
+    size_t w = 0;
+    for (size_t r = 0; out[r]; ++r) {
+        const char c = out[r];
+        if (c == ' ' && (out[r + 1] == ' ' || out[r + 1] == '.' || out[r + 1] == ',' || out[r + 1] == ';' ||
+                         out[r + 1] == ':' || out[r + 1] == 0 || w == 0))
+            continue;
+        out[w++] = c;
+    }
+    out[w] = 0;
+}
+
 namespace {
 
 // The first row of the map whose row i is (a map in pieces: its rows in a row)
@@ -375,6 +428,193 @@ void draw_blanks(const Book& b, int k0, int k1, uint8_t* pic, int nw, int nh, in
     delete gm;
 }
 
+// A page's lines, kept (their words copied: a TextLine's text lives only while the reader calls)
+struct PageLines : pdf::TextSink {
+    pdf::TextLine* l = nullptr;
+    int            n = 0, cap = 0;
+    char*          buf = nullptr;
+    size_t         used = 0, room = 0;
+    bool           fail = false;
+    ~PageLines()
+    {
+        free(l);
+        free(buf);
+    }
+    void clear()
+    {
+        n = 0;
+        used = 0;
+        fail = false;
+    }
+    bool line(const pdf::TextLine& t) override
+    {
+        if (n == cap) {
+            const int c = cap ? cap * 2 : 256;
+            pdf::TextLine* m = static_cast<pdf::TextLine*>(realloc(l, sizeof(pdf::TextLine) * c));
+            if (!m) return !(fail = true);
+            l = m;
+            cap = c;
+        }
+        if (used + t.len + 1 > room) {
+            const size_t r = room ? room * 2 + t.len : 16384 + t.len;
+            char* b = static_cast<char*>(realloc(buf, r));
+            if (!b) return !(fail = true);
+            buf = b;
+            room = r;
+        }
+        memcpy(buf + used, t.text, t.len);
+        buf[used + t.len] = 0;
+        l[n] = t;
+        l[n].text = reinterpret_cast<const char*>(used);     // (an offset until done(): buf may move)
+        used += t.len + 1;
+        ++n;
+        return true;
+    }
+    void done()
+    {
+        for (int i = 0; i < n; ++i) l[i].text = buf + reinterpret_cast<size_t>(l[i].text);
+    }
+};
+
+// The keys' words the books' OCR misread (as the journals' fixes, journal_fixes.cpp): a whole word or phrase,
+// put right. Our own corrections - the printed book reads so.
+struct KeyFix {
+    games::Game game;
+    const char* from;
+    const char* to;
+};
+const KeyFix kKeyFixes[] = {
+    {games::Game::DarkQueenOfKrynn, "drag ons", "dragons"},
+    {games::Game::DarkQueenOfKrynn, "Bali+4", "flail +4"},
+    {games::Game::DarkQueenOfKrynn, "Ajunior priest of Kith", "A junior priest of Hith"},
+    {games::Game::DarkQueenOfKrynn, "Ajunior", "A junior"},
+    {games::Game::DarkQueenOfKrynn, "ser. vants", "servants"},
+    {games::Game::DarkQueenOfKrynn, "morn sters", "monsters"},
+    {games::Game::DarkQueenOfKrynn, "Takh!sis", "Takhisis"},
+    {games::Game::DarkQueenOfKrynn, "retum", "return"},
+    {games::Game::DarkQueenOfKrynn, "wams", "warns"},
+    {games::Game::DarkQueenOfKrynn, "gnome lungs", "gnome kings"},
+    {games::Game::DarkQueenOfKrynn, "1LNG", "KING"},
+    {games::Game::DarkQueenOfKrynn, "oneway", "one-way"},
+    {games::Game::DarkQueenOfKrynn, "ofpetrlricatton", "of petrification"},
+    {games::Game::DarkQueenOfKrynn, "ofpetrification", "of petrification"},
+    {games::Game::DarkQueenOfKrynn, "THENoL", "THENOL"},
+    {games::Game::DarkQueenOfKrynn, "altematives", "alternatives"},
+    {games::Game::DarkQueenOfKrynn, "draaconians", "draconians"},
+    {games::Game::DarkQueenOfKrynn, "draconlans", "draconians"},
+    {games::Game::DarkQueenOfKrynn, "sclmitar", "scimitar"},
+    {games::Game::DarkQueenOfKrynn, "ajail", "a jail"},
+    {games::Game::DarkQueenOfKrynn, "tojoin", "to join"},
+    {games::Game::DarkQueenOfKrynn, "tojump", "to jump"},
+    {games::Game::DarkQueenOfKrynn, "staffof", "staff of"},
+    {games::Game::DarkQueenOfKrynn, "partyends", "party ends"},
+    {games::Game::DarkQueenOfKrynn, "offire", "of fire"},
+    {games::Game::DarkQueenOfKrynn, "offree", "of free"},
+    {games::Game::DarkQueenOfKrynn, "ofgiant", "of giant"},
+    {games::Game::DarkQueenOfKrynn, "ofjewelry", "of jewelry"},
+    {games::Game::DarkQueenOfKrynn, "ofjewels", "of jewels"},
+    {games::Game::DarkQueenOfKrynn, "ofmissiles", "of missiles"},
+    {games::Game::DarkQueenOfKrynn, "ofprotection", "of protection"},
+    {games::Game::DarkQueenOfKrynn, "ofthe", "of the"},
+    {games::Game::DarkQueenOfKrynn, "ofyouth", "of youth"},
+    {games::Game::DarkQueenOfKrynn, "TENQVR", "TENGUR"},
+    {games::Game::DarkQueenOfKrynn, "TENC4M", "TENGUR"},
+    {games::Game::DarkQueenOfKrynn, "Rv5TED", "RUSTED"},
+    {games::Game::DarkQueenOfKrynn, "RVSrED", "RUSTED"},
+    {games::Game::DarkQueenOfKrynn, "VNIFORMs", "UNIFORMS"},
+    {games::Game::DarkQueenOfKrynn, "Anny", "Army"},
+    {games::Game::DarkQueenOfKrynn, "DRAC,oN", "DRAGON"},
+    {games::Game::DarkQueenOfKrynn, "tums", "turns"},
+    {games::Game::DarkQueenOfKrynn, "tum", "turn"},
+    {games::Game::DarkQueenOfKrynn, "comers", "corners"},
+};
+
+bool word_char(char c) { return isalnum(static_cast<unsigned char>(c)) || c == '\''; }
+
+// The game's fixes put into s (cap bytes) - each where it stands as a whole word / phrase
+void fix_key(games::Game game, char* s, size_t cap)
+{
+    for (const KeyFix& f : kKeyFixes) {
+        if (f.game != game) continue;
+        const size_t fl = strlen(f.from), tl = strlen(f.to);
+        for (char* p = strstr(s, f.from); p; p = strstr(p, f.from)) {
+            const bool start = p == s || !word_char(p[-1]), end = !word_char(p[fl]);
+            if (!start || !end) {
+                ++p;
+                continue;
+            }
+            const size_t rest = strlen(p + fl);
+            if (static_cast<size_t>(p - s) + tl + rest + 1 > cap) break;
+            memmove(p + tl, p + fl, rest + 1);
+            memcpy(p, f.to, tl);
+            p += tl;
+        }
+    }
+    // (a run of dashes - a page's rule line - gone)
+    char* d = s;
+    for (char* r = s; *r;) {
+        if (r[0] == '-' && r[1] == '-' && r[2] == '-') {
+            while (*r == '-' || *r == ' ') ++r;
+            continue;
+        }
+        *d++ = *r++;
+    }
+    *d = 0;
+    while (d > s && d[-1] == ' ') *--d = 0;
+}
+
+// The keys of the edition (pages) of the game: each entry's words read from its boxes, handed out for each map of
+// its section
+void read_keys(games::Game game, int n_pages, dax::ByteSource& src, pdf::Doc& doc, const int* pages,
+               pdf::TextReader& text, Sink& out)
+{
+    const KeyBook* kb = nullptr;
+    for (int i = 0; i < kKeyBookCount; ++i)
+        if (kKeyBooks[i].game == game && kKeyBooks[i].pages == n_pages) kb = &kKeyBooks[i];
+    if (!kb) return;
+    PageLines* pl = new (std::nothrow) PageLines;
+    char* words = static_cast<char*>(malloc(2048));
+    char* part = static_cast<char*>(malloc(1024));
+    if (!pl || !words || !part) {
+        delete pl;
+        free(words);
+        free(part);
+        return;
+    }
+    int cur = 0;
+    text.set_space_gap(0.1f);
+    for (int i = 0; i < kb->nkeys;) {
+        const Key& k = kb->keys[i];
+        words[0] = 0;
+        int j = i;
+        for (; j < kb->nkeys && kb->keys[j].section == k.section && strcmp(kb->keys[j].label, k.label) == 0; ++j) {
+            const Key& b = kb->keys[j];
+            if (b.page < 1 || b.page > n_pages) continue;
+            if (b.page != cur) {
+                pl->clear();
+                cur = b.page;
+                text.page(src, doc, pages[b.page - 1], *pl);
+                pl->done();
+            }
+            const float box[4] = {b.box[0] / 8.0f - 1, b.box[1] / 8.0f - 1, b.box[2] / 8.0f + 1, b.box[3] / 8.0f + 1};
+            box_text(pl->l, pl->n, box, j == i ? k.label : "", part, 1024);
+            if (!part[0]) continue;
+            const size_t a = strlen(words);
+            const bool join = a > 1 && words[a - 1] == '-' && islower(static_cast<unsigned char>(part[0]));
+            snprintf(words + a - (join ? 1 : 0), 2048 - a, "%s%s", a && !join ? " " : "", part);
+        }
+        fix_key(game, words, 2048);
+        if (words[0])
+            for (int m = 0; m < kb->nmaps; ++m)
+                if (kb->maps[m].section == k.section) out.key(kb->maps[m].geo, kb->maps[m].block, k.label, words);
+        i = j;
+    }
+    text.set_space_gap(0.2f);
+    delete pl;
+    free(words);
+    free(part);
+}
+
 // The row's name: its fix, or the words in its name box on its page
 void say_name(const Map& m, dax::ByteSource& src, pdf::Doc& doc, const int* pages, pdf::TextReader& text, Sink& out)
 {
@@ -498,6 +738,7 @@ int make(dax::ByteSource& src, games::Game game, Sink& out)
         free(pic);
         free(pg.rgb);
         out.progress(book->n, book->n);
+        if (made > 0) read_keys(game, n_pages, src, *doc, pages, *text, out);
     }
 done:
     free(more);

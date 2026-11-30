@@ -10630,6 +10630,35 @@ static void test_cluebook()
             }
         }
         CHECK(lum >= 6);
+        // (its keys: a section for each keyed map, every row's box a box, the rows of a section together)
+        const cluebook::KeyBook* kb = nullptr;
+        for (int i = 0; i < cluebook::kKeyBookCount; ++i)
+            if (cluebook::kKeyBooks[i].game == games::Game::DarkQueenOfKrynn) kb = &cluebook::kKeyBooks[i];
+        CHECK(kb != nullptr && kb->pages == 32 && kb->nkeys > 300);
+        for (int i = 0; kb && i < kb->nkeys; ++i) {
+            const cluebook::Key& k = kb->keys[i];
+            CHECK(k.box[0] < k.box[2] && k.box[1] < k.box[3] && k.page >= 1 && k.page <= 32 && k.label[0]);
+            CHECK(i == 0 || kb->keys[i - 1].section <= k.section);
+        }
+    }
+    {
+        // (a key entry's words from its box: top to bottom, a line's hyphen joined, its number gone)
+        pdf::TextLine l[4];
+        const char* t[4] = {"3 An old woman and child are", "burying their rela-", "tives .", "outside the box"};
+        const float ys[4] = {500, 488, 476, 300};
+        for (int i = 0; i < 4; ++i) {
+            l[i].text = t[i];
+            l[i].len = static_cast<int>(strlen(t[i]));
+            l[i].x = 100;
+            l[i].x_end = 250;
+            l[i].y = ys[i];
+            l[i].size = 10;
+        }
+        std::swap(l[0], l[2]);      // (any order in)
+        const float box[4] = {90, 470, 260, 515};
+        char out[128];
+        cluebook::box_text(l, 4, box, "3", out, sizeof out);
+        CHECK(strcmp(out, "An old woman and child are burying their relatives.") == 0);
         for (int b = 0; b < cluebook::kBookCount; ++b)
             if (cluebook::kBooks[b].game != games::Game::DarkQueenOfKrynn)
                 for (int i = 0; i < cluebook::kBooks[b].n; ++i)

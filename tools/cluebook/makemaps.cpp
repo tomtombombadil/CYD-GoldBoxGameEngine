@@ -56,6 +56,10 @@ struct Out : cluebook::Sink {
         printf("GEO%d.DAX:%d square %d, %d x %d\n", m.geo, m.block, square, w, h);
         return true;
     }
+    void key(uint8_t geo, uint8_t block, const char* label, const char* text) override
+    {
+        printf("  key GEO%d:%d %s: %s\n", geo, block, label, text);
+    }
     void name(const cluebook::Map& m, const char* text) override
     {
         printf("  name %s (%d,%d - %d,%d)\n", text, m.x0, m.y0, m.x1, m.y1);

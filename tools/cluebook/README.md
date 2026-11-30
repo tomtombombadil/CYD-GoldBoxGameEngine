@@ -56,3 +56,9 @@ drawing lacks), that region looked for on every page (a rectangle template, FFT)
 pages for the strip search of every map left out (four times quicker). Each find is checked by eye: the page cut at
 the place beside the game's walls, then the pieces put together beside the game's map. `pieces_<game>.json` carries
 `_c`, the book's square at 100 dpi.
+
+The keys (each map's numbered entries): `legend2.py <tables.cpp> <game> <pdf> [p0 p1]` (legend_<game>.json - each
+section's entries and the boxes their words are in, from the text layer's lines in columns), `keys.py join` (the
+sections joined to the maps by their names; FIX for what the text layer misleads - keys_<game>.json, committed),
+`keys.py table src/engine/cluebook_keys.cpp`. `markfind.py`: the number words the text layers have on the maps (the
+markers' squares - a first look).

@@ -3982,6 +3982,10 @@ the Project as claude/TODO.md.
       map = an exit): it finds none in PoolRad's Slums nor Curse's Tilverton - the way out there is something else
       (PoolRad: the program's own edge handling, map.pool_edge; Curse: to trace which op a known gate runs). Next:
       follow a known exit square's run op by op in the playsim.
+- [x] v0.240.0: the maps' keys (the words) for the Dark Queen (tools/cluebook/legend2.py, keys.py; keys_<game>.json).
+- [ ] The keys of the other books: legend2.py reads the "Synopsis ... Map Locations" layout (the Dark Queen, Pools of
+      Darkness, Curse, Champions mostly); PoolRad, Secret, Treasures, Gateway and Death Knights lay their keys out
+      otherwise - a reader each; every book checked by eye (keys.py's FIX for what the text layer misleads).
 - [ ] The markers (Tom, 2026-11-28): a matrix of our own in this repo - game, map, area name, square, marker number
       (no legend text: the scan reads each numbered entry's words from the player's PDF, as the names; our own short
       wording only for the editions with no text layer). Positions: tools/cluebook/markers.py - the book's own digits

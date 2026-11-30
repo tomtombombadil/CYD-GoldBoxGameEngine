@@ -404,6 +404,7 @@ struct CMap : inflate::Output {
 // ---- content streams -------------------------------------------------------------
 
 struct TextReader::Impl : inflate::Output {
+    float space_gap = 0.2f;     // (set_space_gap)
     Obj*     a = nullptr;
     Obj*     b = nullptr;
     uint8_t* window = nullptr;
@@ -791,7 +792,7 @@ struct TextReader::Impl : inflate::Output {
             lsize = size;
             n_main = n_alt = 0;
             lx_end = x1;
-        } else if (!space && x0 - lx_end > 0.2f * (prev_size > 0.5f && prev_size < em ? prev_size : em) && ll > 0 &&
+        } else if (!space && x0 - lx_end > space_gap * (prev_size > 0.5f && prev_size < em ? prev_size : em) && ll > 0 &&
                    line[ll - 1] != ' ' && ll < kLine) {
             line[ll++] = ' ';               // (a gap: a word space drawn as a move - measured by the smaller of
                                             // the two letters' sizes: an OCR layer's small "of" before "the")
@@ -1164,6 +1165,10 @@ TextReader::~TextReader() { delete d_; }
 
 bool TextReader::ok() const { return d_ && d_->a && d_->b && d_->window; }
 bool TextReader::no_memory() const { return !ok() || d_->no_mem; }
+void TextReader::set_space_gap(float g)
+{
+    if (d_) d_->space_gap = g;
+}
 uint8_t* TextReader::window() const { return d_ ? d_->window : nullptr; }
 
 int TextReader::page(dax::ByteSource& src, const Doc& doc, int page_obj, TextSink& out)

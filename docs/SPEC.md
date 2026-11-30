@@ -3674,6 +3674,12 @@ the game's Settings (As Original: all of them).
   (36 levels and areas); not found: Naulidis, the Air Bubble, Hulderfolk Wood, Aldinanachru's Ground / Guest Room
   Levels, the Tower of Flame's Levels 0 / 3, the Abyss, Hawkbluff's Level Three / Dungeon (the books' drawings and
   the game's maps differ, or a map the search misses) - their squares drawn from the game's map.
+  v0.240.0 (Tom, 2026-11-29: "work on the cluebook markers" - the keys first): **the maps' keys** - each map's
+  numbered entries read from the player's own PDF at the scan (`cluebook_keys.cpp`, made by tools/cluebook/legend2.py
+  and keys.py: for each edition, the key sections' maps and each entry's boxes on its pages - positions only;
+  `Sink::key` hands each entry's words out, a fix table for the OCR's misreads - `kKeyFixes`). The Dark Queen's first
+  (14 maps, ~400 entries); the other books' layouts next. The front ends show them (the port's Key view, the app's
+  legend button).
 - **Secret's outdoor fights** (v0.210.0): Secret has no terrain table
   (our facts); the engine read its flags from leftover memory, so its
   outdoor fields varied with what was there before (found by the toggle
