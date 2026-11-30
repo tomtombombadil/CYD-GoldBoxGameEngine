@@ -10603,6 +10603,7 @@ static void test_levelbook()
 }
 
 #include "engine/cluebook.h"
+#include "platform/file.h"
 // The cluebooks' maps: a name tidied as the Companion shows it; the editions told apart by page count and shape
 static void test_cluebook()
 {
@@ -10642,6 +10643,12 @@ static void test_cluebook()
                 CHECK(m.x1 <= o.x0 || o.x1 <= m.x0 || m.y1 <= o.y0 || o.y1 <= m.y0);
             }
         }
+    // (Developer Mode's fence: the folder and what is in it, any case; not a folder that only starts the same)
+    snprintf(plat::write_fence, sizeof plat::write_fence, "%s", "/GOLDBOX/CURSE/SAVE");
+    CHECK(plat::fenced("/GOLDBOX/CURSE/SAVE/SAVGAMA.DAT") && plat::fenced("/goldbox/curse/save") &&
+          !plat::fenced("/GOLDBOX/CURSE/SAVES/X") && !plat::fenced("/GOLDBOX/_CYD/_DEV/SAVGAMA.DAT"));
+    plat::write_fence[0] = 0;
+    CHECK(!plat::fenced("/GOLDBOX/CURSE/SAVE/SAVGAMA.DAT"));
     // (a map laid out as the book draws it - Curse's Teshwave ruins, 24 x 15: its row the book's grid, each square on
     // it inside the grid, the rubbled room's Exit square - game 6,10 - at the book's 2,14 - Tom, 2026-11-30)
     for (int i = 0; i < cluebook::kLayoutCount; ++i) {

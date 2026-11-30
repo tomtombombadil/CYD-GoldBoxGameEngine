@@ -3680,6 +3680,14 @@ the game's Settings (As Original: all of them).
   positions only, plus the names the books' OCR misread) cut from the player's own PDF at the scan, straightened,
   with the area's name read from the PDF's text; `play::map_source` names the map shown. No legend words under the
   map (Tom: the symbols say it).
+  v0.253.0 (Tom, 2026-11-30): **Developer Mode** for the PortMaster port and the Android app (`play::dev_*`,
+  play_dev.inc; the boards never turn it on): on at the exploring menu - the game saved into a front end's folder
+  (snapshot's files, no slot), the game's save folder fenced (`plat::write_fence` / `fenced` - each platform refuses
+  writes, removals, renames and new folders there; the game's Save says "No Saving In Developer Mode!"); off - that
+  save loaded back (`dev_restore`, anywhere but a fight or the camp). `dev_maps` (each script block that loads a map,
+  from the ECL files - not the Dark Queen yet), `dev_jump` (the area and block as a NEWECL, then the square),
+  `dev_move`, `dev_portals`, `dev_where`, `dev_options` (No Random Encounters: every fight skipped as if fled;
+  Walk Through Walls: any side inside the map). Playsim DEVTEST / DEVJUMP.
   v0.252.0 (Tom, 2026-11-30: "lay out the maps the way the cluebook has them"): **maps laid out as the place
   really is** - the games pack a place's parts into one 16 x 16 map joined by doors that move the party
   (`play::map_portal`); a book may draw it as it lies (Curse's Teshwave ruins: 24 x 15). Its Map row is the book's

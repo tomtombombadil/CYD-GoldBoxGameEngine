@@ -3246,6 +3246,38 @@ int main(int argc, char** argv)
         q = strchr(q, ',');
         if (q) ++q;
     }
+    if (getenv("DEVTEST")) {
+        // DEVTEST=dir: Developer Mode's round - on (the game saved in dir), DEVJUMP=area,script,x,y,dir, a save tried
+        // (the fence refuses it), then put back: the party where it started
+        const int x0 = play::pos_x(), y0 = play::pos_y(), a0 = play::d->gs.game_area, s0 = play::d->gs.script;
+        printf("  dev: ready %d begin %d (at %d,%d area %d script %d)\n", play::dev_ready(),
+               play::dev_begin(getenv("DEVTEST")), x0, y0, a0, s0);
+        play::DevMap dm[512];
+        const int nm = play::dev_maps(dm, 512);
+        printf("  dev: %d maps:", nm);
+        for (int i = 0; i < nm && i < 400; ++i) printf(" %d/%d>%d:%d", dm[i].area, dm[i].script, dm[i].geo_file, dm[i].geo_block);
+        printf("\n");
+        if (getenv("DEVJUMP")) {
+            int a, sc, x, y, dd;
+            sscanf(getenv("DEVJUMP"), "%d,%d,%d,%d,%d", &a, &sc, &x, &y, &dd);
+            printf("  dev: jump %d\n", play::dev_jump(a, sc, x, y, dd));
+            settle(0, 3000);
+            char mf[16];
+            const int mb = play::map_source(mf, sizeof mf);
+            printf("  dev: now %d,%d dir %d area %d script %d map %s #%d\n", play::pos_x(), play::pos_y(), play::d->gs.dir,
+                   play::d->gs.game_area, play::d->gs.script, mf, mb);
+            play::DevPortal dp[96];
+            printf("  dev: %d portals\n", play::dev_portals(dp, 96));
+        }
+        printf("  dev: save B while on: %s\n", play::save_game('B') ? "SAVED (wrong)" : "refused");
+        const char* why = nullptr;
+        const bool r = play::dev_restore(getenv("DEVTEST"), C, &why);
+        settle(0, 3000);
+        play::dev_end();
+        printf("  dev: restore %d (%s): at %d,%d area %d script %d - %s\n", r, why ? why : "", play::pos_x(), play::pos_y(),
+               play::d->gs.game_area, play::d->gs.script,
+               play::pos_x() == x0 && play::pos_y() == y0 && play::d->gs.game_area == a0 && play::d->gs.script == s0 ? "as before" : "DIFFERENT");
+    }
     if (getenv("SAVENOW")) {
         // SAVENOW=slot: saved as it stands, without the camp (a save for the original to load)
         const bool ok = play::save_game(getenv("SAVENOW")[0]);

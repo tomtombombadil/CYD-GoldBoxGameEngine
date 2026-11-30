@@ -4023,6 +4023,11 @@ the Project as claude/TODO.md.
       ~17 px at 100 dpi, not 20; one region 0.91, the rest weak - the page's curve: per-region search with the warp);
       the Citadel's 17 tower levels are alike boxes - placed by the stairs' chain (level n's up -> n + 1), the Main
       Tower 0.57 at (610, -111) on page 25.
+- [ ] **Developer Mode** (Tom, 2026-11-30; v0.253.0 the engine's part - `play::dev_*`): checked in the playsim
+      (DEVTEST): Curse - on, 18 maps listed, the jump to Teshwave 9,10 E, a save refused by the fence, put back
+      (7,13 area 2 script 1 as before); PoolRad - on, 22 maps, refused, put back. Open: the Dark Queen's maps (HLIB) in
+      dev_maps; Secret's area for a block (a file's first area taken); Gateway's common ECL.DAX (the area in hand); No
+      Random Encounters skips every fight (scripted ones too) - Tom told; Walk Through Walls not yet walked.
 - [ ] **Maps laid out as the cluebooks lay them out** (Tom, 2026-11-30 09:39: "Let's try to lay out the maps the way
       the cluebook has them"; stairs drawn as option A's rungs - up / down; no portal symbol unless the story calls it
       a portal; paired letters only as a fallback). Tools: tools/cluebook/layout (README). **v0.252.0: Teshwave laid

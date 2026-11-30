@@ -5765,6 +5765,15 @@ void fight_start(pic::Canvas& c)
         resume_after_note = true;
         return;
     }
+    if (dev && dev_no_fights) {
+        // Developer Mode's No Random Encounters: no fight at all - as if the party fled, never a win
+        error(c, "Developer Mode: no fight - the party is taken to have fled.");
+        fight_clear_monsters();
+        arena_back();
+        vm->set(0x7EC7, 0x81);
+        resume_after_note = true;
+        return;
+    }
     make_room(16, "the fight");
     if (!fg) fg = make_fight();
     if (!fg || !ml || !pt->count) {
