@@ -3722,6 +3722,12 @@ the game's Settings (As Original: all of them).
   from the ECL files - not the Dark Queen yet), `dev_jump` (the area and block as a NEWECL, then the square),
   `dev_move`, `dev_portals`, `dev_where`, `dev_options` (No Random Encounters: every fight skipped as if fled;
   Walk Through Walls: any side inside the map). Playsim DEVTEST / DEVJUMP.
+  v0.257.0 (Tom, 2026-11-30: "shown at the game's places"): **Champions' Flying Citadel** (GEO3:96) as a map drawn in
+  pieces - its page 25's separate drawings each put where that part lies in the game's map: the hall and the Main
+  Tower, the Western / Eastern Towers' rooms, the Second Citadel's 2nd Sublevel, 1st Sublevel, Bottom Sublevel and
+  Courtyard; the towers' seventeen level boxes are three in the game (9,8 / 9,10 / 11,10 - the stairs' script sends
+  every tower's levels through them by its own level count), drawn as the Western Tower's Level 2 and 3 boxes ("Tower
+  Levels") and the Wind Captain's Chamber. Its keys (P Citadel, Q. Second Citadel) by the parts' squares.
   v0.252.0 (Tom, 2026-11-30: "lay out the maps the way the cluebook has them"): **maps laid out as the place
   really is** - the games pack a place's parts into one 16 x 16 map joined by doors that move the party
   (`play::map_portal`); a book may draw it as it lies (Curse's Teshwave ruins: 24 x 15). Its Map row is the book's

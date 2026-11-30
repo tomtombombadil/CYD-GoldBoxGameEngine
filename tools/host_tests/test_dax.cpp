@@ -10660,6 +10660,26 @@ static void test_cluebook()
         }
     }
     {
+        // (Champions' Flying Citadel, GEO3:96 - its book's drawings put at the game's places, Tom 2026-11-30: every
+        // square the party can stand on in a row; the stairs' boxes the tower levels, the Wind Captain's Chamber)
+        const cluebook::Book* bk = cluebook::find(games::Game::ChampionsOfKrynn, 32);
+        CHECK(bk != nullptr);
+        auto at = [&](int x, int y) -> const cluebook::Map* {
+            for (int i = 0; bk && i < bk->n; ++i) {
+                const cluebook::Map& m = bk->maps[i];
+                if (m.geo == 3 && m.block == 96 && x >= m.x0 && x < m.x1 && y >= m.y0 && y < m.y1) return &m;
+            }
+            return nullptr;
+        };
+        int covered = 0;
+        for (int s = 0; s < 256; ++s) covered += at(s % 16, s / 16) != nullptr;
+        CHECK(covered == 252 && !at(0, 8) && !at(1, 8) && !at(0, 15) && !at(1, 15));
+        CHECK(at(9, 9) && at(9, 9)->fix && strcmp(at(9, 9)->fix, "Flying Citadel, Tower Levels") == 0);
+        CHECK(at(11, 11) && at(11, 11)->fix && strcmp(at(11, 11)->fix, "Flying Citadel, Wind Captain's Chamber") == 0);
+        CHECK(at(14, 5) && at(14, 5)->page == 25 && strcmp(at(14, 5)->fix, "Second Citadel, 1st Sublevel") == 0);
+        CHECK(at(5, 0) && at(5, 0)->page == 0);
+    }
+    {
         const cluebook::Layout* t = cluebook::layout(games::Game::CurseOfTheAzureBonds, 6, 69);
         int u = -1, v = -1;
         CHECK(t && t->w == 24 && t->h == 15 && cluebook::laid(*t, 6, 10, &u, &v) && u == 2 && v == 14);

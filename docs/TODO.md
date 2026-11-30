@@ -4052,7 +4052,15 @@ the Project as claude/TODO.md.
       Layout` (kLayouts, from layout/rows.json by maketable.py) puts each game square on it; the port draws the arrow
       and its own map by it (PM). Left in Teshwave: the book's 2,7 - 2,8, its east room (21 - 23, 10 - 11) and the
       low room (9 - 14, 12 - 13) - no region fits (the book and the game differ; another page?); g2 and g17 share
-      book 5,2 - 5,3. Next: the Flying Citadel (the tower levels by the stairs' chain), then the other packed maps.
+      book 5,2 - 5,3. **v0.257.0: the Flying Citadel at the game's places** (Tom: "Game's places") - 13 pieces on page
+      25 (pieces_Champions_of_Krynn.json; tools/cluebook regfind-style fits, checked by eye: makemaps' picture beside
+      the game's map); the tower levels: three game boxes for all seventeen (script 96's tables 9C13 / 9C2B - the
+      stairs' squares - and its level / tower counts 4C05 / 4C06), named "Tower Levels" (one name for every level
+      - the table's names don't follow script variables); the 1st Sublevel's corridor 2,0 - 4,0 (the book's 8 - 10,
+      row 4; the game's 5,0 not drawn) and the Level 2 box got their grids from a neighbour's fit (piecewarp found too
+      few lines: pwarp_Champions_of_Krynn.json, a scratch file - a re-run of piecewarp.py needs the same). The rows
+      put into cluebook_tables.cpp by hand from maketable.py's output (a whole re-run differs: Pools of Darkness's
+      three added rows, the layouts' place). Next: the other packed maps.
 - [ ] Exits (Tom 20:14: a shaded square, key word "Exit"): the squares whose step leaves for another map. Tried
       2026-11-27 (branch wip-exits: Vm::probe_exit - the arrival run (entry 1) and a step off the edge (entry 0, 0x7ED5),
       words passed, menus' first answer, PARTYSTRENGTH / the surprise rolls followed; NEWECL / LOAD FILES of another

@@ -20,7 +20,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MAPS = {
     'DarkQueenOfKrynn': {'Naulidis': [[255, 14]]},      # (Naulidis and Celanost Ruin are one map, its Celanost piece drawn)
     'PoolsOfDarkness': {'Fire Giant Cave': [[1, 32]], "Kalistes' Parlor": [[1, 82], [1, 84]]},
-    'ChampionsOfKrynn': {'K. Neraka Prison': [[2, 66]], 'L. Sanction Docks': [[3, 80]]},
+    'ChampionsOfKrynn': {'K. Neraka Prison': [[2, 66]], 'L. Sanction Docks': [[3, 80]],
+                         # (the Flying Citadel's map holds both: the Citadel's hall and towers, the Second Citadel the rest)
+                         'P Citadel': [[3, 96, 0, 12, 14, 15], [3, 96, 2, 15, 12, 16], [3, 96, 5, 8, 13, 12]],
+                         'Q. Second Citadel': [[3, 96, 0, 0, 13, 8], [3, 96, 0, 8, 5, 12], [3, 96, 13, 0, 16, 12], [3, 96, 11, 8, 13, 10], [3, 96, 14, 12, 16, 15], [3, 96, 12, 15, 16, 16]]},
     # (Death Knights: the maps the table names none for; the Fun House a piece of map 83 - its heading the OCR read
     # as the key's words over it)
     # (Secret: its headings' OCR and running headings too poor to name by - each section by its page and first entry,
