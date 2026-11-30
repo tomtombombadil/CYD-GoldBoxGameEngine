@@ -146,6 +146,15 @@ struct Data {
     // map_epoch they were worked out at, -1 none)
     uint8_t        secret[geo::kMaxSquares / 2] = {};
     int            secret_at = -1;
+    // The stairs and other portal sides (Tom, 2026-11-30: Champions' Flying Citadel packs its towers' levels into one
+    // map, its stairs a step that the step script turns into a jump across the map - drawn as one-way doors): each
+    // side whose step script, run dry, puts the party on another square of the same map; worked out with the secret
+    // doors
+    struct Portal { uint8_t x, y, dir, tx, ty, said; };   // (said: the probe's words - 1 up, 2 down, 4 stairs)
+    static constexpr int kPortals = 96;
+    Portal         portal[kPortals] = {};
+    int            n_portals = 0;
+    int            portal_at = -1;      // (the map_epoch they were worked out at - only when a front end asks)
     // The archways' wall types (view3d::archways), for map_arch: worked out again for another map or other walls
     uint16_t       arch = 0;
     int            arch_at = -1;
@@ -22662,6 +22671,60 @@ int map_source(char* file, size_t cap)
     return d->map_block;
 }
 
+// The stairs (and any other side a step through which lands elsewhere on the same map): each side the party could
+// step through - a door, an opening - whose square's step script, run dry as that step would run it, moves the party
+// to a square that isn't the next one. Champions' citadel stairs (its script 96: the square's event and the facing
+// pick a row of two tables, the party's x and y set from them, the step refused; Curse's ruins: doors that set the
+// square from tables). Worked out when a front end asks (map_portal), again after the next map / script change
+void portals_work_out(uint16_t at)
+{
+    d->n_portals = 0;
+    d->portal_at = map_epoch;
+    const geo::Map& m = d->map;
+    if (at < 0x8000 || !m.loaded || pool_overland() || !vm->begin_probe()) return;
+    ecl::GameState& g = d->gs;
+    for (int y = 0; y < m.h && d->n_portals < Data::kPortals; ++y)
+        for (int x = 0; x < m.w && d->n_portals < Data::kPortals; ++x)
+            for (int dir = 0; dir < 8 && d->n_portals < Data::kPortals; dir += 2) {
+                if (!geo::wall(m, x, y, dir) || geo::door(m, x, y, dir) == 0) continue;    // (a side one can try)
+                g.x = static_cast<uint8_t>(x);
+                g.y = static_cast<uint8_t>(y);
+                g.dir = static_cast<uint8_t>(dir);
+                g.wall_ahead = static_cast<uint8_t>(geo::wall(m, x, y, dir));
+                g.roof = geo::flags(m, x, y);
+                g.sq_bits = geo::queen_bits(m, x, y);
+                const int nx = x + geo::dx(dir), ny = y + geo::dy(dir);
+                vm->set(0x7ED5, nx < 0 || nx >= m.w || ny < 0 || ny >= m.h ? 1 : 0);
+                vm->set(0x7EC9, 0);
+                gw_way_ahead();
+                g.moved = false;
+                const int pr = vm->probe(at, true);
+                const int tx = g.x, ty = g.y;
+                const bool moved = g.moved;
+                const int face = g.dir;
+                uint8_t said = vm->probe_said();
+                // (NEWECL after the square was set: the step leaves for another map - an exit, 8)
+                if (vm->probe_stop_op() == 0x20 && !vm->byte_map()) said |= 8;
+#ifdef CYD_TEST_HOOKS
+                if (getenv("PORTALDEBUG") && geo::flags(m, x, y) & 0x3F)
+                    plat::log("[portal] %d,%d dir %d ev %X: probe %d -> %d,%d\n", x, y, dir, geo::flags(m, x, y), pr, tx, ty);
+#else
+                (void)pr;
+#endif
+                const bool same_map = g.script == d->gs.script;
+                vm->probe_restore();
+                // (moved by the script - stairs between two rooms side by side land on the next square too)
+                // (or turned round where it stands, the stairs refused - "YOU ARE FORCED BACK DOWN THE STAIRS")
+                if (!same_map || !moved || tx >= m.w || ty >= m.h) continue;
+                if (tx == x && ty == y && (face == dir || !(said & 4))) continue;
+                d->portal[d->n_portals++] = Data::Portal{static_cast<uint8_t>(x), static_cast<uint8_t>(y),
+                                                         static_cast<uint8_t>(dir), static_cast<uint8_t>(tx),
+                                                         static_cast<uint8_t>(ty), said};
+            }
+    vm->end_probe();
+    if (d->n_portals) plat::log("[play] stairs / portals: %d\n", d->n_portals);
+}
+
 // The secret doors of the 3D map: each passable side of the area's plain wall whose square's step script,
 // run dry as a step that way would run it, doesn't refuse the step (0x7EC9 = 0xFF) - Tom, 2026-11-22: the
 // kobold caves' rock sides the script refuses aren't secret doors. A dry run that can't be followed (the
@@ -22718,6 +22781,25 @@ bool map_secret(int x, int y, int dir)
         vm->wait() == ecl::Wait::None)
         secrets_work_out();
     return d->secret[i / 2] >> ((i & 1) * 4 + ((dir & 6) >> 1)) & 1;
+}
+
+// A side whose step takes the party elsewhere on the same map (stairs): where to (portals_work_out)
+bool map_portal(int x, int y, int dir, int* tx, int* ty, int* said)
+{
+    if (peek_on() || !d || !vm || !d->map.loaded || pool_overland() || map() != &d->map) return false;
+    if (d->portal_at != map_epoch && screen == Screen::Game && !waiting && then == Then::Idle &&
+        vm->wait() == ecl::Wait::None)
+        portals_work_out(vm->entry(0));
+    for (int i = 0; i < d->n_portals; ++i) {
+        const Data::Portal& p = d->portal[i];
+        if (p.x == x && p.y == y && p.dir == (dir & 6)) {
+            if (tx) *tx = p.tx;
+            if (ty) *ty = p.ty;
+            if (said) *said = p.said;
+            return true;
+        }
+    }
+    return false;
 }
 
 // A side of the 3D map that is an archway (Tom, 2026-11-27: the Companion's maps drew them as doors): passable,

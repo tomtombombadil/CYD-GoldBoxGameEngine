@@ -390,6 +390,11 @@ bool map_secret(int x, int y, int dir);
 // That side is an archway: passable, its wall's picture see-through in the middle (Tom, 2026-11-27: drawn as an
 // archway, not a door) - the loaded wall sets' pictures, worked out once a map and walls
 bool map_arch(int x, int y, int dir);
+// That side is stairs - or any side a step through which lands the party elsewhere on the same map (Tom, 2026-11-30:
+// Champions' citadel stairs had been drawn as one-way doors): its step script, run dry, sets the party's square;
+// tx / ty that square (its own: the stairs refused now); said what its words were (1 "up", 2 "down", 4 "stair"). Worked
+// out with the secret doors
+bool map_portal(int x, int y, int dir, int* tx, int* ty, int* said = nullptr);
 void describe(char* line1, char* line2, int cap);
 
 // ---- The Companion panel's Party and Battle views (CYD_COMPANION_VIEWS;

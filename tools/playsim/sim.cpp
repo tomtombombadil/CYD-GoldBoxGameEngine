@@ -2505,6 +2505,21 @@ int main(int argc, char** argv)
             continue;
         }
         if (*m == '`') { g_quiet = !g_quiet; continue; }
+        if (*m == '%') {
+            // "%": the map's stairs / portal sides (play::map_portal - each side's step that lands elsewhere)
+            int n = 0;
+            for (int y = 0; y < play::d->map.h; ++y)
+                for (int x = 0; x < play::d->map.w; ++x)
+                    for (int dd = 0; dd < 8; dd += 2) {
+                        int tx = 0, ty = 0, said = 0;
+                        if (play::map_portal(x, y, dd, &tx, &ty, &said)) {
+                            printf("  PORTAL %d,%d %c -> %d,%d said %d\n", x, y, "NESW"[dd / 2], tx, ty, said);
+                            ++n;
+                        }
+                    }
+            printf("  PORTALS %d\n", n);
+            continue;
+        }
         if (*m == '\'' && getenv("RESEED")) {    // (' : the dice from here on as SEED=RESEED - a later fight tried on other rolls)
             play::rng = create::Dice(static_cast<uint32_t>(strtoul(getenv("RESEED"), nullptr, 10))); continue; }
         if (*m == '=' && play::input() != play::Input::None) {

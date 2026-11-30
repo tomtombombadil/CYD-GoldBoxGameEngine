@@ -633,7 +633,8 @@ void Vm::set(uint16_t a, uint16_t v)
         // (a dry run: only the scripts' own memory - nothing that reaches a character, the map, the walls or
         // the code)
         const bool ok = (a >= 0x4B00 && a <= 0x4EFF) || (a >= 0x7A00 && a <= 0x7BFF) ||
-                        (a >= 0x7EB0 && a <= 0x7FFF && a != 0x7F12 && !(a >= 0x7F22 && a <= 0x7F26)) || a == 0x7EC9;
+                        (a >= 0x7EB0 && a <= 0x7FFF && a != 0x7F12 && !(a >= 0x7F22 && a <= 0x7F26)) || a == 0x7EC9 ||
+                        (a >= 0xC04B && a <= 0xC04D);      // (the party's square and facing: put back by probe_restore)
         if (!set_.byte_map && !ok) {        // (Darkness's family: dk_write / dkk_write guard their own)
             probe_bad_ = true;
             return;
@@ -1170,6 +1171,15 @@ struct Vm::ProbeSave {
     size_t   arena_used;
     int      n_slots;
     char*    slot[kMaxStrings];
+    // (a walking probe's prints and menus: what the screen's text and menu were)
+    const char* text;
+    const char* prompt;
+    const char* item[kMaxStrings];
+    int      n_items;
+    bool     clear;
+    uint8_t  op;
+    uint16_t dest;
+    int      dest_size;
 };
 
 bool Vm::probe_safe(uint8_t op) const
@@ -1209,6 +1219,8 @@ bool Vm::begin_probe()
     memcpy(p.arena, arena_, sizeof p.arena);
     p.arena_used = arena_used_; p.n_slots = n_slots_;
     memcpy(p.slot, slot_, sizeof p.slot);
+    p.text = text_; p.prompt = prompt_; memcpy(p.item, item_, sizeof p.item); p.n_items = n_items_; p.clear = clear_;
+    p.op = op_; p.dest = dest_; p.dest_size = dest_size_;
     return true;
 }
 
@@ -1233,6 +1245,8 @@ void Vm::probe_restore()
     memcpy(arena_, p.arena, sizeof arena_);
     arena_used_ = p.arena_used; n_slots_ = p.n_slots;
     memcpy(slot_, p.slot, sizeof slot_);
+    text_ = p.text; prompt_ = p.prompt; memcpy(item_, p.item, sizeof item_); n_items_ = p.n_items; clear_ = p.clear;
+    op_ = p.op; dest_ = p.dest; dest_size_ = p.dest_size;
     probe_bad_ = false;
 }
 
@@ -1244,22 +1258,59 @@ void Vm::end_probe()
     probe_ = nullptr;
 }
 
-int Vm::probe(uint16_t address)
+int Vm::probe(uint16_t address, bool walk)
 {
     if (!probe_ || address < kBase) return -1;
     pc_ = address - kBase;
     sp_ = 0;
     stop_ = false;
     probe_bad_ = false;
+    probe_said_ = 0;
+    probe_stop_op_ = 0;
     for (int n = 0; n < 2000; ++n) {
         if (pc_ >= s_.code_len) return -1;
         const uint8_t op = code_of(s_)[pc_];
         // (the end: EXIT, a RETURN with nothing to return to, Darkness's END)
         if (op == 0x00 || (op == 0x13 && sp_ == 0) || (set_.byte_map && op == 0x23))
             return (get(0x7EC9) & 0xFF) == 0xFF ? 1 : 0;
-        if (!probe_safe(op)) return -1;
+        // (walk: a print passed over as read, a menu's first answer taken - "THERE IS A STAIRWAY HERE. DO YOU WISH
+        // TO GO UP?" Yes; the screen's text and menu put back by probe_restore)
+        const bool talk = walk && (op == 0x11 || op == 0x12 || op == 0x15 || op == 0x2B);
+        if (!talk && !probe_safe(op)) {
+            probe_stop_op_ = op;
+#ifdef CYD_TEST_HOOKS
+            if (getenv("PORTALDEBUG")) { char b[48]; snprintf(b, sizeof b, "probe stop: op %02X at %04X", op, pc_ + kBase); fprintf(stderr, "%s\n", b); }
+#endif
+            return -1;
+        }
         const Stop r = step();
-        if (probe_bad_ || r != Stop::Running) return -1;
+#ifdef CYD_TEST_HOOKS
+        if (probe_bad_ && getenv("PORTALDEBUG")) fprintf(stderr, "probe stop: a bad write, op %02X\n", op);
+#endif
+        if (probe_bad_) return -1;
+        if (talk && r == Stop::Waiting && wait_ == Wait::Print && text_) {
+            // (what it said of stairs: "... DO YOU WISH TO GO " "UP" / "DOWN" - for the map's symbol)
+            for (const char* q = text_; *q; ++q) {
+                const bool start = q == text_ || q[-1] == ' ';
+                if (start && strncmp(q, "UP", 2) == 0 && (q[2] == 0 || q[2] == ' ' || q[2] == '?' || q[2] == '.')) probe_said_ |= 1;
+                if (start && strncmp(q, "DOWN", 4) == 0) probe_said_ |= 2;
+                if (strncmp(q, "STAIR", 5) == 0) probe_said_ |= 4;
+            }
+        }
+        if (talk && r == Stop::Waiting) {
+            if (wait_ == Wait::Menu || wait_ == Wait::ListMenu) {
+                if (set_.byte_map) dk_write(dest_, 0, dest_size_);
+                else set(dest_, 0);
+            }
+            wait_ = Wait::None;
+            continue;
+        }
+        if (r != Stop::Running) {
+#ifdef CYD_TEST_HOOKS
+            if (getenv("PORTALDEBUG")) { char b[48]; snprintf(b, sizeof b, "probe stop: r %d op %02X wait %d", (int)r, op, (int)wait_); fprintf(stderr, "%s\n", b); }
+#endif
+            return -1;
+        }
     }
     return -1;                                       // (it never ended)
 }

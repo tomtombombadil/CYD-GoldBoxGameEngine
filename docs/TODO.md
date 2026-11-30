@@ -4005,6 +4005,19 @@ the Project as claude/TODO.md.
       Champions' Flying Citadel (its many little towers matched only in part); Knights' Graveyard, Voice Wood,
       Temple of Takhisis (drawn unlike the game's blocks); PoolRad's Sorcerer's Island Level 1 (one half matches,
       under heavy hatching).
+- [ ] **Portals and stairs** (Tom, 2026-11-30: Champions' Flying Citadel 5,15 E / 8,15 W and Curse's Teshwave ruins
+      (GEO6:69) - "the 'one-way doors' you have marked on the map aren't one-way doors, they're effectively
+      teleporters/portals to other places on that same 16x16 grid", and so in other maps of the series; the cluebooks
+      draw such a map as its real layout - Teshwave 24 x 15, the Citadel's Main Tower, tower levels and Second Citadel
+      apart). v0.250.0: `play::map_portal` - each door side's step script run dry (`Vm::probe(.., walk)`: prints
+      passed, a menu's first answer - the Citadel's "THERE IS A STAIRWAY HERE. DO YOU WISH TO GO UP?") that sets the
+      party's square; its words (up / down / stair) and NEWECL after it (an exit). Found: the Citadel 14 now (more as
+      the story opens the towers), Teshwave 56 (29 of them to 0,0 - the engine's step goes there too; to check in
+      DOSBox). Next: (1) the Crystal Ball's symbols for stairs / portals / exits (mock-up to Tom first); (2) these
+      maps' cluebook pictures from their pieces - each region between portals matched on its page (Teshwave's square
+      ~17 px at 100 dpi, not 20; one region 0.91, the rest weak - the page's curve: per-region search with the warp);
+      the Citadel's 17 tower levels are alike boxes - placed by the stairs' chain (level n's up -> n + 1), the Main
+      Tower 0.57 at (610, -111) on page 25.
 - [ ] Exits (Tom 20:14: a shaded square, key word "Exit"): the squares whose step leaves for another map. Tried
       2026-11-27 (branch wip-exits: Vm::probe_exit - the arrival run (entry 1) and a step off the edge (entry 0, 0x7ED5),
       words passed, menus' first answer, PARTYSTRENGTH / the surprise rolls followed; NEWECL / LOAD FILES of another

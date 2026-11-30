@@ -261,7 +261,12 @@ public:
     // record, ...); probe_restore puts memory back as begin_probe found it (call it after each probe),
     // end_probe the same and lets the saved copy go. Only while no script is running or waiting.
     bool begin_probe();
-    int  probe(uint16_t address);
+    int  probe(uint16_t address, bool walk = false);     // (walk: prints passed over, a menu's first answer)
+    // What a walking probe's prints said: 1 "UP", 2 "DOWN", 4 "STAIR..." (bits)
+    uint8_t probe_said() const { return probe_said_; }
+    // The instruction a probe stopped at (0: it ended, or stopped otherwise) - NEWECL 0x20: the step leaves the map
+    uint8_t probe_stop_op() const { return probe_stop_op_; }
+    bool byte_map() const { return set_.byte_map; }
     void probe_restore();
     void end_probe();
     Stop answer(int value);
@@ -448,6 +453,8 @@ private:
     struct ProbeSave;
     ProbeSave* probe_ = nullptr;
     bool probe_bad_ = false;
+    uint8_t probe_said_ = 0;
+    uint8_t probe_stop_op_ = 0;
     bool probe_safe(uint8_t op) const;
 
     // String operands of the instruction being run
