@@ -506,6 +506,36 @@ bool ed_item_act(int m, int k, ItemAct a, char* why, size_t cap)
     case ItemAct::PlusUp:
     case ItemAct::PlusDown:
         return ed_plus(*c, k, a == ItemAct::PlusUp ? 1 : -1, why, cap);
+    case ItemAct::ChargeUp:
+    case ItemAct::ChargeDown: {
+        const magic::Scrolls sc = scroll_facts();
+        if (bundle::is(r) || !magic::usable(sc, r)) {
+            if (why && cap) snprintf(why, cap, "It has no charges - only a wand, a staff or the like used for a spell.");
+            return false;
+        }
+        if (r[0x3C] == 0) {
+            if (why && cap) snprintf(why, cap, "It never runs out of charges.");
+            return false;
+        }
+        if (a == ItemAct::ChargeUp ? r[0x3C] >= 255 : r[0x3C] <= 1) {
+            if (why && cap) snprintf(why, cap, "%s", a == ItemAct::ChargeUp ? "255 is the most it holds." : "One is the fewest - Remove takes it away.");
+            return false;
+        }
+        r[0x3C] = static_cast<uint8_t>(r[0x3C] + (a == ItemAct::ChargeUp ? 1 : -1));
+        return true;
+    }
+    case ItemAct::Duplicate: {
+        if (c->n_items >= party::kMaxItems) {
+            if (why && cap) snprintf(why, cap, "No room: %d items already.", party::kMaxItems);
+            return false;
+        }
+        uint8_t* nr = c->items[c->n_items];
+        memcpy(nr, r, party::kItemSize);
+        nr[0x34] = 0;                           // (not readied)
+        ++c->n_items;
+        rules::recalc(*c, *names, d->facts);
+        return true;
+    }
     }
     return false;
 }

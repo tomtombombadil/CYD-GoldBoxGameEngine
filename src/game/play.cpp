@@ -19377,6 +19377,11 @@ bool edit_item(int m, int k, EditItem& out)
     out.pile = it.count() > 0;
     out.bonus = ed_bonus_ok(it.r);
     out.plus = it.plus();
+    {
+        const magic::Scrolls sc = scroll_facts();
+        out.charged = !bundle::is(it.r) && magic::usable(sc, it.r);
+        out.charges = it.r[0x3C];
+    }
     return true;
 }
 bool edit_item_act(int m, int k, ItemAct a, char* why, size_t cap) { return ed && ed_item_act(m, k, a, why, cap); }

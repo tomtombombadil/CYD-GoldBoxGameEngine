@@ -224,15 +224,20 @@ struct EditItem {
                                         // a count of 0 is a single item that never piles: More / Less refused)
     bool bonus;                         // a weapon, a shield or armour: its magic bonus can change (PlusUp / PlusDown)
     int  plus;                          // its magic bonus (-128 .. 127; the name's "+2" word follows it)
+    bool charged;                       // a wand, staff, ring ... used for a spell (Use), not a scroll: charges
+    int  charges;                       // its charges (0x3C; 0: never runs out)
 };
 int  edit_items(int m);
 bool edit_item(int m, int k, EditItem& out);
-enum class ItemAct : uint8_t { Ready, Remove, Identify, Uncurse, More, Less, PlusUp, PlusDown };
+enum class ItemAct : uint8_t { Ready, Remove, Identify, Uncurse, More, Less, PlusUp, PlusDown, ChargeUp, ChargeDown,
+                                Duplicate };
 // Ready toggles; with game limits the game's own checks (class, hands, the slot's other item, a cursed one
 // stays) - `why` gets the game's words when it refuses; with none only the hands and the slot. More / Less:
 // a pile's count (1 - 255: Remove takes the last away). PlusUp / PlusDown (Tom, 2026-11-30): a weapon's, a shield's
 // or armour's magic bonus a step - its name's plus word too ("Plate Mail" -> "Plate Mail +1"), only to a plus the
-// game's own words name; game limits -5 .. +5. False: refused (why says) or no such item.
+// game's own words name; game limits -5 .. +5. ChargeUp / ChargeDown: a charged item's charges (1 - 255; one that never
+// runs out - 0 - stays so). Duplicate: a copy of it added to the member's items, not readied (Tom, 2026-11-30, from
+// goldbox.robotlions.com's editor). False: refused (why says) or no such item.
 bool edit_item_act(int m, int k, ItemAct a, char* why, size_t cap);
 // The game's items (the catalogue): every item record of the player's own game files (its treasures'
 // ITEMn / MONnITM.DAX, ITEM0.DAX rows, the Dark Queen's ITEM.DAT), each once, by name A-Z, kept in
