@@ -2354,9 +2354,10 @@ the Project as claude/TODO.md.
 - [x] Tom: Gateway test characters - dropped (Tom, 2026-11-29: "I'm not doing that"). Claude's side stands: every
       item of the game 1,924 checks and the three characters 104 checks, 0 failed (2026-11-29).
 - [ ] ON HOLD (Tom, 2026-11-29: after every other game's to-do list is done - Claude reminds him then): Gateway in its VGA mode on the PortMaster port / Android app (and the PSRAM
-      boards) as a player's choice, EGA or VGA as the original's own setup offered (GAME.CFG E / V)? Unknown
-      yet: what its pictures' 8- and 24-byte parts are and how GAME.EXE (no driver file) programs the palette -
-      read the program, then check pixel for pixel in DOSBox VGA, as Darkness's VGA was.
+      boards) as a player's choice, EGA or VGA as the original's own setup offered (GAME.CFG E / V)? The colours
+      are known (2026-11-30, the Project's claude/gateway_vga_facts.md, tools/devkit/gwvga): values 0-15 EGA's,
+      16-31 the 24-byte part's 16 colours of 4-bit RGB (low nibbles 16-23, high 24-31; DAC = x 4) - TITLE 1, 3-5
+      every pixel = DOSBox VGA. Open: the animations' later frames, 0x0C pictures, the fades, HEAD's 8 bytes.
 - [ ] Champions of Krynn (v0.147.0, SPEC 6g): Play on, in testing - plays
       end to end in the playsim; moons, gods, knights (petitions, Change
       Classes), kender Yell, draconian deaths (bozak, baaz), creation,
