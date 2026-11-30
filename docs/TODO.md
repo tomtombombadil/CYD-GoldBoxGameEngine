@@ -625,6 +625,8 @@ the Project as claude/TODO.md.
       the Android chat's): their pages on play::edit_* (docs/character_editor.md), and their scans calling
       play::prepare_game for every game found (v0.245.0, Tom OK'd: the item catalogue and Secret's save folder made
       by the scan, nothing on demand; play::game_prepared for a folder scanned before).
+      v0.248.0: `edit_choice_word` (a Choice field's words for a front end's list - the Android app's Condition
+      drop-down, PM 0.37.0 / app 0.27.0: the Android page built; PortMaster's 0.35.0).
 - [ ] v0.216.0 **Clean Up Game Files** (Tom, 2026-11-24: "a function ... to cleanup the files copied to the device
       ... except I want to leave all the PDFs"): Settings - System - Clean Up Game Files (the port: its main menu, beside
       Rescan Game Files). Removes what the engine never reads (DOSBox, GOG installer / Galaxy files, Steam launcher

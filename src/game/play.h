@@ -206,6 +206,9 @@ int  edit_fields(int m);
 bool edit_field(int m, int f, EditField& out);
 bool edit_step(int m, int f, int dir);                  // a step down (-1) / up (+1); false: at its bound
 bool edit_set(int m, int f, int32_t v);                 // typed: held to lo .. hi (game limits: the game's steps)
+// A Choice field's word for value v (lo .. hi) as edit_field would show it - for a front end's list of them (the member
+// is never changed); false: not a Choice, or v out of its bounds
+bool edit_choice_word(int m, int f, int32_t v, char* out, size_t cap);
 // Effects on a member: the ones the game names (its Effects screen's - spells, curses, diseases ...);
 // the unnamed ones (a race's or an item's own workings) aren't listed and stay. edit_effect_remove takes
 // one off (the numbers k are this list's)

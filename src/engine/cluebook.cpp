@@ -849,7 +849,7 @@ const KeyFix kKeyFixes[] = {
     {games::Game::DarkQueenOfKrynn, "gnome lungs", "gnome kings"},
     {games::Game::DarkQueenOfKrynn, "1LNG", "KING"},
     {games::Game::DarkQueenOfKrynn, "oneway", "one-way"},
-    {games::Game::DarkQueenOfKrynn, "ofpetrlricatton", "of petrification"},
+    {games::Game::DarkQueenOfKrynn, "of petrlricatton", "of petrification"},
     {games::Game::DarkQueenOfKrynn, "ofpetrification", "of petrification"},
     {games::Game::DarkQueenOfKrynn, "THENoL", "THENOL"},
     {games::Game::DarkQueenOfKrynn, "altematives", "alternatives"},

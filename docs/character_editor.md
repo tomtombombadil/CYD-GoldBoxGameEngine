@@ -55,6 +55,8 @@ Krynn's Steel / Bronze ...), Age, Condition.
 - `edit_set(m, f, v)`: a typed value, held to `lo .. hi` (with game limits stats and the most hit
   points are reached by the game's steps). Read the field again to show what it became.
 - `edit_set_name(m, name)`: 15 letters at most.
+- `edit_choice_word(m, f, v, out, cap)`: a `Choice` field's word for value `v` (`lo .. hi`), the member
+  untouched - a front end's list of the words to pick from (the Android app's drop-down).
 
 The field numbers change when the limits change (18/xx) or a level appears - read them again after
 any change.

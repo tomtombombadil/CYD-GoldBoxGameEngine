@@ -19298,6 +19298,19 @@ bool edit_field(int m, int f, EditField& out)
 }
 bool edit_step(int m, int f, int dir) { return ed && ed_step(m, f, dir); }
 bool edit_set(int m, int f, int32_t v) { return ed && ed_set(m, f, v); }
+bool edit_choice_word(int m, int f, int32_t v, char* out, size_t cap)
+{
+    const party::Character* c = ed_ch(m);
+    const int id = c ? ed_id(*c, f) : -1;
+    if (id != kEdCond || !out || cap == 0) return false;
+    int32_t lo, hi;
+    ed_bounds(*c, id, lo, hi);
+    if (v < lo || v > hi) return false;
+    party::Character w = *c;            // (a copy: the member is never touched)
+    ed_put(w, id, v);
+    ed_shown(w, id, out, cap);
+    return true;
+}
 // (the effects the game names - its Effects screen's list; the unnamed ones are the game's own workings, a race's
 // or an item's, and are left as they are)
 int ed_effect_at(const party::Character& c, int k, char* name, size_t cap)
