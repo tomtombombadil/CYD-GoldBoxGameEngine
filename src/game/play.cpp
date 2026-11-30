@@ -19157,7 +19157,7 @@ void cheat_sanctuary(pic::Canvas& c)
 bool quick_ready() { return qa_ready(); }
 
 // The Character Editor (play_edit.inc; play.h)
-bool edit_ready() { return d && cheats_ready() && pt && pt->count > 0; }
+bool edit_ready() { return CYD_CHAR_EDITOR && d && cheats_ready() && pt && pt->count > 0; }
 bool edit_begin() { return d && ed_begin(); }
 void edit_end(bool keep) { ed_end_session(keep); }
 void edit_set_limits(bool game)

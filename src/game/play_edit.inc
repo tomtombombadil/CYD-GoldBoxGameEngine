@@ -216,7 +216,7 @@ void ed_shown(const party::Character& c, int id, char* out, size_t cap)
 
 bool ed_begin()
 {
-    if (!cheats_ready() || !pt || pt->count <= 0) return false;
+    if (!CYD_CHAR_EDITOR || !cheats_ready() || !pt || pt->count <= 0) return false;
     ed_end_session(true);
     ed = new (std::nothrow) EdState;
     if (!ed) return false;
@@ -244,6 +244,9 @@ void ed_end_session(bool keep)
         for (int i = 0; i < ed->undo_n && i < pt->count; ++i) pt->m[i] = ed->undo[i];
     if (pt)
         for (int i = 0; i < pt->count; ++i) rules::recalc(pt->m[i], *names, d->facts);
+    // (the game screen's party list as the party is now - cheat_end's)
+    if (cv && pt && pt->count && screen == Screen::Game && bigpic < 0 && (vm->get(0x4BE6) || pool_overland()))
+        draw_party(*cv, 17);
     create::g_modify_keep_hp = ed->keep_hp;
     delete[] ed->undo;
     delete ed->rules;

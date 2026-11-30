@@ -3082,6 +3082,16 @@ a PC, PortMaster handhelds):
     unchanged. Settings key **Cheats Tab**
     (on by default; off hides the tab). Where: play.cpp (cheat_*),
     viewer.cpp (the tab), engine/ecl.* (find_shops).
+  - `CYD_CHAR_EDITOR` (Tom, 2026-11-29): the **Character Editor**, the Cheats page's key (in a
+    game, where the other cheats open; "Save your game first" on the key and the page). A
+    member's stats, hit points, experience, levels, coins, age, condition and name; their items
+    (Ready, Remove, Id, Uncurse, the count), any item of the game added (the catalogue
+    `_CYD/<folder>/ITEMCAT.BIN`, made from the player's own item files), the effects the game
+    names taken off, spells learnt into the book. Limits: the game's own (Modify's bounds, the
+    last level, the experience its tables ask) by default, or none (each value's storage - a
+    byte 255). No race or class changes. Undo All: the party as the page found it. The engine:
+    play.h `edit_*`, play_edit.inc; other front ends: docs/character_editor.md. Check:
+    tools/devkit/edit_all.sh (every game's edited save B loads in the original - DOSBox).
   - `CYD_NO_RACE_LIMITS` (Tom, 2026-11-21): **Disable Race Level Limits**, a cheat the
     player opts into (off by default; the Cheats page's "No Race Limits" key): no race
     stops a class's levels; the games' own last levels stay.

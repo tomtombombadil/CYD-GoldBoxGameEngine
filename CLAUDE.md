@@ -545,6 +545,12 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   engine writes rolls down only via `combat::g_rolls` (log_roll in
   attack / saving_throw / harm); new dice that a page tells of go
   through log_roll, and play stays identical with the switch on or off.
+- **Character Editor** (Tom, 2026-11-29; `CYD_CHAR_EDITOR`, SPEC 11): the Cheats page's key, where the other
+  cheats open, "Save your game first" on it. Game limits by default (each game's own: Modify's bounds, its last
+  level), a switch for none - then each value's storage (a byte 255, a word 65,535). NO race or class changes.
+  The engine does it all (`play::edit_*`, play_edit.inc); the boards' page is viewer.cpp's; the PortMaster and
+  Android repos build theirs on the same calls (Tom: their own chats) - docs/character_editor.md is their brief,
+  keep it up to date with any change to the calls. Check: tools/devkit/edit_all.sh + a DOSBox load of the saves.
 - Camp Fix and Cheats (Tom, 2026-11-01; SPEC 11): `CYD_CAMP_FIX` -
   Pool's camp gets Curse's Fix (the only game lacking it); `CYD_CHEATS` -
   the Game menu's Cheats tab: Healer (the game's temple, free), Merchant

@@ -88,7 +88,7 @@ ui::Rect game_settings_area();
 // System. Game Play: Original Games, Enhancements, AD&D 1E Rules, Game
 // Fixes (in a game Every Game and that game's page; at Home every game's).
 enum class Page : uint8_t { Top, Display, Audio, Play, Enhance, Adnd, FixGames, Fixes, Journal, Cheats, Quick, System,
-                            Device };
+                            Device, Editor };
 Page    page = Page::Top;
 int     page_pg = 0;                // the page's screenful (a page of more than 8 keys)
 uint8_t fix_game = 0;               // the Fixes page's game (games::Game; 0: Every Game)
@@ -3936,7 +3936,11 @@ constexpr CheatKey kCheatKeys[kCheatOpen] = {
     {"Sanctuary", "Rest never interrupted"},
     {"Trainer", "Every class, free"},
 };
-int cheat_keys() { return kCheatOpen + (CYD_MAX_HP ? 1 : 0) + (CYD_NO_RACE_LIMITS ? 1 : 0); }
+// (in a game the Character Editor's key after the four - CYD_CHAR_EDITOR - then the switches)
+int cheat_game_keys() { return kCheatOpen + (CYD_CHAR_EDITOR ? 1 : 0); }
+int cheat_keys() { return cheat_game_keys() + (CYD_MAX_HP ? 1 : 0) + (CYD_NO_RACE_LIMITS ? 1 : 0); }
+int cheat_switch0() { return in_game_menu() ? cheat_game_keys() : 0; }
+void open_editor();
 ui::Rect cheat_key(int i)
 {
     const ui::Rect a = journal_area();
@@ -3963,14 +3967,17 @@ void draw_cheats()
               ui::Font::Small, ready ? style::kText : style::kTextMuted, true);
     for (int i = 0; game && i < kCheatOpen; ++i)
         ui::key2(cheat_key(i), kCheatKeys[i].name, kCheatKeys[i].sub, ready ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+    if (CYD_CHAR_EDITOR && game)        // (Tom, 2026-11-29: "a warning to save the game before using" it)
+        ui::key2(cheat_key(kCheatOpen), "Character Editor", "Save your game first",
+                 play::edit_ready() ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
     if (CYD_MAX_HP) {
         const bool on = comfort_on(kCMaxHp);
-        ui::key2(cheat_key(game ? kCheatOpen : 0), "Max Hit Points", on ? "On: level-ups" : "Off",
+        ui::key2(cheat_key(cheat_switch0()), "Max Hit Points", on ? "On: level-ups" : "Off",
                  on ? ui::KeyStyle::Lit : ui::KeyStyle::Normal);
     }
     if (CYD_NO_RACE_LIMITS) {           // (Tom, 2026-11-21: Disable Race Level Limits)
         const bool on = comfort_on(kCNoRaceLimits);
-        ui::key2(cheat_key((game ? kCheatOpen : 0) + (CYD_MAX_HP ? 1 : 0)), "No Race Limits", on ? "On: levels" : "Off",
+        ui::key2(cheat_key(cheat_switch0() + (CYD_MAX_HP ? 1 : 0)), "No Race Limits", on ? "On: levels" : "Off",
                  on ? ui::KeyStyle::Lit : ui::KeyStyle::Normal);
     }
 }
@@ -3980,12 +3987,16 @@ void tap_cheats(const ui::Tap& t)
         page_back();
         return;
     }
-    if (CYD_MAX_HP && cheat_key(in_game_menu() ? kCheatOpen : 0).contains(t.x, t.y)) {
+    if (CYD_CHAR_EDITOR && in_game_menu() && cheat_key(kCheatOpen).contains(t.x, t.y)) {
+        if (play::edit_ready()) open_editor();     // (dimmed: the note says why)
+        return;
+    }
+    if (CYD_MAX_HP && cheat_key(cheat_switch0()).contains(t.x, t.y)) {
         toggle_comfort(kCMaxHp);            // (the Settings key's switch)
         dirty = true;
         return;
     }
-    if (CYD_NO_RACE_LIMITS && cheat_key((in_game_menu() ? kCheatOpen : 0) + (CYD_MAX_HP ? 1 : 0)).contains(t.x, t.y)) {
+    if (CYD_NO_RACE_LIMITS && cheat_key(cheat_switch0() + (CYD_MAX_HP ? 1 : 0)).contains(t.x, t.y)) {
         toggle_comfort(kCNoRaceLimits);
         dirty = true;
         return;
@@ -4261,6 +4272,507 @@ void tap_quick(const ui::Tap& t)
         }
 }
 
+// ---- The Character Editor (Tom, 2026-11-29; features.h CYD_CHAR_EDITOR) ----
+// The Cheats page's key, where the other cheats open (play::edit_ready). The
+// engine does the work (play::edit_*, play_edit.inc); this page only draws:
+// the header row - the member (< name >) and the limits (Game / None); five
+// tabs - Stats, Items, Add Item, Spells, Effects; the tab's rows (a page at a
+// time, the arrows bottom right); a line for what happened (at first the
+// warning: save before editing); Back keeps the changes, Undo All puts the
+// party back as it was when the page opened. Typed values and the name: a
+// keyboard of the page's own (the whole screen; OK / Cancel).
+enum class EdTab : uint8_t { Stats, Items, Add, Spells, Effects };
+constexpr int kEdTabs = 5;
+const char* const kEdTabName[kEdTabs] = {"Stats", "Items", "Add Item", "Spells", "Effects"};
+bool  ed_on = false;            // a session open (play::edit_begin)
+int   ed_m = 0;                 // the member shown
+EdTab ed_tab = EdTab::Stats;
+int   ed_pg = 0;                // the tab's page of rows
+int   ed_sel = -1;              // Items: the item chosen
+bool  ed_magic = true;          // Add Item: magic items only
+int   ed_cat = 0;               // Add Item: the list's length
+char  ed_msg[96] = {};          // the line above the bottom keys ("" = the warning)
+bool  ed_msg_bad = false;
+// the keyboard: -2 the name, -3 a letter to find (Add Item), >= 0 a field typed
+int   ed_kb = -1;
+char  ed_kb_text[24] = {};
+
+void page_back();
+ui::Rect pg_arrow(int i);
+ui::Rect pg_mid();
+int ed_row_h() { return ui::large() ? 30 : 22; }
+ui::Rect ed_top_rect(int i)            // 0 "<", 1 the name, 2 ">", 3 the limits
+{
+    const int gp = ui::gap(), h = ui::header_h() - 4, aw = h * 5 / 4, lw = ui::large() ? 120 : 84;
+    const int nx = gp + aw + gp, nw = ui::width() - lw - gp * 2 - nx - aw - gp;
+    switch (i) {
+    case 0: return {gp, 2, aw, h};
+    case 1: return {nx, 2, nw, h};
+    case 2: return {nx + nw + gp, 2, aw, h};
+    default: return {ui::width() - lw - gp, 2, lw, h};
+    }
+}
+ui::Rect ed_tab_rect(int i)
+{
+    const ui::Rect a = journal_area();
+    const int gp = ui::gap(), w = (ui::width() - gp * (kEdTabs + 1)) / kEdTabs;
+    return {gp + i * (w + gp), a.y + gp / 2, w, ed_row_h()};
+}
+int ed_msg_lines() { return 2; }
+ui::Rect ed_msg_rect()
+{
+    const ui::Rect a = journal_area();
+    const int lh = ui::line_h(ui::Font::Small), h = lh * ed_msg_lines();
+    return {ui::gap() * 2, a.y + a.h - h, ui::width() - ui::gap() * 4, h};
+}
+// The rows' room: under the tabs (Items: its action keys at the room's foot; Add Item: its keys at the top)
+ui::Rect ed_rows_area()
+{
+    const ui::Rect t = ed_tab_rect(0), m = ed_msg_rect();
+    const int y = t.y + t.h + ui::gap();
+    return {ui::gap(), y, ui::width() - ui::gap() * 2, m.y - ui::gap() / 2 - y};
+}
+int ed_rows_top()
+{
+    return ed_tab == EdTab::Add ? 1 : 0;      // (Add Item's first row: Magic Only, Find)
+}
+int ed_rows_room()
+{
+    const int n = ed_rows_area().h / (ed_row_h() + 2);
+    return n - ed_rows_top() - (ed_tab == EdTab::Items ? 1 : 0);
+}
+ui::Rect ed_row_rect(int r)            // r: from the area's top (the tab's own rows counted)
+{
+    const ui::Rect a = ed_rows_area();
+    return {a.x, a.y + r * (ed_row_h() + 2), a.w, ed_row_h()};
+}
+int ed_count()
+{
+    switch (ed_tab) {
+    case EdTab::Stats: return play::edit_fields(ed_m) + 1;          // (+1: the name, first)
+    case EdTab::Items: return play::edit_items(ed_m);
+    case EdTab::Add: return ed_cat;
+    case EdTab::Spells: return play::edit_spells(ed_m, false);
+    case EdTab::Effects: return play::edit_effects(ed_m);
+    }
+    return 0;
+}
+int ed_pages()
+{
+    const int room = ed_rows_room(), n = ed_count();
+    return room > 0 && n > room ? (n + room - 1) / room : 1;
+}
+// Stats: a row's value and its - / + keys
+ui::Rect ed_step_rect(int r, int dir)
+{
+    const ui::Rect row = ed_row_rect(r);
+    const int w = row.h * 3 / 2, gp = ui::gap();
+    return {row.x + row.w - (dir > 0 ? w : w * 2 + gp), row.y, w, row.h};
+}
+ui::Rect ed_value_rect(int r)
+{
+    const ui::Rect row = ed_row_rect(r), minus = ed_step_rect(r, -1);
+    const int x = row.x + row.w * 9 / 20;
+    return {x, row.y, minus.x - ui::gap() - x, row.h};
+}
+// Items: the action keys (the chosen item's)
+constexpr int kEdActs = 6;
+const char* const kEdActName[kEdActs] = {"Ready", "Remove", "Id", "Uncurse", "-1", "+1"};
+const play::ItemAct kEdAct[kEdActs] = {play::ItemAct::Ready, play::ItemAct::Remove, play::ItemAct::Identify,
+                                       play::ItemAct::Uncurse, play::ItemAct::Less, play::ItemAct::More};
+ui::Rect ed_act_rect(int i)
+{
+    const ui::Rect a = ed_rows_area();
+    const int gp = ui::gap(), h = ed_row_h(), w = (a.w - gp * (kEdActs - 1)) / kEdActs;
+    return {a.x + i * (w + gp), a.y + a.h - h, w, h};
+}
+ui::Rect ed_add_key(int i)             // Add Item's 0 Magic Only / All, 1 Find
+{
+    const ui::Rect r = ed_row_rect(0);
+    const int gp = ui::gap(), w = (r.w - gp) / 2;
+    return {r.x + i * (w + gp), r.y, w, r.h};
+}
+ui::Rect ed_undo_rect() { return pg_mid(); }
+
+void ed_say(const char* m, bool bad)
+{
+    strlcpy(ed_msg, m, sizeof ed_msg);
+    ed_msg_bad = bad;
+}
+
+void draw_editor_row(int r, int k)
+{
+    const ui::Rect row = ed_row_rect(r);
+    const int gp = ui::gap(), lh = ui::line_h(ui::Font::Small), ty = row.y + (row.h - lh) / 2;
+    char nm[48];
+    switch (ed_tab) {
+    case EdTab::Stats: {
+        if (k == 0) {
+            if (!play::edit_member_name(ed_m, nm, sizeof nm)) nm[0] = 0;
+            ui::text(row.x + gp, ty, "Name", style::kTextMuted, ui::Font::Small);
+            ui::key(ed_value_rect(r), nm);
+            return;
+        }
+        play::EditField f{};
+        if (!play::edit_field(ed_m, k - 1, f)) return;
+        ui::text(row.x + gp, ty, f.label, style::kTextMuted, ui::Font::Small);
+        ui::key(ed_value_rect(r), f.shown, f.kind == play::EditKind::Choice ? ui::KeyStyle::Dim : ui::KeyStyle::Normal);
+        ui::key(ed_step_rect(r, -1), "-", f.value > f.lo ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+        ui::key(ed_step_rect(r, 1), "+", f.value < f.hi ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+        return;
+    }
+    case EdTab::Items: {
+        play::EditItem it{};
+        if (!play::edit_item(ed_m, k, it)) return;
+        char line[64];
+        snprintf(line, sizeof line, "%s%s%s%s", it.readied ? "* " : "", it.name, it.cursed ? " (cursed)" : "",
+                 it.unknown ? " (?)" : "");
+        ui::key(row, "", k == ed_sel ? ui::KeyStyle::Lit : ui::KeyStyle::Normal);
+        ui::text(row.x + gp * 2, ty, line, style::kText, ui::Font::Small);
+        return;
+    }
+    case EdTab::Add:
+        if (!play::edit_catalogue_name(k, nm, sizeof nm)) return;
+        break;
+    case EdTab::Spells:
+        if (!play::edit_spell_name(ed_m, false, k, nm, sizeof nm)) return;
+        break;
+    case EdTab::Effects:
+        if (!play::edit_effect_name(ed_m, k, nm, sizeof nm)) return;
+        break;
+    }
+    ui::key(row, "");
+    ui::text(row.x + gp * 2, ty, nm, style::kText, ui::Font::Small);
+}
+
+void draw_editor_kb();
+void draw_editor()
+{
+    if (ed_kb != -1) {
+        draw_editor_kb();
+        return;
+    }
+    // (the header row: the member and the limits)
+    ui::gfx().fillRect(0, 0, ui::width(), ui::header_h(), style::kBackground);
+    char nm[24];
+    if (!play::edit_member_name(ed_m, nm, sizeof nm)) nm[0] = 0;
+    const int members = play::edit_members();
+    ui::key_arrow(ed_top_rect(0), ui::Arrow::Left, members > 1 ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+    ui::key(ed_top_rect(1), nm, ui::KeyStyle::Lit);
+    ui::key_arrow(ed_top_rect(2), ui::Arrow::Right, members > 1 ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+    const bool game = play::edit_game_limits();
+    ui::key2(ed_top_rect(3), "Limits", game ? "Game's" : "None", game ? ui::KeyStyle::Normal : ui::KeyStyle::Lit);
+    for (int i = 0; i < kEdTabs; ++i)
+        ui::key_small(ed_tab_rect(i), kEdTabName[i], static_cast<int>(ed_tab) == i ? ui::KeyStyle::Lit : ui::KeyStyle::Normal);
+    const int room = ed_rows_room(), n = ed_count(), top = ed_rows_top();
+    if (ed_pg >= ed_pages()) ed_pg = ed_pages() - 1;
+    if (ed_pg < 0) ed_pg = 0;
+    if (ed_tab == EdTab::Add) {
+        ui::key(ed_add_key(0), ed_magic ? "Magic Items" : "All Items", ed_magic ? ui::KeyStyle::Lit : ui::KeyStyle::Normal);
+        ui::key(ed_add_key(1), "Find A-Z");
+    }
+    for (int r = 0; r < room && ed_pg * room + r < n; ++r) draw_editor_row(top + r, ed_pg * room + r);
+    if (n == 0) {
+        const char* none = ed_tab == EdTab::Items ? "Nothing carried."
+                         : ed_tab == EdTab::Add ? "The game's items couldn't be read."
+                         : ed_tab == EdTab::Spells ? "No spells to learn just now (the levels with slots, the spells "
+                                                     "the classes may use)."
+                                                   : "No effects the game names.";
+        wrap_text(ed_row_rect(top).x + ui::gap(), ed_row_rect(top).y, ed_rows_area().w - ui::gap() * 2, none,
+                  ui::Font::Small, style::kTextMuted, true);
+    }
+    if (ed_tab == EdTab::Items) {
+        const bool any = ed_sel >= 0 && ed_sel < n;
+        for (int i = 0; i < kEdActs; ++i) ui::key_small(ed_act_rect(i), kEdActName[i], any ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+    }
+    const ui::Rect m = ed_msg_rect();
+    wrap_text(m.x, m.y, m.w,
+              ed_msg[0] ? ed_msg : "Save your game first: every change acts at once. Undo All puts them back.",
+              ui::Font::Small, ed_msg[0] ? (ed_msg_bad ? style::kGold : style::kText) : style::kGold, true, ed_msg_lines());
+    ui::key(pg_back(), "Back");
+    ui::key(ed_undo_rect(), "Undo All");
+    if (ed_pages() > 1) {
+        ui::key_arrow(pg_arrow(0), ui::Arrow::Left, ed_pg > 0 ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+        ui::key_arrow(pg_arrow(1), ui::Arrow::Right, ed_pg < ed_pages() - 1 ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+    }
+}
+
+// The page opened (the Cheats page's key): the engine's session
+void open_editor()
+{
+    page = Page::Editor;
+    menu_note[0] = 0;
+    ed_msg[0] = 0;
+    ed_kb = -1;
+    ed_pg = 0;
+    ed_sel = -1;
+    ed_on = play::edit_begin();
+    if (!ed_on) strlcpy(menu_note, "The Character Editor: only at the exploring or travel menu, with a party - and with "
+                                   "memory for it.", sizeof menu_note);
+    if (ed_m >= play::edit_members()) ed_m = 0;
+    if (ed_tab == EdTab::Add) ed_cat = play::edit_catalogue(ed_magic);
+    dirty = true;
+}
+// Back: the changes kept (the session's end)
+void close_editor(bool keep)
+{
+    if (ed_on) play::edit_end(keep);
+    ed_on = false;
+}
+
+void ed_set_tab(EdTab t)
+{
+    ed_tab = t;
+    ed_pg = 0;
+    ed_sel = -1;
+    ed_msg[0] = 0;
+    if (t == EdTab::Add) {
+        ed_cat = play::edit_catalogue(ed_magic);
+        if (!ed_cat) ed_say("The game's items couldn't be read (the card).", true);
+    }
+}
+
+void ed_kb_open(int what)
+{
+    ed_kb = what;
+    ed_kb_text[0] = 0;
+    dirty = true;
+}
+bool ed_kb_number() { return ed_kb >= 0; }
+ui::Rect ed_kb_key(int k)              // kKbChars' 40 keys, then Del, Space, Cancel, OK
+{
+    const int gp = 2, top = ui::header_h() + ui::line_h() + ui::gap() * 2;
+    const int h = ui::height() - top - gp, kh = (h - gp) / 5, kw = (ui::width() - gp) / kKbCols;
+    if (k < kKbKeys) return {gp + (k % kKbCols) * kw, top + (k / kKbCols) * kh, kw - gp, kh - gp};
+    const int i = k - kKbKeys, w = (ui::width() - gp) / 4;
+    return {gp + i * w, top + 4 * kh, w - gp, kh - gp};
+}
+bool ed_kb_usable(int k)
+{
+    if (k >= kKbKeys) return !(k == kKbKeys + 1 && ed_kb != -2);     // (Space: the name's only)
+    const char c = kKbChars[k];
+    if (ed_kb == -3) return (c >= 'A' && c <= 'Z');
+    if (ed_kb_number()) return c >= '0' && c <= '9';
+    return true;
+}
+void draw_editor_kb()
+{
+    ui::clear();
+    char head[64];
+    if (ed_kb == -2) strlcpy(head, "Name", sizeof head);
+    else if (ed_kb == -3) strlcpy(head, "Find the items starting with", sizeof head);
+    else {
+        play::EditField f{};
+        if (play::edit_field(ed_m, ed_kb, f)) snprintf(head, sizeof head, "%s (%ld-%ld)", f.label, (long)f.lo, (long)f.hi);
+        else head[0] = 0;
+    }
+    ui::header(head, false);
+    const int y = ui::header_h() + ui::gap();
+    char shown[32];
+    snprintf(shown, sizeof shown, "%s_", ed_kb_text);
+    ui::text(ui::gap() * 3, y, shown, style::kText);
+    static const char* const kLast[4] = {"Del", "Space", "Cancel", "OK"};
+    for (int k = 0; k < kKbKeys + 4; ++k) {
+        char label[2] = {k < kKbKeys ? kKbChars[k] : '\0', '\0'};
+        ui::key(ed_kb_key(k), k < kKbKeys ? label : kLast[k - kKbKeys],
+                !ed_kb_usable(k) ? ui::KeyStyle::Dim : k == kKbKeys + 3 ? ui::KeyStyle::Lit : ui::KeyStyle::Normal);
+    }
+}
+void ed_kb_done(bool ok)
+{
+    const int what = ed_kb;
+    ed_kb = -1;
+    dirty = true;
+    if (!ok) return;
+    if (what == -2) {
+        if (ed_kb_text[0] && play::edit_set_name(ed_m, ed_kb_text)) ed_say("Name changed.", false);
+        return;
+    }
+    if (what >= 0) {
+        if (!ed_kb_text[0]) return;
+        play::EditField f{};
+        const long v = atol(ed_kb_text);
+        const bool did = play::edit_set(ed_m, what, static_cast<int32_t>(v));
+        play::edit_field(ed_m, what, f);
+        char line[96];
+        snprintf(line, sizeof line, did ? "%s: %s%s" : "%s: not changed%s", f.label, did ? f.shown : "",
+                 did && f.value != v ? " (held to its bounds)" : "");
+        ed_say(line, !did || f.value != v);
+    }
+}
+void tap_editor_kb(const ui::Tap& t)
+{
+    for (int k = 0; k < kKbKeys + 4; ++k) {
+        if (!ed_kb_key(k).contains(t.x, t.y)) continue;
+        if (!ed_kb_usable(k)) return;
+        const size_t n = strlen(ed_kb_text);
+        const size_t most = ed_kb == -2 ? 15 : ed_kb == -3 ? 1 : 10;
+        if (k < kKbKeys) {
+            if (ed_kb == -3) {
+                // (a letter: the first item starting with it)
+                const int at = play::edit_catalogue_find(kKbChars[k]);
+                ed_kb = -1;
+                if (at >= 0) ed_pg = at / (ed_rows_room() > 0 ? ed_rows_room() : 1);
+                char line[48];
+                snprintf(line, sizeof line, at >= 0 ? "The %c's." : "No item starts with %c.", kKbChars[k]);
+                ed_say(line, at < 0);
+                dirty = true;
+                return;
+            }
+            if (n < most) {
+                ed_kb_text[n] = kKbChars[k];
+                ed_kb_text[n + 1] = 0;
+            }
+        } else if (k == kKbKeys) {
+            if (n) ed_kb_text[n - 1] = 0;
+        } else if (k == kKbKeys + 1) {
+            if (n && n < most && ed_kb_text[n - 1] != ' ') {
+                ed_kb_text[n] = ' ';
+                ed_kb_text[n + 1] = 0;
+            }
+        } else {
+            ed_kb_done(k == kKbKeys + 3);
+            return;
+        }
+        dirty = true;
+        return;
+    }
+}
+
+void tap_editor(const ui::Tap& t)
+{
+    if (ed_kb != -1) {
+        tap_editor_kb(t);
+        return;
+    }
+    if (pg_back().contains(t.x, t.y)) {
+        page_back();
+        return;
+    }
+    if (ed_undo_rect().contains(t.x, t.y)) {
+        // (the party as it was when the page opened; the page goes on with a new session)
+        close_editor(false);
+        ed_on = play::edit_begin();
+        ed_say("Undone: the party is as it was when the editor opened.", false);
+        if (ed_tab == EdTab::Add) ed_cat = play::edit_catalogue(ed_magic);
+        dirty = true;
+        return;
+    }
+    const int members = play::edit_members();
+    for (int i = 0; i < 3; i += 2)
+        if (ed_top_rect(i).contains(t.x, t.y) && members > 1) {
+            ed_m = (ed_m + (i ? 1 : members - 1)) % members;
+            ed_pg = 0;
+            ed_sel = -1;
+            ed_msg[0] = 0;
+            dirty = true;
+            return;
+        }
+    if (ed_top_rect(3).contains(t.x, t.y)) {
+        play::edit_set_limits(!play::edit_game_limits());
+        ed_say(play::edit_game_limits() ? "Game limits: each game's own bounds."
+                                        : "No limits: only what each value's storage holds (255 for a byte).",
+               false);
+        dirty = true;
+        return;
+    }
+    for (int i = 0; i < kEdTabs; ++i)
+        if (ed_tab_rect(i).contains(t.x, t.y)) {
+            if (static_cast<int>(ed_tab) != i) ed_set_tab(static_cast<EdTab>(i));
+            dirty = true;
+            return;
+        }
+    if (ed_pages() > 1) {
+        if (pg_arrow(0).contains(t.x, t.y)) {
+            if (ed_pg > 0) --ed_pg, ed_sel = -1, dirty = true;
+            return;
+        }
+        if (pg_arrow(1).contains(t.x, t.y)) {
+            if (ed_pg < ed_pages() - 1) ++ed_pg, ed_sel = -1, dirty = true;
+            return;
+        }
+    }
+    if (ed_tab == EdTab::Add) {
+        if (ed_add_key(0).contains(t.x, t.y)) {
+            ed_magic = !ed_magic;
+            ed_cat = play::edit_catalogue(ed_magic);
+            ed_pg = 0;
+            dirty = true;
+            return;
+        }
+        if (ed_add_key(1).contains(t.x, t.y)) {
+            ed_kb_open(-3);
+            return;
+        }
+    }
+    if (ed_tab == EdTab::Items)
+        for (int i = 0; i < kEdActs; ++i)
+            if (ed_act_rect(i).contains(t.x, t.y)) {
+                if (ed_sel < 0) return;
+                char why[64] = {};
+                const bool did = play::edit_item_act(ed_m, ed_sel, kEdAct[i], why, sizeof why);
+                if (kEdAct[i] == play::ItemAct::Remove && did) ed_sel = -1;
+                char line[96];
+                snprintf(line, sizeof line, did ? "%s: done." : why[0] ? "%s: %s." : "%s: not now.", kEdActName[i], why);
+                ed_say(line, !did);
+                dirty = true;
+                return;
+            }
+    const int room = ed_rows_room(), top = ed_rows_top(), n = ed_count();
+    for (int r = 0; r < room && ed_pg * room + r < n; ++r) {
+        const int k = ed_pg * room + r;
+        if (!ed_row_rect(top + r).contains(t.x, t.y)) continue;
+        char nm[48], line[96];
+        switch (ed_tab) {
+        case EdTab::Stats:
+            if (k == 0) {
+                if (ed_value_rect(top + r).contains(t.x, t.y)) ed_kb_open(-2);
+                return;
+            }
+            for (int dir = -1; dir <= 1; dir += 2)
+                if (ed_step_rect(top + r, dir).contains(t.x, t.y)) {
+                    if (!play::edit_step(ed_m, k - 1, dir)) ed_say("At its bound.", true);
+                    else ed_msg[0] = 0;
+                    dirty = true;
+                    return;
+                }
+            if (ed_value_rect(top + r).contains(t.x, t.y)) {
+                play::EditField f{};
+                if (play::edit_field(ed_m, k - 1, f) && f.kind == play::EditKind::Number) ed_kb_open(k - 1);
+                else ed_say("A choice: - and + step through the game's words.", false);
+                dirty = true;
+            }
+            return;
+        case EdTab::Items:
+            ed_sel = ed_sel == k ? -1 : k;
+            ed_msg[0] = 0;
+            dirty = true;
+            return;
+        case EdTab::Add: {
+            char why[64] = {};
+            play::edit_catalogue_name(k, nm, sizeof nm);
+            if (play::edit_catalogue_add(ed_m, k, why, sizeof why)) snprintf(line, sizeof line, "Given: %s.", nm);
+            else snprintf(line, sizeof line, "Not given: %s.", why[0] ? why : "no room");
+            ed_say(line, why[0] != 0);
+            dirty = true;
+            return;
+        }
+        case EdTab::Spells:
+            play::edit_spell_name(ed_m, false, k, nm, sizeof nm);
+            snprintf(line, sizeof line, play::edit_spell_learn(ed_m, k) ? "Learnt: %s (in the spell book)." : "Not learnt: %s.", nm);
+            ed_say(line, false);
+            dirty = true;
+            return;
+        case EdTab::Effects:
+            play::edit_effect_name(ed_m, k, nm, sizeof nm);
+            snprintf(line, sizeof line, play::edit_effect_remove(ed_m, k) ? "Taken off: %s." : "Not taken off: %s.", nm);
+            ed_say(line, false);
+            dirty = true;
+            return;
+        }
+    }
+}
+
 // ---- The menu pages (Tom's tree, 2026-11-17; their declarations above) -----
 bool in_game_menu() { return set_from == SetFrom::InGame; }
 
@@ -4286,6 +4798,7 @@ const char* page_name(Page p)
     case Page::Journal: return "Journal";
     case Page::Cheats: return "Cheats";
     case Page::Quick: return "Quick Actions";
+    case Page::Editor: return "Character Editor";
     case Page::System: return "System";
     case Page::Device: return "Device Info";
     }
@@ -4299,6 +4812,7 @@ Page page_parent(Page p)
     case Page::FixGames: return Page::Play;
     case Page::Fixes: return Page::FixGames;
     case Page::Device: return Page::System;
+    case Page::Editor: return Page::Cheats;
     default: return Page::Top;
     }
 }
@@ -4402,7 +4916,8 @@ int page_items(Page p, Item* out)
 // Quick Actions, the device's lines)
 bool page_is_grid(Page p)
 {
-    return p != Page::Audio && p != Page::Journal && p != Page::Cheats && p != Page::Quick && p != Page::Device;
+    return p != Page::Audio && p != Page::Journal && p != Page::Cheats && p != Page::Quick && p != Page::Device &&
+           p != Page::Editor;
 }
 int page_screens(Page p)
 {
@@ -4527,6 +5042,15 @@ void draw_game_menu()
     case Page::Journal: draw_journal_page(); return;
     case Page::Cheats: draw_cheats(); return;
     case Page::Device: draw_device_page(); return;
+    case Page::Editor:
+        if (!menu_note[0]) {
+            draw_editor();
+            return;
+        }
+        ui::key(pg_back(), "Back");
+        wrap_text(ui::gap() * 3, journal_area().y + ui::gap() * 2, ui::width() - ui::gap() * 6, menu_note,
+                  ui::Font::Normal, style::kText, true);
+        return;
     case Page::Quick:
         if (!menu_note[0]) {
             draw_quick();
@@ -4576,6 +5100,7 @@ void page_back()
         return;
     }
     if (page == Page::Journal) close_book();
+    if (page == Page::Editor) close_editor(true);
     page = page_parent(page);
     page_pg = 0;
     menu_note[0] = 0;
@@ -4638,6 +5163,13 @@ void tap_game_menu(const ui::Tap& t)
     case Page::Cheats: tap_cheats(t); return;
     case Page::Device:
         if (pg_back().contains(t.x, t.y)) page_back();
+        return;
+    case Page::Editor:
+        if (menu_note[0]) {
+            if (pg_back().contains(t.x, t.y)) page_back();
+        } else {
+            tap_editor(t);
+        }
         return;
     case Page::Quick:
         if (menu_note[0]) {
