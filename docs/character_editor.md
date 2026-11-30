@@ -69,10 +69,14 @@ ones (a race's or an item's own workings) aren't listed and stay. `k` numbers th
 ## Items
 
 - `edit_items(m)`, `edit_item(m, k, EditItem&)`: `name`, `readied`, `cursed`, `unknown` (not
-  identified), `count`.
+  identified), `count`, `pile` (a count of 1 or more: the games' piles - arrows, potions; 0 is a single
+  item that never piles), `bonus` (a weapon, a shield or armour), `plus` (its magic bonus).
 - `edit_item_act(m, k, act, why, cap)`: `Ready` (toggles; game limits: the game's own checks -
   class, hands, the slot's other item, a cursed one stays readied; `why` gets the game's words
-  when it refuses), `Remove`, `Identify`, `Uncurse`, `More` / `Less` (count or charges).
+  when it refuses), `Remove`, `Identify`, `Uncurse`, `More` / `Less` (a pile's count, 1 - 255; refused on a
+  single item), `PlusUp` / `PlusDown` (v0.249.0, Tom 2026-11-30: the magic bonus a step, the name's plus word
+  with it - "Plate Mail" -> "Plate Mail +1"; only to a plus the game's own words name; game limits -5 .. +5,
+  none -9 .. +9; Secret's stored names put right).
 
 ## The catalogue (Add Item)
 
