@@ -10669,6 +10669,11 @@ static void test_cluebook()
         for (int i = 0; i < cluebook::kKeyBookCount; ++i)
             if (cluebook::kKeyBooks[i].game == games::Game::DarkQueenOfKrynn) kb = &cluebook::kKeyBooks[i];
         CHECK(kb != nullptr && kb->pages == 32 && kb->nkeys > 300);
+        for (int i = 0; kb && i < kb->nmaps; ++i) {
+            const cluebook::KeyMap& m = kb->maps[i];
+            const bool whole = !m.rect[0] && !m.rect[1] && !m.rect[2] && !m.rect[3];
+            CHECK(whole || (m.rect[0] < m.rect[2] && m.rect[1] < m.rect[3]));
+        }
         for (int i = 0; kb && i < kb->nkeys; ++i) {
             const cluebook::Key& k = kb->keys[i];
             CHECK(k.box[0] < k.box[2] && k.box[1] < k.box[3] && k.page >= 1 && k.page <= 32 && k.label[0]);

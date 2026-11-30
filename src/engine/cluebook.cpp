@@ -239,9 +239,19 @@ void box_text(const pdf::TextLine* lines, int n, const float box[4], const char*
         for (int c = 0; c < len && o + 1 < cap; ++c) out[o++] = t[c];
     }
     out[o] = 0;
-    // (the entry's own number first: gone)
-    const size_t ll = strlen(label);
-    if (ll && strncmp(out, label, ll) == 0 && (out[ll] == ' ' || out[ll] == 0)) memmove(out, out + ll + (out[ll] ? 1 : 0), strlen(out + ll + (out[ll] ? 1 : 0)) + 1);
+    // (the entry's own number first: gone - and the OCR's ways with it: "1 0", "14 & 15", "16,17")
+    if (label[0] && out[0] == label[0]) {
+        size_t p = 0;
+        for (;;) {
+            size_t q = p;
+            while (out[q] && (isdigit(static_cast<unsigned char>(out[q])) || out[q] == ',' || out[q] == '&' ||
+                              (q == p && islower(static_cast<unsigned char>(out[q])) && q > 0 && isdigit(static_cast<unsigned char>(out[q - 1])))))
+                ++q;
+            if (q == p || (out[q] != ' ' && out[q] != 0)) break;
+            p = out[q] ? q + 1 : q;
+        }
+        if (p) memmove(out, out + p, strlen(out + p) + 1);
+    }
     // (spaces before stops and commas, doubled spaces)
     size_t w = 0;
     for (size_t r = 0; out[r]; ++r) {
@@ -484,6 +494,20 @@ struct KeyFix {
     const char* to;
 };
 const KeyFix kKeyFixes[] = {
+    {games::Game::Unknown, "lhe", "the"},       // (Unknown: every game's)
+    {games::Game::Unknown, "draconlans", "draconians"},
+    {games::Game::Unknown, "draconfans", "draconians"},
+    {games::Game::Unknown, "andjewelry", "and jewelry"},
+    {games::Game::Unknown, "theirjobs", "their jobs"},
+    {games::Game::Unknown, "reactjust", "react just"},
+    {games::Game::Unknown, "lettheir", "let their"},
+    {games::Game::Unknown, "hewill", "he will"},
+    {games::Game::Unknown, "andan", "and an"},
+    {games::Game::Unknown, "floorto", "floor to"},
+    {games::Game::Unknown, "thebottom", "the bottom"},
+    {games::Game::Unknown, "coffinsare", "coffins are"},
+    {games::Game::Unknown, "guarddestroy", "guard destroy"},
+    {games::Game::Unknown, "magicusers", "magic-users"},
     {games::Game::DarkQueenOfKrynn, "drag ons", "dragons"},
     {games::Game::DarkQueenOfKrynn, "Bali+4", "flail +4"},
     {games::Game::DarkQueenOfKrynn, "Ajunior priest of Kith", "A junior priest of Hith"},
@@ -531,11 +555,50 @@ const KeyFix kKeyFixes[] = {
 
 bool word_char(char c) { return isalnum(static_cast<unsigned char>(c)) || c == '\''; }
 
+// Every book's OCR joins a short word to the next ("ofthe", "ifyou", "ofTyr"): split where the rest is one of these
+// small words, or a capital follows "of" (no English word goes on so)
+bool glued(const char* w, size_t n, size_t* cut)
+{
+    static const char* const heads[] = {"of", "if", "to", "and", "in", "at", "on"};
+    static const char* const tails[] = {"the", "a", "an", "his", "her", "their", "them", "you", "your", "it", "its",
+                                        "this", "that", "these", "those", "which", "necessary", "any", "all"};
+    for (const char* h : heads) {
+        const size_t hl = strlen(h);
+        if (n <= hl + 1 || strncmp(w, h, hl) != 0) continue;
+        if (!strcmp(h, "of") && isupper(static_cast<unsigned char>(w[hl])) && islower(static_cast<unsigned char>(w[hl + 1]))) {
+            *cut = hl;
+            return true;
+        }
+        for (const char* t : tails)
+            if (n - hl == strlen(t) && strncmp(w + hl, t, n - hl) == 0) {
+                *cut = hl;
+                return true;
+            }
+    }
+    return false;
+}
+
 // The game's fixes put into s (cap bytes) - each where it stands as a whole word / phrase
 void fix_key(games::Game game, char* s, size_t cap)
 {
+    // (the glued small words: a space put in)
+    for (size_t i = 0; s[i];) {
+        if (!isalpha(static_cast<unsigned char>(s[i])) || (i && word_char(s[i - 1]))) {
+            ++i;
+            continue;
+        }
+        size_t n = 0;
+        while (isalpha(static_cast<unsigned char>(s[i + n]))) ++n;
+        size_t cut;
+        if (glued(s + i, n, &cut) && strlen(s) + 2 < cap) {
+            memmove(s + i + cut + 1, s + i + cut, strlen(s + i + cut) + 1);
+            s[i + cut] = ' ';
+            n += 1;
+        }
+        i += n;
+    }
     for (const KeyFix& f : kKeyFixes) {
-        if (f.game != game) continue;
+        if (f.game != game && f.game != games::Game::Unknown) continue;
         const size_t fl = strlen(f.from), tl = strlen(f.to);
         for (char* p = strstr(s, f.from); p; p = strstr(p, f.from)) {
             const bool start = p == s || !word_char(p[-1]), end = !word_char(p[fl]);
@@ -606,7 +669,8 @@ void read_keys(games::Game game, int n_pages, dax::ByteSource& src, pdf::Doc& do
         fix_key(game, words, 2048);
         if (words[0])
             for (int m = 0; m < kb->nmaps; ++m)
-                if (kb->maps[m].section == k.section) out.key(kb->maps[m].geo, kb->maps[m].block, k.label, words);
+                if (kb->maps[m].section == k.section)
+                    out.key(kb->maps[m].geo, kb->maps[m].block, kb->maps[m].rect, k.label, words);
         i = j;
     }
     text.set_space_gap(0.2f);

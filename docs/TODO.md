@@ -3990,6 +3990,10 @@ the Project as claude/TODO.md.
       (PoolRad: the program's own edge handling, map.pool_edge; Curse: to trace which op a known gate runs). Next:
       follow a known exit square's run op by op in the playsim.
 - [x] v0.241.0: the maps' keys (the words) for the Dark Queen (tools/cluebook/legend2.py, keys.py; keys_<game>.json).
+- [x] v0.242.0: Pools of Darkness's and Champions' keys (the Map Locations layout); their sections not joined to a map
+      by name (Pools: Limbo, the Huts, the Way House, Descent to the Depths, the Web Dimension minis, Moander, Cave of
+      the Beholder, Dark Phlan; Champions: the two Citadels) to be joined by hand (keys.py MAPS) once their maps are
+      known. A few entries still run on into the next (the text layer's number lost at a column's top).
 - [ ] The keys of the other books: legend2.py reads the "Synopsis ... Map Locations" layout (the Dark Queen, Pools of
       Darkness, Curse, Champions mostly); PoolRad, Secret, Treasures, Gateway and Death Knights lay their keys out
       otherwise - a reader each; every book checked by eye (keys.py's FIX for what the text layer misleads).

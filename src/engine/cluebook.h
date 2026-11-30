@@ -68,11 +68,13 @@ extern const int kBookCount;
 struct KeyMap {
     uint8_t geo, block;     // a map (as Map's)
     uint8_t section;        // the key section that is its
+    uint8_t rect[4];        // its squares that section keys (x0, y0, x1, y1 - a map of several places: Pools of
+                            // Darkness's minis); all 0: the whole map
 };
 struct Key {
     uint8_t  section;       // its section
     uint8_t  page;          // the PDF's page, from 1
-    char     label[4];      // the entry's number as printed ("12", "49a")
+    char     label[6];      // the entry's number as printed ("12", "49a"; one entry for two: "14,15")
     uint16_t box[4];        // where its words are: x0, y0, x1, y1 in eighths of a point, y from the page's foot -
                             // an entry printed in several pieces (over a column's foot) has a row for each, in a row
 };
@@ -111,10 +113,12 @@ struct Sink {
     virtual void progress(int n, int total) { (void)n; (void)total; }
     // A key entry of the map (geo, block), its words as the book prints them (tidied: a line's hyphen joined, its
     // number gone) - after the maps, each map's entries in the book's order
-    virtual void key(uint8_t geo, uint8_t block, const char* label, const char* text)
+    // rect: the squares it is for (KeyMap::rect - all 0: the whole map)
+    virtual void key(uint8_t geo, uint8_t block, const uint8_t rect[4], const char* label, const char* text)
     {
         (void)geo;
         (void)block;
+        (void)rect;
         (void)label;
         (void)text;
     }

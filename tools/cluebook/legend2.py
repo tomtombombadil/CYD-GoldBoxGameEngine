@@ -56,7 +56,19 @@ def gutters(ws, x0, x1):
             pass
         i = j
     if start is not None: cols.append((x0 + start, x1))
-    return [c for c in cols if c[1] - c[0] >= 30]
+    # (a "column" wider than most of the half: two whose gutter a few words cross - split at the thinnest place of
+    # its middle)
+    out = []
+    for a, b in cols:
+        if b - a > 0.6 * (x1 - x0):
+            seg = cov[int(a - x0):int(b - x0)]
+            lo, hi = int(len(seg) * 0.3), int(len(seg) * 0.7)
+            k = lo + int(np.argmin(seg[lo:hi]))
+            if seg[k] <= 0.3 * np.median(seg[seg > 0]):
+                out += [(a, a + k), (a + k, b)]
+                continue
+        out.append((a, b))
+    return [c for c in out if c[1] - c[0] >= 30]
 
 
 def lines_of(ws):
@@ -86,7 +98,9 @@ def columns(ws, pw):
         W = [w for w in ws if ((w[0] + w[2]) / 2 < pw / 2) == (half == 0)]
         if not W: continue
         for c0, c1 in gutters(W, half * pw / 2, (half + 1) * pw / 2):
-            out += lines_of([w for w in W if c0 <= (w[0] + w[2]) / 2 <= c1])
+            ls = lines_of([w for w in W if c0 <= (w[0] + w[2]) / 2 <= c1])
+            for l in ls: l['c0'] = c0
+            out += ls
     return out
 
 
@@ -106,13 +120,35 @@ def text(l):
     return ' '.join(w[4] for w in sorted(l['w'], key=lambda w: w[0]))
 
 
+def page_ink(pdf, p):
+    """the page at 72 dpi (a pixel a point): True where inked"""
+    from cluemap import render, ink
+    return ink(render(pdf, p, 72))
+
+
+def lost_number(inkmap, l):
+    """the line stands in from its column's edge with ink there: a number the text layer lost (Champions: its
+    entries' numbers in bold, missing from the OCR)"""
+    c0 = l.get('c0', l['x0'])
+    if l['x0'] - c0 < 7: return False
+    x0, x1 = int(c0) - 1, int(l['x0']) - 2
+    y0, y1 = int(l['y0'] + 2), int(l['y1'] - 2)
+    if x1 <= x0 or y1 <= y0: return False
+    return inkmap[max(0, y0):y1, max(0, x0):x1].sum() >= 12
+
+
 def legend(rows, pdf, p0, p1):
     stream = []     # (page, line)
     for p in range(p0, p1 + 1):
         pw, ph, ws = page_words(pdf, p)
         if not ws: continue
+        im = page_ink(pdf, p)
         ws = [w for w in ws if not in_map(rows, p, pw, ph, {'x0': w[0], 'x1': w[2], 'y0': w[1], 'y1': w[3]})]
-        for l in columns(ws, pw):
+        ls = columns(ws, pw)
+        body = float(np.median([l['y1'] - l['y0'] for l in ls])) if ls else 0     # (the body text's line height)
+        for l in ls:
+            l['lost'] = lost_number(im, l)
+            l['body'] = body
             stream.append((p, l))
     # (a section's heading: the line before its Synopsis - never an entry's last words)
     heads = {i - 1 for i, (p, l) in enumerate(stream) if re.sub(r'[^a-z]', '', text(l).lower()).startswith('synopsis')}
@@ -140,20 +176,45 @@ def legend(rows, pdf, p0, p1):
             continue
         if not sections or not sections[-1]['open']: continue
         es = sections[-1]['entries']
-        first = l['w'][0][4] if l['w'] else ''
+        ws_ = [w[4] for w in l['w']]
+        # (the OCR's ways with a number: "1 0" for 10; "14 & 15" one entry for two)
+        alias = None
+        if len(ws_) > 2 and re.match(r'^\d$', ws_[0]) and re.match(r'^\d$', ws_[1]):
+            ws_ = [ws_[0] + ws_[1]] + ws_[2:]
+        if len(ws_) > 3 and LABEL.match(ws_[0]) and ws_[1] in ('&', 'and', '-') and LABEL.match(ws_[2]):
+            alias = ws_[2]
+            ws_ = [ws_[0]] + ws_[3:]
+        elif len(ws_) > 2 and re.match(r'^\d{1,2},$', ws_[0]) and LABEL.match(ws_[1]):
+            alias = ws_[1]
+            ws_ = [ws_[0][:-1]] + ws_[2:]
+        elif len(ws_) > 1 and re.match(r'^\d{1,2},\d{1,2}$', ws_[0]):
+            a, b = ws_[0].split(',')
+            alias = b
+            ws_ = [a] + ws_[1:]
+        first = ws_[0] if ws_ else ''
         m = LABEL.match(first)
-        last = int(re.match(r'\d+', es[-1]['n']).group(0)) if es else 0
-        second = l['w'][1][4] if len(l['w']) > 1 else ''
+        nums = [int(re.match(r'\d+', e['n']).group(0)) for e in es if e['n']]
+        last = nums[-1] if nums else 0
+        second = ws_[1] if len(ws_) > 1 else ''
+        hh = l['y1'] - l['y0']
+        prev = cur['boxes'][-1] if cur and cur['boxes'] else None
+        para = prev is not None and prev[0] == p and abs(prev[1] - l['x0']) < 14 and \
+            0.45 * hh <= l['y0'] - prev[4] < 3 * hh
         if m and second and ((second[0].isupper() and (len(second.strip('.,:;')) >= 2 or second in ('A', 'I'))) or second[0] in '-"(') and \
                 (last < int(m.group(1)) <= last + 8 or (int(m.group(1)) == last and m.group(2))):
             cur = {'n': m.group(1) + (m.group(2) or ''), 'boxes': [], 'text': ''}
+            if alias: cur['alias'] = alias
             es.append(cur)
         elif re.match(r'^\d{1,3}$', t.strip()):
             continue    # (a page number)
+        elif (para or l.get('lost')) and first[:1].isupper() and cur is not None:
+            # (a paragraph after a gap, no number: an entry whose number the text layer lost - or the entry's own
+            # next paragraph; told apart when the section is done)
+            cur = {'n': None, 'boxes': [], 'text': ''}
+            es.append(cur)
         if cur is None: continue
-        hh = l['y1'] - l['y0']
-        if 'h' not in cur: cur['h'] = hh
-        if abs(hh - cur['h']) > 0.25 * cur['h']:
+        cur['h'] = l['body'] or hh
+        if abs(hh - cur['h']) > 0.25 * cur['h'] and not (m and cur['boxes'] == []):
             continue        # (another size of type: a map's key or caption - passed over, the entry may go on)
         prev = cur['boxes'][-1] if cur['boxes'] else None
         if prev and prev[0] == p and abs(prev[1] - l['x0']) < 14 and -0.6 * hh <= l['y0'] - prev[4] < 1.6 * hh:
@@ -161,14 +222,41 @@ def legend(rows, pdf, p0, p1):
             prev[3] = max(prev[3], round(l['x1'], 1))
             prev[4] = max(prev[4], round(l['y1'], 1))
         else:
-            if prev and prev[0] == p and l['y0'] - prev[4] >= 1.6 * (l['y1'] - l['y0']) and abs(prev[1] - l['x0']) < 14:
-                cur = None      # (a gap: the entry ended)
+            if prev and prev[0] == p and l['y0'] - prev[4] >= 3 * (l['y1'] - l['y0']) and abs(prev[1] - l['x0']) < 14:
+                cur = None      # (a wide gap: the entry ended)
                 continue
             cur['boxes'].append([p, round(l['x0'], 1), round(l['y0'], 1), round(l['x1'], 1), round(l['y1'], 1)])
             cur.setdefault('starts', []).append(l['w'][0][4] if l['w'] else '')
         cur['text'] += t + ' '
     for s in sections:
         s.pop('open')
+        # (the unnumbered paragraphs: where as many come between two numbers as the numbers leave out, those
+        # entries in order; else each the entry before it going on)
+        es, out = s['entries'], []
+        i = 0
+        while i < len(es):
+            e = es[i]
+            if e['n'] is not None:
+                out.append(e)
+                i += 1
+                continue
+            j = i
+            while j < len(es) and es[j]['n'] is None: j += 1
+            a = int(re.match(r'\d+', out[-1]['n']).group(0)) if out else 0
+            b = int(re.match(r'\d+', es[j]['n']).group(0)) if j < len(es) else None
+            run = es[i:j]
+            if b is not None and b - a - 1 == len(run) and a:
+                for k, r in enumerate(run):
+                    r['n'] = str(a + 1 + k)
+                    r['guessed'] = True
+                    out.append(r)
+            elif out:
+                for r in run:
+                    out[-1]['boxes'] += r['boxes']
+                    out[-1].setdefault('starts', []).extend(['x'] * len(r['boxes']))   # (kept: a paragraph of its own)
+                    out[-1]['text'] += r['text']
+            i = j
+        s['entries'] = out
         for e in s['entries']:
             e.pop('h', None)
             # (a piece after the first that is one line starting with a capital or a number: a map's label met on

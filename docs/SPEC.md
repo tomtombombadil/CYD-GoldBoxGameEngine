@@ -3694,6 +3694,10 @@ the game's Settings (As Original: all of them).
   `Sink::key` hands each entry's words out, a fix table for the OCR's misreads - `kKeyFixes`). The Dark Queen's first
   (14 maps, ~400 entries); the other books' layouts next. The front ends show them (the port's Key view, the app's
   legend button).
+  v0.242.0: Pools of Darkness's and Champions' keys too; a key section for part of a map (Pools of Darkness's minis,
+  Zhentil Keep / Mulmaster, Throtl / its Temple - `KeyMap::rect`); entries whose numbers the OCR lost (Champions'
+  bold numbers: the line stands in with ink before it) placed by their order; "14 & 15" / "16,17" one entry
+  (`Key::label` "14,15"); every book's glued small words split ("ofthe", "ofTyr").
 - **Secret's outdoor fights** (v0.210.0): Secret has no terrain table
   (our facts); the engine read its flags from leftover memory, so its
   outdoor fields varied with what was there before (found by the toggle
