@@ -954,6 +954,11 @@ int main(int argc, char** argv)
                                          [](const char* l, bool, void*) { printf("  [scan] %s\n", l); }, nullptr);
         printf("  [scan] music: %d failed\n", bad);
     }
+    if (getenv("PREPARE") && getenv("CACHE")) {      // PREPARE=1: the card scan's step for the game's files first
+        bool made = false;
+        const bool ok = play::prepare_game(dir, game, getenv("CACHE"), &made);
+        printf("  PREPARE: %s%s, ready %d\n", ok ? "ok" : "failed", made ? " (made)" : "", (int)play::game_prepared(getenv("CACHE")));
+    }
     const char* e = play::open(dir, game, C, getenv("CACHE"));
     if (e) { printf("open: %s\n", e); return 1; }
     if (getenv("CAMPWORDS")) { char cw[48]; play::camp_words(cw, sizeof cw); printf("  camp words [%s] -> [%s]\n", play::d->w_camp_menu, cw); return 0; }    // CAMPWORDS=1: the camp menu's words, read from the program

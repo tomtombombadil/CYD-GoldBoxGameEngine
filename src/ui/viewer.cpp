@@ -1643,6 +1643,44 @@ void prepare_programs()
     }
 }
 
+// Each game's own files the engine keeps (Tom, 2026-11-29: made by the scan, never on demand) -
+// play::prepare_game: the Character Editor's item catalogue, GOG Secret's save folder (the saves moved in)
+bool game_files_ready(const library::GameDir& g)
+{
+    if (!play::available(g.game)) return true;
+    char cdir[160];
+    snprintf(cdir, sizeof cdir, "%s/%s/%s", games::kRootDir, library::kCacheDir, g.folder);
+    return play::game_prepared(cdir);
+}
+int prepare_games(bool only_missing)
+{
+    int failed = 0;
+    for (int i = 0; i < n_games; ++i) {
+        const library::GameDir& g = game_dirs[i];
+        if (!play::available(g.game) || (only_missing && game_files_ready(g))) continue;
+        scan_say("Preparing the game's items...", false, nullptr);
+        char cdir[160], line[160];
+        snprintf(cdir, sizeof cdir, "%s/%s/%s", games::kRootDir, library::kCacheDir, g.folder);
+        if (scan_forced) {
+            char old[200];
+            snprintf(old, sizeof old, "%s/ITEMCAT.BIN", cdir);
+            if (sd_fs().exists(old)) sd_fs().remove(old);
+        }
+        const uint32_t t0 = millis();
+        bool made = false;
+        const bool ok = library::make_cache_dirs(g) && play::prepare_game(g.data_dir, g.game, cdir, &made);
+        if (ok)
+            snprintf(line, sizeof line, "%s the %s items (%lu ms)", made ? "Prepared" : "Checked", games::short_title(g.game),
+                     (unsigned long)(millis() - t0));
+        else
+            snprintf(line, sizeof line, "The %s items weren't prepared (the Character Editor's Add Item is empty).",
+                     games::short_title(g.game));
+        if (!ok) ++failed;
+        scan_say(line, true, nullptr);
+    }
+    return failed;
+}
+
 // The games' music (Tom, 2026-11-14): each song of a game's MUSIC.DAX (the
 // Dark Queen's: its XMIDI songs)
 // rendered once into _CYD/<folder>/MUSIC<n>.WAV (game/music_make), which
@@ -1674,6 +1712,7 @@ int prepare_music(bool only_missing)
 void prepare_made(void*)
 {
     prepare_programs();
+    prepare_games(false);
     prepare_pictures(false);
     for (int i = 0; i < n_games; ++i)
         if (game_dirs[i].journal[0] || game_dirs[i].gbc[0]) prepare_journal(game_dirs[i]);
@@ -1822,11 +1861,12 @@ void clean_up()
 // by an older version, or in a board of another size): the scan's picture
 // step for the missing ones, its lines shown and added to the scan log -
 // the library page itself only ever shows the files (Tom, v0.103.1)
-void make_missing_pictures(bool pictures, bool journals, bool music)
+void make_missing_pictures(bool pictures, bool journals, bool music, bool files = false)
 {
     scr = new (std::nothrow) ScanScreen;
     ui::clear();
-    ui::header(pictures ? "Preparing Pictures" : journals ? "Preparing Journals" : "Preparing Music", false);
+    ui::header(pictures ? "Preparing Pictures" : journals ? "Preparing Journals" : music ? "Preparing Music" : "Preparing Games",
+               false);
     if (scr) {
         char path[160];
         library::cache_path("SCAN.TXT", path, sizeof path);
@@ -1837,8 +1877,8 @@ void make_missing_pictures(bool pictures, bool journals, bool music)
     }
     struct Job {
         int failed;
-        bool pictures, journals, music;
-    } job{-1, pictures, journals, music};
+        bool pictures, journals, music, files;
+    } job{-1, pictures, journals, music, files};
     if (pictures) scan_say("Making the library's pictures for this screen (once)...", false, nullptr);
     // A journal an older version made (a Steam / SNEG one without the PDF's
     // tavern tales and book - v0.162): made again now, so no Rescan is needed
@@ -1846,6 +1886,8 @@ void make_missing_pictures(bool pictures, bool journals, bool music)
     // The games' music (made by the scan since 2026-11-14): a card scanned
     // before gets it now, once
     if (music) scan_say("Rendering the games' music (once; it takes a while)...", false, nullptr);
+    // The games' own files (the item catalogue, Secret's save folder - since v0.245.0): a card scanned before
+    if (files) scan_say("Preparing the games' items (once)...", false, nullptr);
     if (!run_on_big_stack(
             [](void* p) {
                 Job& j = *static_cast<Job*>(p);
@@ -1853,6 +1895,7 @@ void make_missing_pictures(bool pictures, bool journals, bool music)
                 for (int i = 0; j.journals && i < n_games; ++i)
                     if (journal_stale(game_dirs[i])) prepare_journal(game_dirs[i]);
                 if (j.music) j.failed = (j.failed > 0 ? j.failed : 0) + prepare_music(true);
+                if (j.files) j.failed = (j.failed > 0 ? j.failed : 0) + prepare_games(true);
             },
             &job))
         scan_say("Not enough memory to make the pictures and journals now: the next start tries again.", false, nullptr);
@@ -4474,7 +4517,7 @@ void draw_editor()
     for (int r = 0; r < room && ed_pg * room + r < n; ++r) draw_editor_row(top + r, ed_pg * room + r);
     if (n == 0) {
         const char* none = ed_tab == EdTab::Items ? "Nothing carried."
-                         : ed_tab == EdTab::Add ? "The game's items couldn't be read."
+                         : ed_tab == EdTab::Add ? "The game's items aren't prepared yet: Settings - System - Rescan Card makes them."
                          : ed_tab == EdTab::Spells ? "No spells to learn just now (the levels with slots, the spells "
                                                      "the classes may use)."
                                                    : "No effects the game names.";
@@ -4528,7 +4571,7 @@ void ed_set_tab(EdTab t)
     ed_msg[0] = 0;
     if (t == EdTab::Add) {
         ed_cat = play::edit_catalogue(ed_magic);
-        if (!ed_cat) ed_say("The game's items couldn't be read (the card).", true);
+        if (!ed_cat) ed_say("The game's items aren't prepared: Settings - System - Rescan Card.", true);
     }
 }
 
@@ -7582,13 +7625,14 @@ void begin(const Env& env, Settings& settings)
         memlog::note(line);
         // The pictures the scan makes, for this screen: made now if they're
         // missing (never while the library page shows - Tom, v0.103.1)
-        int missing = 0, stale = 0, songs = 0;
+        int missing = 0, stale = 0, songs = 0, files = 0;
         for (int i = 0; i < n_games; ++i) {
             if (!picture_ready(game_dirs[i])) ++missing;
             if (journal_stale(game_dirs[i])) ++stale;
             if (!music_ready(game_dirs[i])) ++songs;
+            if (!game_files_ready(game_dirs[i])) ++files;
         }
-        if (missing || stale || songs) make_missing_pictures(missing > 0, stale > 0, songs > 0);
+        if (missing || stale || songs || files) make_missing_pictures(missing > 0, stale > 0, songs > 0, files > 0);
         else go(Screen::Home);
     } else {
         rescan();            // ends at its log (Continue -> the library)

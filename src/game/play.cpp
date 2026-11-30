@@ -14590,6 +14590,9 @@ void pm_tap(int x, int y, pic::Canvas& c)
 
 // Reads the menu's words from the program (and GAME.OVR) and the save
 // folder from the game's configuration file
+// (the card scan's prepare_game: the game's files made / put in order - never at Play's start)
+bool preparing = false;
+
 // GOG's Secret: the save kinds found beside the game files (SAVGAMx.DAT, CHRDAT*, characters' .WHO / .STF /
 // .SFX, VAULT.DAT) moved into its save folder (Tom, 2026-11-29: "Move them into the SAVE folder" - one place
 // for the player's saves, to back up or carry to another device)
@@ -15173,18 +15176,22 @@ __attribute__((noinline)) void load_party_text(dax::ByteSource& exe, const exepa
         else snprintf(d->save_dir, sizeof d->save_dir, "%s/%s", games::kRootDir, d->data_dir);
     }
     // GOG's Secret: BLADES.CFG names C:\SAVE\, which isn't there - its sample party is beside the game's
-    // files. Made as the original makes it at its first save (Tom, 2026-11-29: "Make it work like the other
-    // games" - until v0.244.0 the engine saved beside the game files, where the original never looks), the
-    // saves found beside the game files moved in (the sample, ours from before)
-    if (secret_files() && (plat::exists(d->save_dir) || plat::mkdir(d->save_dir))) {
-        // (a save beside the game files: some to move - the sample at the first start, or a copy left by v0.244.0)
-        bool any = false;
-        for (char slot = 'A'; slot <= 'J' && !any; ++slot) {
-            char p[200];
-            snprintf(p, sizeof p, "%s/%s/SAVGAM%c.DAT", games::kRootDir, d->data_dir, slot);
-            any = plat::exists(p);
+    // files. The card scan makes the folder, as the original makes it at its first save, and moves the saves
+    // found beside the game files into it (prepare_game; Tom, 2026-11-29: "Make it work like the other games",
+    // "Move them into the SAVE folder", "during the scan" - nothing done on demand). A card not scanned since:
+    // the saves stay where they are, beside the game, until the next scan
+    if (secret_files()) {
+        if (preparing && (plat::exists(d->save_dir) || plat::mkdir(d->save_dir))) {
+            bool any = false;
+            for (char slot = 'A'; slot <= 'J' && !any; ++slot) {
+                char p[200];
+                snprintf(p, sizeof p, "%s/%s/SAVGAM%c.DAT", games::kRootDir, d->data_dir, slot);
+                any = plat::exists(p);
+            }
+            if (any) move_secret_saves();
+        } else if (!plat::exists(d->save_dir)) {
+            snprintf(d->save_dir, sizeof d->save_dir, "%s/%s", games::kRootDir, d->data_dir);
         }
-        if (any) move_secret_saves();
     }
 }
 
@@ -19348,7 +19355,6 @@ bool edit_item(int m, int k, EditItem& out)
     return true;
 }
 bool edit_item_act(int m, int k, ItemAct a, char* why, size_t cap) { return ed && ed_item_act(m, k, a, why, cap); }
-bool edit_catalogue_prepare() { return d && names && ed_cat_make(); }
 int  edit_catalogue(bool magic_only) { return ed_cat_open(magic_only); }
 bool edit_catalogue_name(int k, char* out, size_t cap) { return ed_cat_name(k, out, cap); }
 int  edit_catalogue_find(char letter) { return ed_cat_find(letter); }
@@ -20497,6 +20503,46 @@ __attribute__((noinline)) bool prepare_program(const char* data_dir, games::Game
     pf.close();
     if (made) *made = fresh;
     return ok;
+}
+
+// The card scan's step for a game's own files (Tom, 2026-11-29: "Process the item files during the scan"):
+// the game opened only as far as its program (no screen, no party), then the item catalogue and GOG
+// Secret's save folder; closed again
+bool prepare_game(const char* data_dir, games::Game g, const char* cache_dir, bool* made)
+{
+    if (made) *made = false;
+    const char* prog = profile::program_name(g);
+    if (d || !prog || !cache_dir || !cache_dir[0] || !plat::card_ready()) return false;
+    if (prepare_program(data_dir, g, cache_dir)) copy_of = prog;
+    {
+        view3d::World* w = new (std::nothrow) view3d::World;
+        ecl::GameState* st = ecl::new_game_state(profile::code_cap(g));
+        d = w && st ? new (std::nothrow) Data(*w, *st) : nullptr;
+        if (!d) {
+            delete w;
+            ecl::free_game_state(st);
+            return false;
+        }
+    }
+    strncpy(d->data_dir, data_dir, sizeof d->data_dir - 1);
+    strncpy(d->cache_dir, cache_dir, sizeof d->cache_dir - 1);
+    preparing = true;
+    const bool opened = open_program(g, prog);
+    preparing = false;
+    bool ok = false;
+    if (opened && names) {
+        const bool had = ed_cat_ready();
+        ok = ed_cat_make();
+        if (made) *made = ok && !had;
+    }
+    close();
+    return ok;
+}
+bool game_prepared(const char* cache_dir)
+{
+    char path[200];
+    snprintf(path, sizeof path, "%s/ITEMCAT.BIN", cache_dir ? cache_dir : "");
+    return cache_dir && cache_dir[0] && ed_cat_file_ok(path);
 }
 
 const char* open(const char* data_dir, games::Game g, pic::Canvas& c, const char* cache_dir)

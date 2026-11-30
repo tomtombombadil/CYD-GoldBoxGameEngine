@@ -530,20 +530,28 @@ const char* ed_cat_words(const char* t)
     }
 }
 
+// The catalogue there, in this version's form
+bool ed_cat_file_ok(const char* path)
+{
+    plat::File f = plat::open(path, "r");
+    if (!f) return false;
+    uint8_t head[kCatHead] = {};
+    const bool ok = f.read(head, kCatHead) == static_cast<int>(kCatHead) && !memcmp(head, "ICT2", 4);
+    f.close();
+    return ok;
+}
+bool ed_cat_ready()
+{
+    char path[200];
+    return ed_cat_path(path, sizeof path) && ed_cat_file_ok(path);
+}
+
+// Made by the card scan only (play::prepare_game - Tom's rule: nothing made on demand)
 bool ed_cat_make()
 {
     char path[200];
     if (!ed_cat_path(path, sizeof path) || !names) return false;
-    {
-        // (made before: kept)
-        plat::File f = plat::open(path, "r");
-        if (f) {
-            uint8_t head[kCatHead] = {};
-            const bool ok = f.read(head, kCatHead) == static_cast<int>(kCatHead) && !memcmp(head, "ICT2", 4);
-            f.close();
-            if (ok) return true;
-        }
-    }
+    if (ed_cat_file_ok(path)) return true;     // (made before: kept)
     CatBuild b;
     if (hl()) {
         ed_cat_queen(b);
@@ -627,7 +635,7 @@ bool ed_cat_read(int place, uint8_t* r)
 
 int ed_cat_open(bool magic_only)
 {
-    if (!ed || !ed_cat_make()) return 0;
+    if (!ed || !ed_cat_ready()) return 0;      // (not made: the scan makes it - Rescan Card)
     char path[200];
     ed_cat_path(path, sizeof path);
     plat::File f = plat::open(path, "r");

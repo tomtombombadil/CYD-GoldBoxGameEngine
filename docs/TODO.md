@@ -622,9 +622,9 @@ the Project as claude/TODO.md.
       off); Limits Game's / None; Undo All; Back keeps. Tom: try it on a board (2.8" and 4.0" checked in QEMU only),
       save, and load the save in the game again.
 - [ ] **Character Editor in the PortMaster and Android repos** (Tom, 2026-11-29: step 3 the PortMaster chat's, step 4
-      the Android chat's): their pages on play::edit_* (docs/character_editor.md). Open for them: when to make the item
-      catalogue (edit_catalogue_prepare needs an open game; the port's rule is nothing made on first use - a scan step
-      would need a new engine call: Tom's OK).
+      the Android chat's): their pages on play::edit_* (docs/character_editor.md), and their scans calling
+      play::prepare_game for every game found (v0.245.0, Tom OK'd: the item catalogue and Secret's save folder made
+      by the scan, nothing on demand; play::game_prepared for a folder scanned before).
 - [ ] v0.216.0 **Clean Up Game Files** (Tom, 2026-11-24: "a function ... to cleanup the files copied to the device
       ... except I want to leave all the PDFs"): Settings - System - Clean Up Game Files (the port: its main menu, beside
       Rescan Game Files). Removes what the engine never reads (DOSBox, GOG installer / Galaxy files, Steam launcher
@@ -1080,7 +1080,8 @@ the Project as claude/TODO.md.
 - [x] v0.244.0 **GOG Secret's save folder** (Tom, 2026-11-29: "Make it work like the other games"): BLADES.CFG
       names C:\SAVE\, which GOG's folder lacks - the engine now makes it (as the original does at its first save)
       and moves the saves beside the game files into it (v0.244.1, Tom: "don't leave the originals where they
-      were" - one place to back up or move; v0.244.0's copies cleared too); its saves go there.
+      were" - one place to back up or move; v0.244.0's copies cleared too); its saves go there. v0.245.0 (Tom:
+      "during the scan"): done by the card scan's play::prepare_game, never at Play's start.
       Checked: playsim save A -> B in SAVE\, the original loads B from SAVE\ untouched (DOSBox).
 - [x] v0.232.0 **Gateway's own item / spell code against Curse's** (Tom, 2026-11-29: "Fill that gap", then
       "finish those up"). Compared: every routine of Gateway's GAME.OVR overlays for attacks (0x15FF5),

@@ -12,7 +12,7 @@ for g in $games; do
   G=/tmp/claude-0/games/$g
   folder=$(ls "$G" | grep -v '^_CYD$' | head -1)
   [ "$g" = poolrad ] && folder=POOLRAD
-  export TAG=edit SAVE=A EDITTEST=1 EDITNAME=${EDITNAME-EDITED} SAVENOW=${SAVENOW-B} CACHE=/GOLDBOX/_CYD/$folder
+  export PREPARE=1 TAG=edit SAVE=A EDITTEST=1 EDITNAME=${EDITNAME-EDITED} SAVENOW=${SAVENOW-B} CACHE=/GOLDBOX/_CYD/$folder
   timeout 600 bash "$here/run.sh" "$g" "$bin" > /tmp/claude-0/edit/$g.txt 2>&1
   echo "$g: $(grep -c 'EDIT' /tmp/claude-0/edit/$g.txt) lines, $(grep -o 'catalogue: .*' /tmp/claude-0/edit/$g.txt)"
 done

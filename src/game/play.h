@@ -35,6 +35,13 @@ void close();
 // open() checks it (and makes it when it must). made: true when it was
 // made now. False: no copy (the program is read packed, as before).
 bool prepare_program(const char* data_dir, games::Game g, const char* cache_dir, bool* made = nullptr);
+// The card scan's step for a game's own files (Tom, 2026-11-29: everything made from a game's files is made
+// by the scan, once): the Character Editor's item catalogue (_CYD/<folder>/ITEMCAT.BIN) and GOG Secret's save
+// folder (made, the saves beside the game files moved in). Call it with no game open (after
+// prepare_program). made: the catalogue was made now. game_prepared: its catalogue is there (a card
+// scanned by an older version: run prepare_game for it before Home, as the boards' "Preparing" step).
+bool prepare_game(const char* data_dir, games::Game g, const char* cache_dir, bool* made = nullptr);
+bool game_prepared(const char* cache_dir);
 
 enum class Act : uint8_t { TurnLeft, TurnRight, TurnAround, Forward, StepLeft, StepRight, Area, Look };
 
@@ -220,10 +227,8 @@ enum class ItemAct : uint8_t { Ready, Remove, Identify, Uncurse, More, Less };
 bool edit_item_act(int m, int k, ItemAct a, char* why, size_t cap);
 // The game's items (the catalogue): every item record of the player's own game files (its treasures'
 // ITEMn / MONnITM.DAX, ITEM0.DAX rows, the Dark Queen's ITEM.DAT), each once, by name A-Z, kept in
-// _CYD/<folder>/ITEMCAT.BIN once made (17 bytes an item, ~5 KB). edit_catalogue_prepare makes it now (a
-// game open - Play's start may call it; else the first edit_catalogue makes it: ~20 KB of the game's
-// files read, a moment's work).
-bool edit_catalogue_prepare();
+// _CYD/<folder>/ITEMCAT.BIN (17 bytes an item, ~5 KB), made by the card scan (prepare_game below) - never
+// on demand: not made, the list is empty (the page says to rescan).
 int  edit_catalogue(bool magic_only);                  // how many (0: none / couldn't make it)
 bool edit_catalogue_name(int k, char* out, size_t cap);
 int  edit_catalogue_find(char letter);                 // the first whose name starts with it (-1: none)

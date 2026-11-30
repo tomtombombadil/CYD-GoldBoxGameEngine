@@ -551,6 +551,13 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   The engine does it all (`play::edit_*`, play_edit.inc); the boards' page is viewer.cpp's; the PortMaster and
   Android repos build theirs on the same calls (Tom: their own chats) - docs/character_editor.md is their brief,
   keep it up to date with any change to the calls. Check: tools/devkit/edit_all.sh + a DOSBox load of the saves.
+  Its item catalogue is made by the card scan (`play::prepare_game`, Tom OK'd the call) - never on demand.
+- **Nothing made or changed on demand** (Tom, 2026-11-29, for the engine and every front end: "a process-once"
+  engine - the game files never change): anything made from a game's files, or a change to the player's
+  folders the engine needs (GOG Secret's SAVE folder and the saves moved into it), is done by the card scan -
+  `play::prepare_game` beside `prepare_program`; a card scanned by an older version gets it in the boot's
+  "Preparing" step (`game_files_ready`), never at Play's start or a feature's first use. A new kind of
+  made file goes into prepare_game (or a scan step of its own) in the same version.
 - Camp Fix and Cheats (Tom, 2026-11-01; SPEC 11): `CYD_CAMP_FIX` -
   Pool's camp gets Curse's Fix (the only game lacking it); `CYD_CHEATS` -
   the Game menu's Cheats tab: Healer (the game's temple, free), Merchant

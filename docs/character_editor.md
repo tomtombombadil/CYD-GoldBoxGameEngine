@@ -77,11 +77,15 @@ ones (a race's or an item's own workings) aren't listed and stay. `k` numbers th
 Every item record of the player's own game files (the DAX games' ITEMn / MONnITM.DAX, the
 Darkness-type ITEM0.DAX rows, the Dark Queen's ITEM.DAT), each once, by name A-Z (a leading count
 or plus left out: "10 Arrows +1" among the A's). Kept in `_CYD/<folder>/ITEMCAT.BIN` ("ICT2", a u16
-count, 17 bytes an item) once made - ~20 KB of the game's files read, ~5 KB of memory, a moment.
+count, 17 bytes an item) - ~20 KB of the game's files read, ~5 KB of memory, a moment.
 
-- `edit_catalogue_prepare()`: makes it now (a game must be open). A front end that wants nothing made
-  on first use calls it where its rules allow (the PortMaster port: an open question for Tom - its
-  scan doesn't open a game).
+- **Made by the card scan, never on demand** (Tom, 2026-11-29: everything made from a game's files is
+  made once, by the scan): `play::prepare_game(data_dir, game, cache_dir, &made)` with no game open,
+  after `prepare_program` - it also makes GOG Secret's save folder and moves the saves beside the
+  game files into it. `play::game_prepared(cache_dir)`: the catalogue is there - a card scanned by an
+  older version runs `prepare_game` before the game list (the boards' "Preparing Games" step at boot).
+  The port: its scan's step for every game found, and its own "made at the first run" check.
+  Not made: `edit_catalogue` returns 0 (the boards' page says to rescan).
 - `edit_catalogue(magic_only)`: the list (all items, or the magic ones: a plus, a plus against, a
   curse, an effect / spells, oil) - returns its length.
 - `edit_catalogue_name(k)`, `edit_catalogue_find(letter)` (the first whose words start with it).
