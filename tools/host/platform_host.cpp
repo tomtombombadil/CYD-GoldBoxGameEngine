@@ -149,6 +149,10 @@ void note_read(const char* path)
 
 File open(const char* card_path, const char* mode)
 {
+    if (mode && (mode[0] == 'w' || mode[0] == 'a') && fenced(card_path)) {
+        fprintf(stderr, "[fs] fenced (Developer Mode): %s\n", card_path);
+        return File();
+    }
     const std::string hp = pc::host_path(card_path);
     const char* path = hp.c_str();
     struct stat st;
@@ -176,17 +180,18 @@ bool exists(const char* path)
     if (there && !S_ISDIR(st.st_mode)) note_read(pc::host_path(path).c_str());
     return there;
 }
-bool remove(const char* path) { return ::remove(pc::host_path(path).c_str()) == 0; }
+bool remove(const char* path) { return !fenced(path) && ::remove(pc::host_path(path).c_str()) == 0; }
 bool rename(const char* from, const char* to)
 {
     // (as the card: the old file goes first - FatFs won't rename onto a name)
-    if (!exists(from)) return false;
+    if (fenced(from) || fenced(to) || !exists(from)) return false;
     if (exists(to) && !remove(to)) return false;
     return ::rename(pc::host_path(from).c_str(), pc::host_path(to).c_str()) == 0;
 }
-bool rmdir(const char* path) { return ::rmdir(pc::host_path(path).c_str()) == 0; }
+bool rmdir(const char* path) { return !fenced(path) && ::rmdir(pc::host_path(path).c_str()) == 0; }
 bool mkdir(const char* path)
 {
+    if (fenced(path)) return false;
     ::mkdir(pc::host_path(path).c_str(), 0755);
     return exists(path);
 }

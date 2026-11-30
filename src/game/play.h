@@ -400,6 +400,32 @@ bool map_arch(int x, int y, int dir);
 // tx / ty that square (its own: the stairs refused now); said what its words were (1 "up", 2 "down", 4 "stair"). Worked
 // out with the secret doors
 bool map_portal(int x, int y, int dir, int* tx, int* ty, int* said = nullptr);
+
+// ---- Developer Mode (Tom, 2026-11-30: a hidden mode for checking maps without playing there - the PortMaster port
+// and the Android app; the boards don't use it). dev_begin: at the exploring menu (dev_ready), the game saved into
+// dir (a folder of the front end's, never a save slot - snapshot's files) and the game's save folder fenced
+// (plat::write_fence: nothing written, removed or renamed there; the game's Save says "No Saving In Developer
+// Mode!"). dev_resume: the mode back after a restart (the fence, no new save). dev_restore: that save loaded back -
+// the game as it was (at the exploring menu, the party menu or the titles; false and *why if not). dev_end: the
+// fence off. dev_maps: each script block of the game's ECL files that loads a map (its area, block, GEO file and
+// block) - not the Dark Queen yet. dev_jump: to that script and a square on its map; dev_move: to a square of the map
+// in hand. dev_portals: the map's portal sides (map_portal's). dev_where: the area and script block in play.
+struct DevMap { uint8_t area, script, geo_file, geo_block; };
+struct DevPortal { uint8_t x, y, dir, tx, ty, said; };
+bool dev_active();
+bool dev_ready();
+bool dev_begin(const char* dir);
+void dev_resume();
+bool dev_restore(const char* dir, pic::Canvas& c, const char** why = nullptr);
+void dev_end();
+int  dev_maps(DevMap* out, int cap);
+bool dev_jump(int area, int script, int x, int y, int dir);
+bool dev_move(int x, int y, int dir);
+int  dev_portals(DevPortal* out, int cap);
+bool dev_where(int* area, int* script);
+// No Random Encounters (every fight skipped - as if the party fled: "Developer Mode: no fight ...") and Walk
+// Through Walls (a step through any side inside the map; the scripts' refusals stay) - while Developer Mode is on
+void dev_options(bool no_fights, bool through_walls);
 void describe(char* line1, char* line2, int cap);
 
 // ---- The Companion panel's Party and Battle views (CYD_COMPANION_VIEWS;

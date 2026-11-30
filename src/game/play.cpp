@@ -60,6 +60,9 @@ uint8_t ready_bits(int i);                       // (below: the classes a member
 
 namespace {
 
+bool dev = false;          // (Developer Mode is on - play_dev.inc)
+bool dev_no_fights = false, dev_walls = false;     // (its No Random Encounters / Walk Through Walls)
+
 // What to do when a script run ends
 enum class Then : uint8_t {
     Idle,          // back to the player
@@ -5567,6 +5570,12 @@ void save_tap(int x, int y, pic::Canvas& c)
     menu.selected = k;
     clear_menu_line(c);
     const char slot = text::key(menu, k);
+    if (dev) {
+        // (Developer Mode: the game's saves refused - Tom, 2026-11-30)
+        back_from_save(c);
+        error(c, "No Saving In Developer Mode!");
+        return;
+    }
     // "Saving to slot A..." on the screen BEFORE the card's writes (Tom,
     // v0.85.5; the original's "Saving...Please Wait" never showed: the
     // screen only caught up after the tap)
@@ -16434,7 +16443,10 @@ bool do_move()
     if (move_dir >= 0 && d->map.loaded) step_dir = move_dir;
     move_dir = -1;
     if (vm->get(0x7EC9) < 0xFF && d->map.loaded) {
-        const int p = way(g.x, g.y, step_dir);
+        int p = way(g.x, g.y, step_dir);
+        // (Developer Mode's Walk Through Walls: any side inside the map passes - the scripts' own refusals stay)
+        const int wx = g.x + geo::dx(step_dir), wy = g.y + geo::dy(step_dir);
+        if (dev && dev_walls && wx >= 0 && wy >= 0 && wx < d->map.w && wy < d->map.h) p = 1;
         locked = p >= 2;       // locked or barred: the party would need to bash or pick it
         if (p == 1) {
             step_party(step_dir);
@@ -19338,6 +19350,8 @@ void cheat_sanctuary(pic::Canvas& c)
 #include "play_edit.inc"
 
 } // namespace
+
+#include "play_dev.inc"
 
 bool quick_ready() { return qa_ready(); }
 

@@ -82,6 +82,24 @@ uint32_t file_stamp(const char* path);
 // screen change). The hook must not use a FileSource itself.
 inline void (*busy_hook)() = nullptr;
 
+// Developer Mode's fence (Tom, 2026-11-30: Developer Mode can't corrupt a game - the PortMaster port and the Android
+// app; the boards never set it): while it holds a card folder (the open game's save folder - play::dev_begin), a
+// platform refuses to write, remove or rename anything in it or to make a folder there. "": none
+inline char write_fence[200] = "";
+inline bool fenced(const char* path)
+{
+    size_t n = 0;
+    while (write_fence[n]) ++n;
+    if (!n || !path) return false;
+    for (size_t i = 0; i < n; ++i) {
+        char a = path[i], b = write_fence[i];
+        if (a >= 'a' && a <= 'z') a = static_cast<char>(a - 32);
+        if (b >= 'a' && b <= 'z') b = static_cast<char>(b - 32);
+        if (a != b) return false;
+    }
+    return path[n] == 0 || path[n] == '/';
+}
+
 // A DAX source over an open file, with a 512-byte read-ahead buffer
 class FileSource : public dax::ByteSource {
 public:
