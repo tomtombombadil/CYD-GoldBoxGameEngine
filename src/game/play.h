@@ -35,6 +35,13 @@ void close();
 // open() checks it (and makes it when it must). made: true when it was
 // made now. False: no copy (the program is read packed, as before).
 bool prepare_program(const char* data_dir, games::Game g, const char* cache_dir, bool* made = nullptr);
+// The card scan's step for a game's own files (Tom, 2026-11-29: everything made from a game's files is made
+// by the scan, once): the Character Editor's item catalogue (_CYD/<folder>/ITEMCAT.BIN) and GOG Secret's save
+// folder (made, the saves beside the game files moved in). Call it with no game open (after
+// prepare_program). made: the catalogue was made now. game_prepared: its catalogue is there (a card
+// scanned by an older version: run prepare_game for it before Home, as the boards' "Preparing" step).
+bool prepare_game(const char* data_dir, games::Game g, const char* cache_dir, bool* made = nullptr);
+bool game_prepared(const char* cache_dir);
 
 enum class Act : uint8_t { TurnLeft, TurnRight, TurnAround, Forward, StepLeft, StepRight, Area, Look };
 
@@ -163,6 +170,75 @@ bool quick_name(int r, char* out, size_t cap);
 bool quick_npc(int r);
 uint8_t quick_get(int r);
 bool quick_toggle(int r, int k);
+
+// ---- The Character Editor (Tom, 2026-11-29; the Cheats page; play_edit.inc) ----------------------------
+// The engine's part of it - every front end (the boards' viewer.cpp, the PortMaster / Android port) draws
+// its own page over these calls; docs/character_editor.md tells a front end what to build.
+// Where: only where the other cheats open (edit_ready = cheats_ready: the exploring or travel menu, a
+// party, no fight / camp / shop). A session: edit_begin keeps a copy of the party (Undo All) and reads the
+// game's rule tables; every change acts on the party at once (the next save keeps it - the front end
+// warns "save first" before it opens); edit_end(false) puts the copy back, edit_end(true) keeps the
+// changes. Members are the party's, in its order (0 .. edit_members() - 1).
+// Limits (Tom, 2026-11-29): game limits (the default - each game's own bounds where it has them: Modify's
+// for the stats and hit points, the game's last level, the experience that level needs) or none (each
+// field's storage: a byte 0-255, a word 0-65535, experience 0-2,147,483,647). Race / class can't change.
+bool edit_ready();
+bool edit_begin();
+void edit_end(bool keep);
+void edit_set_limits(bool game);
+bool edit_game_limits();
+int  edit_members();
+bool edit_member_name(int m, char* out, size_t cap);
+bool edit_set_name(int m, const char* name);            // (15 letters at most; the game's capitals as typed)
+// A member's fields, in the order to show them: the six stats (with game limits Strength steps on through
+// 18/01 ... 18/00 as Modify's; with none 18/xx is a field of its own), hit points now / most, experience,
+// each held class's level, the coins the game has (by its own names), age, condition (a choice: the
+// game's own words - Okay, Dead, Stoned ...)
+enum class EditKind : uint8_t { Number, Choice };
+struct EditField {
+    char    label[24];          // "Strength", "Hit Points", "Fighter Level", "Gold" ...
+    char    shown[24];          // the value as the game shows it ("18/50", "Okay", "1,250,000")
+    int32_t value, lo, hi;      // (a Choice: value lo .. hi, shown[] its word)
+    EditKind kind;
+    uint8_t  big;               // 0: steps of 1; 1: a typed number is the easy way (experience, coins)
+};
+int  edit_fields(int m);
+bool edit_field(int m, int f, EditField& out);
+bool edit_step(int m, int f, int dir);                  // a step down (-1) / up (+1); false: at its bound
+bool edit_set(int m, int f, int32_t v);                 // typed: held to lo .. hi (game limits: the game's steps)
+// Effects on a member: the ones the game names (its Effects screen's - spells, curses, diseases ...);
+// the unnamed ones (a race's or an item's own workings) aren't listed and stay. edit_effect_remove takes
+// one off (the numbers k are this list's)
+int  edit_effects(int m);
+bool edit_effect_name(int m, int k, char* out, size_t cap);
+bool edit_effect_remove(int m, int k);
+// Items
+struct EditItem {
+    char name[48];
+    bool readied, cursed, unknown;      // (unknown: its name's words hidden - not identified)
+    int  count;                         // the record's count / charges (0-255)
+};
+int  edit_items(int m);
+bool edit_item(int m, int k, EditItem& out);
+enum class ItemAct : uint8_t { Ready, Remove, Identify, Uncurse, More, Less };
+// Ready toggles; with game limits the game's own checks (class, hands, the slot's other item, a cursed one
+// stays) - `why` gets the game's words when it refuses; with none only the hands and the slot. More / Less:
+// the count / charges. False: refused (why says) or no such item.
+bool edit_item_act(int m, int k, ItemAct a, char* why, size_t cap);
+// The game's items (the catalogue): every item record of the player's own game files (its treasures'
+// ITEMn / MONnITM.DAX, ITEM0.DAX rows, the Dark Queen's ITEM.DAT), each once, by name A-Z, kept in
+// _CYD/<folder>/ITEMCAT.BIN (17 bytes an item, ~5 KB), made by the card scan (prepare_game below) - never
+// on demand: not made, the list is empty (the page says to rescan).
+int  edit_catalogue(bool magic_only);                  // how many (0: none / couldn't make it)
+bool edit_catalogue_name(int k, char* out, size_t cap);
+int  edit_catalogue_find(char letter);                 // the first whose name starts with it (-1: none)
+bool edit_catalogue_add(int m, int k, char* why, size_t cap);   // given to member m, identified, not readied
+// Spells: the member's spell book (book = true) and the spells they could learn now (false - training's
+// list: the levels they have slots for, the spells they may use and don't know); a learnt one goes into
+// the book (memorizing stays the game's own, at camp)
+int  edit_spells(int m, bool book);
+bool edit_spell_name(int m, bool book, int k, char* out, size_t cap);
+bool edit_spell_learn(int m, int k);
 // A fight wants the direction keys (Tom, 2026-10-10: a fight's own keys -
 // the 8 ways and Select): a fighter moving or aiming by hand
 bool fight_pad();

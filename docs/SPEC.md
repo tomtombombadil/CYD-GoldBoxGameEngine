@@ -3082,6 +3082,17 @@ a PC, PortMaster handhelds):
     unchanged. Settings key **Cheats Tab**
     (on by default; off hides the tab). Where: play.cpp (cheat_*),
     viewer.cpp (the tab), engine/ecl.* (find_shops).
+  - `CYD_CHAR_EDITOR` (Tom, 2026-11-29): the **Character Editor**, the Cheats page's key (in a
+    game, where the other cheats open; "Save your game first" on the key and the page). A
+    member's stats, hit points, experience, levels, coins, age, condition and name; their items
+    (Ready, Remove, Id, Uncurse, the count), any item of the game added (the catalogue
+    `_CYD/<folder>/ITEMCAT.BIN`, made by the card scan from the player's own item files -
+    play::prepare_game; a card scanned before v0.245.0 gets it at the next start), the effects the game
+    names taken off, spells learnt into the book. Limits: the game's own (Modify's bounds, the
+    last level, the experience its tables ask) by default, or none (each value's storage - a
+    byte 255). No race or class changes. Undo All: the party as the page found it. The engine:
+    play.h `edit_*`, play_edit.inc; other front ends: docs/character_editor.md. Check:
+    tools/devkit/edit_all.sh (every game's edited save B loads in the original - DOSBox).
   - `CYD_NO_RACE_LIMITS` (Tom, 2026-11-21): **Disable Race Level Limits**, a cheat the
     player opts into (off by default; the Cheats page's "No Race Limits" key): no race
     stops a class's levels; the games' own last levels stay.
@@ -3586,8 +3597,13 @@ the game's Settings (As Original: all of them).
 
 - **Secret of the Silver Blades** (v0.94.0): its party menu's Initialize
   Mouse/Joystick isn't shown (nothing to set up: taps are the mouse);
-  when BLADES.CFG's save folder (C:\SAVE\) isn't on the card, the saves
-  are the game folder's own (where GOG ships its sample party).
+  when BLADES.CFG's save folder (C:\SAVE\) isn't on the card, the card scan
+  makes it (as the original makes it at its first save) and MOVES the saves
+  beside the game files (GOG's sample party, ours from before) into it - one
+  place for the player's saves; the original then sees the engine's saves
+  (Tom, 2026-11-29; play::prepare_game - never at Play's start: a card not
+  scanned since keeps them beside the game). v0.244.0's copies: removed beside
+  the game when the same bytes are in SAVE (a different one stays, logged).
   Its temple's Raise Dead: as the original since v0.116.4 (a point of
   Constitution, own and in use, the maximum hit points kept - DOSBox).
   Heal's two lines show together (rows 21-22), the original one after the

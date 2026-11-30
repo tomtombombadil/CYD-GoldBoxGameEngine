@@ -1,0 +1,110 @@
+# The Character Editor - for front ends
+
+Tom, 2026-11-29: a character editor on the Cheats page, in all three repos (the CYD boards, the
+PortMaster port, the Android app). The engine does all of it (`src/game/play_edit.inc`, the
+`play::edit_*` calls in `src/game/play.h`); a front end only draws a page over those calls. The
+boards' page (`src/ui/viewer.cpp`, "The Character Editor") is one way to lay it out.
+
+## Tom's decisions
+
+- **Limits**: the game's own limits by default; a switch turns them off. With no limits each value
+  is held only by its storage in the save: a byte 0-255, a word 0-65,535, experience
+  0-2,147,483,647.
+- **No race or class changes.**
+- **Where**: only where the other cheats open (`play::edit_ready()`: the exploring or travel menu, a
+  party, no fight / camp / shop). The page or its key says to save the game first (the boards'
+  key: "Save your game first"; their page's line: "Save your game first: every change acts at
+  once. Undo All puts them back.").
+- Behind `CYD_CHAR_EDITOR` (features.h) as every comfort / cheat.
+
+## A session
+
+| Call | What it does |
+|---|---|
+| `edit_ready()` | true when the editor may open (draw its key dimmed otherwise) |
+| `edit_begin()` | opens a session: a copy of the party is kept (Undo All) and the game's rule tables are read (~16 KB asked for with `make_room`). False: not here / no memory |
+| `edit_end(keep)` | closes it: `true` keeps the changes (Back), `false` puts the copy back. The game screen's party list is drawn again |
+| Undo All | `edit_end(false)` then `edit_begin()` again (the boards do this) |
+
+Every change acts on the party at once (nothing is written to the card until the player saves).
+Members are the party's, in its order: `0 .. edit_members() - 1`, names by `edit_member_name`.
+
+## Limits
+
+`edit_set_limits(bool game)` / `edit_game_limits()`. Game limits:
+- the six stats and the most hit points: what the game's own Modify Character reaches from where the
+  member stands (its routines step by step - e.g. a paladin's Charisma 17-18; Strength steps through
+  18/01 ... 18/00 as Modify's);
+- levels 1 .. the game's last level; experience up to the most the member's classes' tables ask;
+- hit points 0 .. the most; coins and age 0-65,535; condition the game's words.
+
+No limits: storage only; Strength 18/xx becomes a field of its own (`Strength 18/xx`, 0-255).
+
+## Fields (`edit_fields`, `edit_field`, `edit_step`, `edit_set`)
+
+In order: Strength, Intelligence, Wisdom, Dexterity, Constitution, Charisma, (Strength 18/xx with no
+limits), Hit Points, Most Hit Points, Experience, each held class's level ("Fighter Level" ...;
+Krynn's "Knight Level"), the coins the game has (its own names: Copper ... Platinum, Gems, Jewelry;
+Krynn's Steel / Bronze ...), Age, Condition.
+
+`EditField`: `label`, `shown` (the value as the game shows it: "18/50", "1,250,000", "Okay"),
+`value`, `lo`, `hi`, `kind` (`Number` or `Choice` - Condition: step through its words with
+`edit_step`), `big` (1: a typed number is the easy way - experience, coins).
+
+- `edit_step(m, f, -1 / +1)`: one step; false at a bound.
+- `edit_set(m, f, v)`: a typed value, held to `lo .. hi` (with game limits stats and the most hit
+  points are reached by the game's steps). Read the field again to show what it became.
+- `edit_set_name(m, name)`: 15 letters at most.
+
+The field numbers change when the limits change (18/xx) or a level appears - read them again after
+any change.
+
+## Effects (`edit_effects`, `edit_effect_name`, `edit_effect_remove`)
+
+Only the effects the game names (its Effects screen's: spells, curses, diseases ...). The unnamed
+ones (a race's or an item's own workings) aren't listed and stay. `k` numbers this list.
+
+## Items
+
+- `edit_items(m)`, `edit_item(m, k, EditItem&)`: `name`, `readied`, `cursed`, `unknown` (not
+  identified), `count`.
+- `edit_item_act(m, k, act, why, cap)`: `Ready` (toggles; game limits: the game's own checks -
+  class, hands, the slot's other item, a cursed one stays readied; `why` gets the game's words
+  when it refuses), `Remove`, `Identify`, `Uncurse`, `More` / `Less` (count or charges).
+
+## The catalogue (Add Item)
+
+Every item record of the player's own game files (the DAX games' ITEMn / MONnITM.DAX, the
+Darkness-type ITEM0.DAX rows, the Dark Queen's ITEM.DAT), each once, by name A-Z (a leading count
+or plus left out: "10 Arrows +1" among the A's). Kept in `_CYD/<folder>/ITEMCAT.BIN` ("ICT2", a u16
+count, 17 bytes an item) - ~20 KB of the game's files read, ~5 KB of memory, a moment.
+
+- **Made by the card scan, never on demand** (Tom, 2026-11-29: everything made from a game's files is
+  made once, by the scan): `play::prepare_game(data_dir, game, cache_dir, &made)` with no game open,
+  after `prepare_program` - it also makes GOG Secret's save folder and moves the saves beside the
+  game files into it. `play::game_prepared(cache_dir)`: the catalogue is there - a card scanned by an
+  older version runs `prepare_game` before the game list (the boards' "Preparing Games" step at boot).
+  The port: its scan's step for every game found, and its own "made at the first run" check.
+  Not made: `edit_catalogue` returns 0 (the boards' page says to rescan).
+- `edit_catalogue(magic_only)`: the list (all items, or the magic ones: a plus, a plus against, a
+  curse, an effect / spells, oil) - returns its length.
+- `edit_catalogue_name(k)`, `edit_catalogue_find(letter)` (the first whose words start with it).
+- `edit_catalogue_add(m, k, why, cap)`: given to member m, identified, not readied; false when they
+  carry the most items the game allows.
+
+## Spells (`edit_spells`, `edit_spell_name`, `edit_spell_learn`)
+
+`book = true`: the spell book; `false`: the spells they could learn now (training's list: the levels
+they have slots for, the spells their classes may use, not known yet). A learnt spell goes into the
+book; memorizing stays the game's own (camp).
+
+## Checks
+
+`tools/devkit/edit_all.sh` runs the playsim's `EDITTEST` on save A of every game (fields with their
+bounds both ways, steps, sets, the catalogue, an item added and readied, the spells, a save B).
+2026-11-29 (v0.243.0): every game's save B so edited (Intelligence 18, most hit points 60,
+experience 30,000, the name EDITED, a magic item added) loaded in the original under DOSBox - the
+character screen checked (values and the item) in PoolRad, Curse, Secret, Champions, Knights and
+Queen, the party list (name, hit points) in Darkness, Gateway and Treasures. Darkness's own saves
+needed a fix for it (the .PTY's word after the look was 1, the original's 0 - "Unable to load 1
+from 8x8d0" on every engine save until v0.243.0).

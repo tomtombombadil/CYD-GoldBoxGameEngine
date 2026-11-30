@@ -954,6 +954,11 @@ int main(int argc, char** argv)
                                          [](const char* l, bool, void*) { printf("  [scan] %s\n", l); }, nullptr);
         printf("  [scan] music: %d failed\n", bad);
     }
+    if (getenv("PREPARE") && getenv("CACHE")) {      // PREPARE=1: the card scan's step for the game's files first
+        bool made = false;
+        const bool ok = play::prepare_game(dir, game, getenv("CACHE"), &made);
+        printf("  PREPARE: %s%s, ready %d\n", ok ? "ok" : "failed", made ? " (made)" : "", (int)play::game_prepared(getenv("CACHE")));
+    }
     const char* e = play::open(dir, game, C, getenv("CACHE"));
     if (e) { printf("open: %s\n", e); return 1; }
     if (getenv("CAMPWORDS")) { char cw[48]; play::camp_words(cw, sizeof cw); printf("  camp words [%s] -> [%s]\n", play::d->w_camp_menu, cw); return 0; }    // CAMPWORDS=1: the camp menu's words, read from the program
@@ -2350,6 +2355,93 @@ int main(int argc, char** argv)
         printf("  AUTOTOKENS %s\n", mv_buf.c_str());
         return true;
     };
+    if (getenv("EDITTEST")) {
+        // EDITTEST=1 (the Character Editor, play_edit.inc): member WHO's fields with their bounds, game limits
+        // then none; a few steps and sets; the catalogue (all / magic), its first magic item added and readied.
+        // EDITSET=f:v,... typed sets; EDITNAME=x; EDITKEEP=0: undone at the end
+        const int m = getenv("WHO") ? atoi(getenv("WHO")) : 0;
+        // (the save stopped at a script's wait: answered (EDITCHOICE, else the first word) until the cheats' place)
+        for (int k = 0; k < 30 && !play::edit_ready(); ++k) {
+            if (getenv("EDITTRACE")) printf("  (edit wait: screen %d menu [%s%s])\n", (int)play::screen, play::menu.prompt, play::menu.s);
+            // (a menu with Exit / Leave: that word - a treasure, the camp, a town; else the first)
+            bool out = false;
+            for (int i = 0; !getenv("EDITCHOICE") && i < play::menu.count && !out; ++i) {
+                const char k = text::key(play::menu, i);
+                if (k == 'N' && play::screen != play::Screen::Game) {     // (No: "go back to the treasure?" - leave it)
+                    int x, y;
+                    if (play::nav_point(&x, &y)) play::tap(text::word_col(play::menu, i) * 8 + 2, y, C);
+                    out = true;
+                } else if (k == 'E' || k == 'L') {
+                    play::tap(text::word_col(play::menu, i) * 8 + 2, text::kMenuRow * 8 + 2, C);
+                    out = true;
+                }
+            }
+            if (!out && play::menu.count == 1 && play::screen == play::Screen::Fight) {     // (a fight's last page)
+                play::tap(text::word_col(play::menu, 0) * 8 + 2, text::kMenuRow * 8 + 2, C);
+                out = true;
+            }
+            if (out)
+                for (int t = 0; t < 100; ++t) { g_now += 20; play::tick(g_now, C); }
+            else
+                settle(getenv("EDITCHOICE") ? atoi(getenv("EDITCHOICE")) : 0, 3000);
+        }
+        if (!play::edit_ready())
+            printf("  (editor not ready: screen %d waiting %d wait %d walking %d camping %d menu [%s%s])\n", (int)play::screen,
+                   (int)play::waiting, play::vm ? (int)play::vm->wait() : -1, (int)play::walking(), (int)play::camping,
+                   play::menu.prompt, play::menu.s);
+        printf("  EDIT ready %d begin %d\n", (int)play::edit_ready(), (int)play::edit_begin());
+        auto dump = [&](const char* what) {
+            printf("  EDIT %s limits, member %d:\n", what, m);
+            for (int f = 0; f < play::edit_fields(m); ++f) {
+                play::EditField e;
+                if (play::edit_field(m, f, e))
+                    printf("    %2d %-16s %-12s value %ld bounds %ld..%ld%s\n", f, e.label, e.shown, (long)e.value, (long)e.lo,
+                           (long)e.hi, e.kind == play::EditKind::Choice ? " (choice)" : e.big ? " (typed)" : "");
+            }
+        };
+        dump("game");
+        for (int k = 0; k < 3; ++k) printf("  EDIT Strength up: %d\n", (int)play::edit_step(m, 0, 1));
+        if (const char* q = getenv("EDITSET"))
+            for (; q && *q; q = strchr(q, ',') ? strchr(q, ',') + 1 : nullptr) {
+                const int f = atoi(q);
+                const long v = atol(strchr(q, ':') + 1);
+                printf("  EDIT set %d to %ld: %d\n", f, v, (int)play::edit_set(m, f, (int32_t)v));
+            }
+        if (getenv("EDITNAME")) printf("  EDIT name: %d\n", (int)play::edit_set_name(m, getenv("EDITNAME")));
+        dump("game (after)");
+        play::edit_set_limits(false);
+        dump("no");
+        play::edit_set_limits(true);
+        const int all = play::edit_catalogue(false), magic = play::edit_catalogue(true);
+        printf("  EDIT catalogue: %d items, %d magic\n", all, magic);
+        for (int k = 0; k < magic && k < 6; ++k) { char nm[48]; play::edit_catalogue_name(k, nm, sizeof nm); printf("    magic %d [%s]\n", k, nm); }
+        printf("  EDIT find 'S': %d\n", play::edit_catalogue_find('S'));
+        char why[64];
+        const int add = getenv("EDITADD") ? atoi(getenv("EDITADD")) : 0;
+        printf("  EDIT add magic %d: %d [%s]\n", add, (int)play::edit_catalogue_add(m, add, why, sizeof why), why);
+        const int last = play::edit_items(m) - 1;
+        printf("  EDIT ready it: %d [%s]\n", (int)play::edit_item_act(m, last, play::ItemAct::Ready, why, sizeof why), why);
+        for (int k = 0; k < play::edit_items(m); ++k) {
+            play::EditItem it;
+            if (play::edit_item(m, k, it)) printf("    item %d %s%s%s x%d [%s]\n", k, it.readied ? "R" : "-", it.cursed ? "C" : "-", it.unknown ? "?" : "-", it.count, it.name);
+        }
+        for (int k = 0; k < play::edit_effects(m); ++k) { char nm[40]; play::edit_effect_name(m, k, nm, sizeof nm); printf("    effect %d [%s]\n", k, nm); }
+        {
+            // (the spells: the book, the ones to learn - one learnt when there's one)
+            int sp = -1;
+            for (int k = 0; k < play::edit_members(); ++k) {
+                printf("  EDIT spells of %d: %d known, %d to learn\n", k, play::edit_spells(k, true), play::edit_spells(k, false));
+                if (sp < 0 && play::edit_spells(k, false) > 0) sp = k;
+            }
+            char nm[40];
+            if (sp >= 0 && play::edit_spell_name(sp, false, 0, nm, sizeof nm)) {
+                printf("    learn [%s]: %d\n", nm, (int)play::edit_spell_learn(sp, 0));
+                printf("  EDIT spells of %d now: %d known, %d to learn\n", sp, play::edit_spells(sp, true), play::edit_spells(sp, false));
+            }
+        }
+        play::edit_end(!getenv("EDITKEEP") || atoi(getenv("EDITKEEP")) != 0);
+        { char n[20]; play::pt->m[m].name(n, 20); printf("  EDIT after: %s hp %d/%d xp %u ac %d thac0 %d\n", n, play::pt->m[m].hp(), play::pt->m[m].hp_max(), play::pt->m[m].exp(), play::pt->m[m].ac(), play::pt->m[m].thac0()); }
+    }
     if (getenv("FIGHTALL"))
         for (int i = 0; i < play::pt->count; ++i) {
             const party::Character& m = play::pt->m[i];

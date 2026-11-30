@@ -247,6 +247,21 @@
 #define CYD_NO_RACE_LIMITS 1
 #endif
 
+// The Character Editor (Tom, 2026-11-29; the Cheats page, where the other
+// cheats open): a member's stats, hit points, experience, levels, coins,
+// age, condition and name; their items (ready / unready, remove, identify,
+// uncurse, the count), any item of the game added (the catalogue: every
+// item record of the player's own files); their effects taken off; spells
+// learnt into the book. Game limits by default (each game's own bounds -
+// Modify's, its last level), or none (each field's storage: 255 for a
+// byte). No race or class changes. A save first is the player's (the page
+// says so); Undo All puts the party back as it was when the page opened.
+// 0: no editor. Where: play_edit.inc + play.cpp (play::edit_*), viewer.cpp
+// (the page); docs/character_editor.md for other front ends.
+#ifndef CYD_CHAR_EDITOR
+#define CYD_CHAR_EDITOR 1
+#endif
+
 // Quick Actions (Tom, 2026-11-09): what each party member may do when
 // Quick (or, for an NPC, the computer) plays it in a fight - the Game
 // menu's Quick tab, in the ENGINE's look on the whole screen under the tab

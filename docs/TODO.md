@@ -615,6 +615,16 @@ to the bottom with their version, then drop off after a while. Synced to
 the Project as claude/TODO.md.
 
 ## Tom
+- [ ] v0.243.0 **The Character Editor** (Tom, 2026-11-29; SPEC 11, docs/character_editor.md): Game menu - Cheats -
+      Character Editor ("Save your game first"), at the exploring / travel menu. Tabs Stats (name, stats, hit points,
+      experience, levels, coins, age, condition: - / +, a tap on a value types it), Items (Ready, Remove, Id, Uncurse,
+      -1 / +1), Add Item (the game's items, magic ones or all, Find A-Z), Spells (learn into the book), Effects (take
+      off); Limits Game's / None; Undo All; Back keeps. Tom: try it on a board (2.8" and 4.0" checked in QEMU only),
+      save, and load the save in the game again.
+- [ ] **Character Editor in the PortMaster and Android repos** (Tom, 2026-11-29: step 3 the PortMaster chat's, step 4
+      the Android chat's): their pages on play::edit_* (docs/character_editor.md), and their scans calling
+      play::prepare_game for every game found (v0.245.0, Tom OK'd: the item catalogue and Secret's save folder made
+      by the scan, nothing on demand; play::game_prepared for a folder scanned before).
 - [ ] v0.216.0 **Clean Up Game Files** (Tom, 2026-11-24: "a function ... to cleanup the files copied to the device
       ... except I want to leave all the PDFs"): Settings - System - Clean Up Game Files (the port: its main menu, beside
       Rescan Game Files). Removes what the engine never reads (DOSBox, GOG installer / Galaxy files, Steam launcher
@@ -1063,6 +1073,16 @@ the Project as claude/TODO.md.
       characters one by one).
 
 ## Claude
+- [x] v0.243.0 **Darkness's saves loaded by the original** (found by the Character Editor's DOSBox check): every
+      engine save stopped the original at "Unable to load 1 from 8x8d0" - the .PTY's word after the look (DS 0xA9FA)
+      was written 1, the original's own saves 0 (bisected byte by byte in DOSBox). Fixed in load_look; Gateway,
+      Treasures, Queen unchanged (their saves loaded).
+- [x] v0.244.0 **GOG Secret's save folder** (Tom, 2026-11-29: "Make it work like the other games"): BLADES.CFG
+      names C:\SAVE\, which GOG's folder lacks - the engine now makes it (as the original does at its first save)
+      and moves the saves beside the game files into it (v0.244.1, Tom: "don't leave the originals where they
+      were" - one place to back up or move; v0.244.0's copies cleared too); its saves go there. v0.245.0 (Tom:
+      "during the scan"): done by the card scan's play::prepare_game, never at Play's start.
+      Checked: playsim save A -> B in SAVE\, the original loads B from SAVE\ untouched (DOSBox).
 - [x] v0.232.0 **Gateway's own item / spell code against Curse's** (Tom, 2026-11-29: "Fill that gap", then
       "finish those up"). Compared: every routine of Gateway's GAME.OVR overlays for attacks (0x15FF5),
       spells (0x34AE3, each handler through the dispatch table at 0x3B46C), damage / effects (0x3C033), the
