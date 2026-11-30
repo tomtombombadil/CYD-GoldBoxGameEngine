@@ -20,6 +20,9 @@ STOP = {'Key', 'KEY', 'Wall', 'Door', 'Secret', 'Impassable', 'Rubble', 'Archway
         'Passage', 'Passageway', 'Walls', 'Doors', 'Inaccessible', 'Wall-', 'Exit', 'Entrance', ''}
 # The last page of a book's areas (the pages after: hints, tables - never a key)
 LAST = {'DeathKnightsOfKrynn': 22, 'PoolOfRadiance': 28}
+# Books whose areas' sections open at their headings ("E. Mine Level 1")
+HEADED = {'SecretOfTheSilverBlades': True}
+GAME = ''
 LABEL = re.compile(r'^(\d{1,2})([a-z])?$')
 
 
@@ -165,7 +168,21 @@ def legend(rows, pdf, p0, p1):
                 (len(t) < 60 and any(ft.startswith(x[:8]) for x in titles if len(x) >= 6) and not LABEL.match(t.split()[0])):
             continue    # (a page's "... continues" line, an area's heading over its map - "Hawkbluff: Top Level")
         if all(w[4].strip('.:;,') in STOP for w in l['w']): continue      # (a map's key / labels)
+        if re.match(r'^\d{1,3} ?-[~&<=-]', t) or re.match(r'^-*[~=]', t) or \
+                (re.match(r'^\d{1,3} -', t) and len(re.findall(r'[i~=:.\-]', t)) >= 8):
+            continue    # (Secret's page number and its rule, OCR'd as letters: "41 -~---iii!il")
         flat = re.sub(r'[^a-z]', '', t.lower())
+        if HEADED.get(GAME) and len(t) <= 48 and re.match(r'^[A-Z][.,] ?[A-Za-z(]', t) and \
+                not re.match(r'^[A-Z][.,] ?[a-z]', t) and l['y1'] - l['y0'] >= 0.85 * l['body']:
+            # (Secret: an area's heading opens its section - its levels have no Synopsis, their entries follow it)
+            cur = None
+            sections.append({'title': t, 'page': p, 'entries': [], 'open': True})
+            continue
+        if HEADED.get(GAME) and flat.startswith('commonev'):
+            # (Secret's mines: the events of every level, lettered)
+            cur = None
+            sections.append({'title': 'COMMON EVENTS', 'page': p, 'entries': [], 'open': True, 'letters': True})
+            continue
         if flat.startswith('synopsis'):
             cur = None
             title = text(stream[i - 1][1]) if i else ''
@@ -177,13 +194,13 @@ def legend(rows, pdf, p0, p1):
                 if stream[k][0] == p and lk['y1'] - lk['y0'] > 1.12 * lk['body'] and re.match(r'^\w{1,2}\.? ', text(lk)):
                     title = text(lk)
                     break
-            sections.append({'title': title, 'page': p, 'entries': [], 'open': False})
+            sections.append({'title': title, 'page': p, 'entries': [], 'open': bool(HEADED.get(GAME))})
             continue
         if cur is not None and (re.match(r'^(finale|w?hereyoucanrest|thestoryline)', flat) or
                                 (len(l['w']) >= 2 and len(flat) > 8 and t.upper() == t and not LABEL.match(t.split()[0]))):
             cur = None      # (Pool of Radiance's "Finale:" / "Where You Can Rest" after the last entry, a page's
             continue        # heading in capitals)
-        if (re.match(r'^map(lo|l0)', flat) and len(flat) <= 16) or flat == 'events':
+        if (re.match(r'^map(lo|l0)', flat) and len(flat) <= 16) or re.match(r'^eve[a-z]{1,4}$', flat):
             # (and the OCR's "Map LOcauons"; Treasures' "Events:")
             if not sections or sections[-1]['open']:
                 # (no Synopsis before it - Pool of Radiance's "Storyline", its drop capital garbled: a section of
@@ -211,6 +228,8 @@ def legend(rows, pdf, p0, p1):
             ws_ = [ws_[0][:-1]] + ws_[1:]
         elif len(ws_) > 1 and re.match(r'^\d{1,2},$', ws_[0]) and ws_[1][:1].isupper():
             ws_ = [ws_[0][:-1]] + ws_[1:]      # (the OCR's "1," for "1.")
+        if len(ws_) > 2 and re.match(r'^\d{1,2}[·.]$', ws_[0]) and re.match(r'^\d{1,2}$', ws_[1]):
+            ws_ = [ws_[0][:-1] + '-' + ws_[1]] + ws_[2:]      # (Secret's "12· 17" for 12-17)
         rng = None
         if len(ws_) > 1 and re.match(r'^\d{1,2}-\d{1,2}\.?$', ws_[0]):
             rng = ws_[0].rstrip('.')            # ("6-8." one entry for three)
@@ -230,7 +249,7 @@ def legend(rows, pdf, p0, p1):
         nums = [int(re.findall(r'\d+', e['n'])[-1]) for e in es if e['n'] and re.search(r'\d', e['n'])]
         last = nums[-1] if nums else 0
         # (the OCR's doubled digit - Pool of Radiance's "44." after 3)
-        if ws_ and re.match(r'^(\d)\1$', ws_[0]) and int(ws_[0][0]) == last + 1:
+        if ws_ and re.match(r'^(\d)\1$', ws_[0]) and int(ws_[0][0]) == last + 1 and last >= 1:
             ws_ = [ws_[0][0]] + ws_[1:]
         if len(ws_) > 1 and ws_[0] in ('I', 'l') and last == 0 and ws_[1][:1].isupper():
             ws_ = ['1'] + ws_[1:]               # (the OCR's "I" for the first entry's 1 - Treasures)
@@ -247,9 +266,14 @@ def legend(rows, pdf, p0, p1):
             0.45 * hh <= l['y0'] - prev[4] < 3 * hh
         if m and second and second.strip('.,:;') not in ('KEY', 'Key') and ((second[0].isupper() and (len(second.strip('.,:;')) >= 2 or second in ('A', 'I'))) or second[0] in '-"(' or
                        (int(m.group(1)) == last + 1 and re.match(r'^[a-z]{3}', second))) and \
-                (last < int(m.group(1)) <= last + 8 or (int(m.group(1)) == last and m.group(2))):
+                (last < int(m.group(1)) <= last + 8 or (int(m.group(1)) == last and m.group(2)) or
+                 (HEADED.get(GAME) and last == 0 and not es)):    # (Secret's mines: numbered on from level to level)
             cur = {'n': rng or (m.group(1) + (m.group(2) or '')), 'boxes': [], 'text': ''}
             if alias: cur['alias'] = alias
+            es.append(cur)
+        elif sections[-1].get('letters') and len(ws_) > 1 and re.match(r'^[A-Z]$', ws_[0]) and ws_[1][:1].isupper() and \
+                abs(l['x0'] - l.get('c0', l['x0'])) < 8:
+            cur = {'n': ws_[0], 'boxes': [], 'text': ''}      # (a lettered common event)
             es.append(cur)
         elif len(ws_) > 1 and ws_[0] == 'X.' and ws_[1][:1].isupper() and not ws_[1].isupper() and es:
             cur = {'n': 'X', 'boxes': [], 'text': ''}      # (Death Knights' Kalaman: an X on the map)
@@ -340,12 +364,26 @@ def legend(rows, pdf, p0, p1):
                     if k == 0 or not (b[4] - b[2] < 2.0 * (e['boxes'][0][4] - e['boxes'][0][2]) / max(1, round(
                         (e['boxes'][0][4] - e['boxes'][0][2]) / 12)) and st[k][:1] and not st[k][:1].islower())]
             e['boxes'] = keep
-    return [s for s in sections if s['entries']]
+    out = []
+    for s in sections:
+        if not s['entries']: continue
+        # (a page's running heading mid-section - Secret's "O. Dungeon Levels 10-7" again over its next page: the
+        # entries going on from the section before)
+        n0 = re.match(r'\d+', s['entries'][0]['n'] or '')
+        if out and n0 and int(n0.group(0)) > 1 and not s.get('letters') and \
+                (not HEADED.get(GAME) or (s['title'][:1] == out[-1]['title'][:1] and s['title'][1:2] in '.,')):
+            prev = [int(re.findall(r'\d+', e['n'])[-1]) for e in out[-1]['entries'] if re.search(r'\d', e['n'] or '')]
+            if prev and prev[-1] < int(n0.group(0)) <= prev[-1] + 3:
+                out[-1]['entries'] += s['entries']
+                continue
+        out.append(s)
+    return out
 
 
 if __name__ == '__main__':
     books = tables(sys.argv[1])
     game, pdf = sys.argv[2], sys.argv[3]
+    GAME = game
     n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout)[1])
     p0, p1 = (int(sys.argv[4]), int(sys.argv[5])) if len(sys.argv) > 5 else (1, LAST.get(game, n))
     secs = legend(books[game]['rows'] if game in books else [], pdf, p0, p1)

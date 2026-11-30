@@ -23,9 +23,20 @@ MAPS = {
     'ChampionsOfKrynn': {'K. Neraka Prison': [[2, 66]], 'L. Sanction Docks': [[3, 80]]},
     # (Death Knights: the maps the table names none for; the Fun House a piece of map 83 - its heading the OCR read
     # as the key's words over it)
+    # (Secret: its headings' OCR and running headings too poor to name by - each section by its page and first entry,
+    # "p<page>#<label>"; the Drider Base's 13 - 27 read after the Crevasses' heading; no map yet in the table for the
+    # mines, the Ruins of Old Verdigris and the Crevasses)
+    'SecretOfTheSilverBlades': {'p5#1': [[1, 16]], 'p6#1': [[1, 33]], 'p7#1': [[1, 34]], 'p9#1': [[2, 50]],
+                                'p14#1': [[2, 64]], 'p15#7': [[2, 64]], 'p19#47': [[2, 66]],
+                                'p18#27': [[2, 65]], 'p19#45': [[2, 66]], 'p20#1': [[2, 68]],
+                                'p21#13': [[2, 68]], 'p23#1': [[3, 81]], 'p25#1': [[3, 96]], 'p25#24': [[3, 96]],
+                                'p26#1': [[3, 97]], 'p27#1': [[3, 98]]},
     'DeathKnightsOfKrynn': {'E. Throtl Keep': [[2, 51]], 'G. Turef': [[2, 67]], 'L. Dragon Pit': [[2, 50]],
                             'S. Dargaard Keep -Third Floor': [[3, 98]], '10 KEY M [I]': [[3, 83, 0, 8, 8, 16]]},
 }
+
+# Books joined by MAPS alone (no name matching)
+MAPSONLY = {'SecretOfTheSilverBlades'}
 
 # Books whose sections' headings don't name their maps: a section's maps are those drawn on its page
 PAGEJOIN = {'PoolOfRadiance', 'TreasuresOfTheSavageFrontier'}
@@ -131,8 +142,11 @@ def join(tables_cpp, game, pdf):
         for k, rects in got:
             for r in (rects or [None]):
                 if [list(k), r] not in hit: hit.append([list(k), r])
-        if s['title'] in MAPS.get(game, {}):
-            hit = [[k[:2], k[2:] or None] for k in MAPS[game][s['title']]]
+        key = f"p{s['page']}#{s['entries'][0]['n']}" if s['entries'] else ''
+        if game in MAPSONLY: hit = []
+        for kk in (s['title'], key):
+            if kk in MAPS.get(game, {}):
+                hit = [[k[:2], k[2:] or None] for k in MAPS[game][kk]]
         fix = FIX.get(game, {})
         out.append({'title': s['title'], 'maps': hit,
                     'entries': [dict({'n': e['n'], 'boxes': fix.get((s['title'], e['n']), e['boxes'])},
@@ -147,8 +161,10 @@ def join(tables_cpp, game, pdf):
             r = r if count[tuple(k)] > 1 or (s_fixed(game, o) and r) else None
             if [k, r] not in m: m.append([k, r])
         o['maps'] = m
-    info = subprocess.run(['pdfinfo', '-f', '1', '-l', str(pages), pdf], capture_output=True, text=True).stdout
-    heights = {int(a): float(b) for a, b in re.findall(r'Page\s+(\d+) size:\s+[\d.]+ x ([\d.]+)', info)}
+    # (the MediaBox's height: pdftotext -bbox measures from its top, the engine from its foot - a page cropped
+    # inside it, Secret's 26, isn't the "size" pdfinfo gives)
+    info = subprocess.run(['pdfinfo', '-box', '-f', '1', '-l', str(pages), pdf], capture_output=True, text=True).stdout
+    heights = {int(a): float(b) for a, b in re.findall(r'Page\s+(\d+) MediaBox:\s+[\d.]+\s+[\d.]+\s+[\d.]+\s+([\d.]+)', info)}
     for o in out: print(f"{o['title']!r}: {len(o['entries'])} entries -> {o['maps']}")
     json.dump({'pages': pages, 'heights': heights, 'sections': out}, open(f'keys_{game}.json', 'w'), indent=0)
 

@@ -584,6 +584,50 @@ const KeyFix kKeyFixes[] = {
     {games::Game::TreasuresOfTheSavageFrontier, "byAmanitas", "by Amanitas"},
     {games::Game::TreasuresOfTheSavageFrontier, "forces ofZhentil", "forces of Zhentil"},
     {games::Game::TreasuresOfTheSavageFrontier, "number ofyell", "number of yeti"},
+    {games::Game::SecretOfTheSilverBlades, "Ciiants", "Giants"},
+    {games::Game::SecretOfTheSilverBlades, "Ciiant's", "Giant's"},
+    {games::Game::SecretOfTheSilverBlades, "Ciiant", "Giant"},
+    {games::Game::SecretOfTheSilverBlades, "Qiants", "Giants"},
+    {games::Game::SecretOfTheSilverBlades, "Qiant", "Giant"},
+    {games::Game::SecretOfTheSilverBlades, "(/iants'", "Giants'"},
+    {games::Game::SecretOfTheSilverBlades, "(/iants", "Giants"},
+    {games::Game::SecretOfTheSilverBlades, "(iiants", "Giants"},
+    {games::Game::SecretOfTheSilverBlades, "Qolems", "Golems"},
+    {games::Game::SecretOfTheSilverBlades, "Qolem", "Golem"},
+    {games::Game::SecretOfTheSilverBlades, "Ciolems", "Golems"},
+    {games::Game::SecretOfTheSilverBlades, "(iolems", "Golems"},
+    {games::Game::SecretOfTheSilverBlades, "Vmber", "Umber"},
+    {games::Game::SecretOfTheSilverBlades, "Ciuards", "Guards"},
+    {games::Game::SecretOfTheSilverBlades, "Ciuard", "Guard"},
+    {games::Game::SecretOfTheSilverBlades, "(/uards", "Guards"},
+    {games::Game::SecretOfTheSilverBlades, "(iuard", "Guard"},
+    {games::Game::SecretOfTheSilverBlades, "Quards", "Guards"},
+    {games::Game::SecretOfTheSilverBlades, "Wuards", "Wizards"},
+    {games::Game::SecretOfTheSilverBlades, "Wuard", "Wizard"},
+    {games::Game::SecretOfTheSilverBlades, "Wtzard", "Wizard"},
+    {games::Game::SecretOfTheSilverBlades, "W11ards", "Wizards"},
+    {games::Game::SecretOfTheSilverBlades, "Cjyno-sphinx", "Gyno-sphinx"},
+    {games::Game::SecretOfTheSilverBlades, "Ciyno-sphinx", "Gyno-sphinx"},
+    {games::Game::SecretOfTheSilverBlades, "Cjynosphinxes", "Gyno-sphinxes"},
+    {games::Game::SecretOfTheSilverBlades, "Cjirdle", "Girdle"},
+    {games::Game::SecretOfTheSilverBlades, "Qirdle", "Girdle"},
+    {games::Game::SecretOfTheSilverBlades, "Qlobe", "Globe"},
+    {games::Game::SecretOfTheSilverBlades, "Med.usae", "Medusae"},
+    {games::Game::SecretOfTheSilverBlades, "tv1ayor", "Mayor"},
+    {games::Game::SecretOfTheSilverBlades, "derent", "decent"},
+    {games::Game::SecretOfTheSilverBlades, "earries", "carries"},
+    {games::Game::SecretOfTheSilverBlades, "rells", "cells"},
+    {games::Game::SecretOfTheSilverBlades, "fighl", "fight"},
+    {games::Game::SecretOfTheSilverBlades, "fiame", "flame"},
+    {games::Game::SecretOfTheSilverBlades, "c.aptured", "captured"},
+    {games::Game::SecretOfTheSilverBlades, "sec.ond", "second"},
+    {games::Game::SecretOfTheSilverBlades, "disarmed. by", "disarmed by"},
+    {games::Game::SecretOfTheSilverBlades, "the.corridor", "the corridor"},
+    {games::Game::SecretOfTheSilverBlades, "Ifthe", "If the"},
+    {games::Game::SecretOfTheSilverBlades, "ofthe", "of the"},
+    {games::Game::SecretOfTheSilverBlades, "Frost.Qiants", "Frost Giants"},
+    {games::Game::SecretOfTheSilverBlades, "Frost.Giants", "Frost Giants"},
+    {games::Game::SecretOfTheSilverBlades, "Legion \\.\\lizards", "Legion Wizards"},
     {games::Game::PoolOfRadiance, "causetrouble", "cause trouble"},
     {games::Game::PoolOfRadiance, "himI", "him!"},
     {games::Game::PoolOfRadiance, "southem", "southern"},
@@ -771,6 +815,50 @@ void fix_key(games::Game game, char* s, size_t cap)
         *d++ = *r++;
     }
     *d = 0;
+    // (a page's ornament read as marks - Secret's "i=.:::L'=J= c __ *,::::..;c~~-jijji;;;- 36": a run of words
+    // mostly marks, the short words between them and the page number after it, gone)
+    {
+        auto junk = [](const char* w, size_t n) {
+            size_t k = 0;
+            for (size_t i = 0; i < n; ++i)
+                if (strchr(":;~=_*,.'-|", w[i])) ++k;
+            return k >= 4 && k * 2 >= n;
+        };
+        char* o = s;
+        for (char* r = s; *r;) {
+            char* w = r;
+            while (*r && *r != ' ') ++r;
+            size_t n = static_cast<size_t>(r - w);
+            if (junk(w, n)) {
+                // (the run: junk words, with words of up to 2 letters between)
+                char* end = r;
+                for (char* q = r;;) {
+                    while (*q == ' ') ++q;
+                    char* w2 = q;
+                    while (*q && *q != ' ') ++q;
+                    const size_t n2 = static_cast<size_t>(q - w2);
+                    if (!n2) break;
+                    if (junk(w2, n2)) end = q;
+                    else if (n2 > 2) break;
+                }
+                // (and a page number after it)
+                char* q = end;
+                while (*q == ' ') ++q;
+                char* w3 = q;
+                while (isdigit(static_cast<unsigned char>(*q))) ++q;
+                if (q > w3 && q - w3 <= 3 && (*q == ' ' || !*q)) end = q;
+                r = end;
+                while (*r == ' ') ++r;
+                continue;
+            }
+            if (o != s && o[-1] != ' ') *o++ = ' ';
+            memmove(o, w, n);
+            o += n;
+            while (*r == ' ') ++r;
+        }
+        *o = 0;
+        d = o;
+    }
     while (d > s && d[-1] == ' ') *--d = 0;
 }
 
