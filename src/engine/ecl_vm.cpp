@@ -1788,7 +1788,7 @@ bool Vm::dk_step(Stop& r)
             int classes = 0;
             for (int k = 0; k < kinds; ++k) classes += c.rec[0x109 + k] > 0;
             if (!classes) classes = 1;
-            uint32_t xp = c.exp() + amount / static_cast<uint32_t>(classes);
+            uint32_t xp = party::exp_plus(c.exp(), amount / static_cast<uint32_t>(classes));
             for (int k = 0; k < 4; ++k) c.rec[0x127 + k] = static_cast<uint8_t>(xp >> (8 * k));
         }
         h_.party_changed();
@@ -2836,7 +2836,7 @@ Stop Vm::step()
                 int n = 0;
                 for (int k = 0; k < 7; ++k) n += c.level(k) > 0;
                 if (!n || !c.rec[0x196]) return;
-                const uint32_t e = c.exp() + amount / n;
+                const uint32_t e = party::exp_plus(c.exp(), amount / n);
                 for (int i = 0; i < 4; ++i) c.rec[0x127 + i] = static_cast<uint8_t>(e >> (8 * i));
             };
             if (party_ && party_->count) {

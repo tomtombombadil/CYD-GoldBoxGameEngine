@@ -122,6 +122,16 @@ bool ed_game_step(party::Character& c, int id, int dir)
     return memcmp(was.rec, c.rec, party::kRecordSize) != 0;
 }
 
+// The greatest age the member's race may reach before a fight's end takes them (Secret, Darkness, Treasures -
+// old_age_begin's test; 0: the game has none)
+int ed_most_age(const party::Character& ch)
+{
+    const int race = secret_files() ? (party::race_from_secret(ch.ext[party::kExtRace]) == ch.rec[0x74]
+                                           ? ch.ext[party::kExtRace] : party::race_to_secret(ch.rec[0x74]))
+                                    : party::darkness_byte(ch.rec, ch.ext, ch.n_items, 0xAD);
+    return race >= 0 && race < 8 ? d->tr_max_age[race] : 0;
+}
+
 // The field's bounds
 void ed_bounds(const party::Character& c, int id, int32_t& lo, int32_t& hi)
 {
@@ -145,6 +155,9 @@ void ed_bounds(const party::Character& c, int id, int32_t& lo, int32_t& hi)
         hi = ed_get(probe, id);
         if (lo > ed_get(c, id)) lo = ed_get(c, id);
         if (hi < ed_get(c, id)) hi = ed_get(c, id);
+    } else if (id == kEdAge) {
+        // (past it the game's own old age takes the member at a fight's end - Tom, 2026-11-30's tests)
+        if (const int most = ed_most_age(c)) hi = most > c.age() ? most : c.age();
     } else if (id >= kEdLevel && id < kEdLevel + 8) {
         hi = t.top_level();
         if (hi < c.level(id - kEdLevel)) hi = c.level(id - kEdLevel);

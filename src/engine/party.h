@@ -34,6 +34,15 @@
 
 namespace party {
 
+// Experience plus an award, held at 2,147,483,647 (the originals' long: past it the experience would read
+// as less than nothing - only the Character Editor's no-limits values come near; Tom, 2026-11-30)
+inline uint32_t exp_plus(uint32_t e, uint32_t add)
+{
+    constexpr uint32_t kMost = 0x7FFFFFFF;
+    return e >= kMost || add > kMost - e ? (e > kMost ? e : kMost) : e + add;
+}
+
+
 constexpr size_t kRecordSize = 0x1A6;   // Curse
 constexpr size_t kItemSize = 0x3F;
 constexpr size_t kAffectSize = 9;

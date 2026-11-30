@@ -3885,6 +3885,8 @@ the game's Settings (As Original: all of them).
   Off: the original's path - but a bolt the original would bounce for
   ever runs its path only until the squares really passed reach its
   length.
+- **Experience awards held at 2,147,483,647** (2026-11-30, party::exp_plus): the originals add past it and the
+  number turns negative (Gateway, DOSBox) - only the Character Editor's no-limits values reach it.
 - **Money** (Game Fixes, `rules::fixes()`; Tom, 2026-10-31: "All money is
   convertible ... the innkeeper should accept any combination of coins";
   Pool, Curse, Secret, Gateway - the games with AD&D's five coins at the

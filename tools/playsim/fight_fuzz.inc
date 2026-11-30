@@ -282,6 +282,7 @@ bool fight(int k)
             break;
         case FSt::AbortAsk: tap_word(fpick(2) ? 'Y' : 'N'); break;
         case FSt::ContinueAsk: tap_word('N'); break;
+        case FSt::OldAge: play::tap(2, 2, C); break;         // (Darkness / Treasures: old age at the fight's end)
         case FSt::FlameAsk: tap_word(fpick(2) ? 'H' : 'C'); break;
         case FSt::FlameAbort: tap_word('N'); break;
         case FSt::AllyAsk:

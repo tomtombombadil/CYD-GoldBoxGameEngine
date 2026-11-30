@@ -2411,6 +2411,22 @@ int main(int argc, char** argv)
         dump("game (after)");
         play::edit_set_limits(false);
         dump("no");
+        if (const char* mx = getenv("EDITMAX")) {
+            // EDITMAX=v: with no limits, every number of members EDITWHO (default: m) set to v (0: its storage's most);
+            // EDITMAXSKIP=label,label leaves those fields as they are
+            const long want = atol(mx);
+            const int m0 = getenv("EDITALL") ? 0 : m, m1 = getenv("EDITALL") ? play::edit_members() : m + 1;
+            for (int mm = m0; mm < m1; ++mm)
+                for (int pass = 0; pass < 2; ++pass)        // (twice: the most hit points first raises what Hit Points may be)
+                    for (int f = 0; f < play::edit_fields(mm); ++f) {
+                        play::EditField e;
+                        if (!play::edit_field(mm, f, e) || e.kind != play::EditKind::Number) continue;
+                        if (getenv("EDITMAXSKIP") && strstr(getenv("EDITMAXSKIP"), e.label)) continue;
+                        const long v = want <= 0 || want > e.hi ? e.hi : want;
+                        play::edit_set(mm, f, (int32_t)v);
+                    }
+            dump("no (after EDITMAX)");
+        }
         play::edit_set_limits(true);
         const int all = play::edit_catalogue(false), magic = play::edit_catalogue(true);
         printf("  EDIT catalogue: %d items, %d magic\n", all, magic);

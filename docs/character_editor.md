@@ -104,6 +104,26 @@ count, 17 bytes an item) - ~20 KB of the game's files read, ~5 KB of memory, a m
 they have slots for, the spells their classes may use, not known yet). A learnt spell goes into the
 book; memorizing stays the game's own (camp).
 
+## What no-limits values do (2026-11-30, Tom: "see if it works in View and in 3D mode walking around, and in a battle")
+
+`tools/devkit/edit_limits.sh`: every member of save A set to each number's storage most (stats and 18/xx 255,
+hit points 255, levels 255, experience 2,147,483,647, coins 65,535), a spell learnt, a magic item added and
+readied, saved, loaded again - in the engine (sanitizer builds) View, a walk, the start's scripted fight and 8
+random fights (the fuzzer's rule checks), all nine games; in the originals (DOSBox) the same saves loaded.
+- **The engine**: no crash or memory fault anywhere; every fight ran to its end.
+- **Age past the race's greatest age**: the games' own old age takes the member at a fight's end (Secret,
+  Darkness, Treasures) - so with game limits Age now stops at that age.
+- **Experience at the most**: the originals add a fight's award and the number wraps negative (Gateway's View:
+  "-2147483...", DOSBox); the engine now holds awards at 2,147,483,647 (party::exp_plus; SPEC 12).
+- **Levels / stats past the games' tables** (they cover stats 3-25 and the game's last level): the originals
+  read past their tables - Curse's View prints no level, Knights' "LEVEL 0", Curse's movement 12 where the
+  engine says 3; in Secret both the original and the engine lost the first fight (the saves past the table
+  failed - "the party has been destroyed"). Playable, but the numbers mean nothing there.
+- Loaded and walked / fought in the originals: PoolRad, Curse, Gateway fought and won; Secret fought (lost, as
+  the engine); Knights, Queen, Darkness, Treasures loaded and walked (no fight reached by the script).
+  Champions: the test's save (made by moving the party to another block) didn't load in the original -
+  the test's move, not the editor.
+
 ## Checks
 
 `tools/devkit/edit_all.sh` runs the playsim's `EDITTEST` on save A of every game (fields with their

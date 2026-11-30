@@ -4020,7 +4020,7 @@ int award(Battle& b, int total, bool give)
             break;
         }
         uint32_t e = r[0x127] | r[0x128] << 8 | r[0x129] << 16 | static_cast<uint32_t>(r[0x12A]) << 24;
-        e += static_cast<uint32_t>(add);
+        e = party::exp_plus(e, static_cast<uint32_t>(add > 0 ? add : 0));
         for (int k = 0; k < 4; ++k) f.rec[0x127 + k] = static_cast<uint8_t>(e >> (8 * k));
     }
     return share;
