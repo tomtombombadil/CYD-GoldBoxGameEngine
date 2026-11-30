@@ -1019,6 +1019,13 @@ struct Profile {
     // The Dark Queen's second delay (DQK.EXE 0xD380: Delay(table[speed]) - 10 u16 ms by speed 0-9, image
     // offset; 0: none): its fights' "Casts a Spell", damage-from lines and the waiting 0xB14E lines
     uint32_t delay_table = 0;
+    // Gateway's VGA mode: GAME.OVR's routine setting colours 16 and 17 once
+    // (its first `mov dh, r`; then ch = g, cl = b, the same again for 17 -
+    // gateway_vga_facts.md) - those two never come from a block (0: none)
+    uint32_t sf_vga_fixed = 0;
+    // ... and its fight under water's colour 8 (GAME.OVR: mov ax, 8 / push /
+    // mov al, r / push / mov al, g / push / mov al, b - EGA mode's is blue)
+    uint32_t sf_vga_water = 0;
 };
 
 // The game's program file name (to look for it), or nullptr if no

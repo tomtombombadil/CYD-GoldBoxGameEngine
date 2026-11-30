@@ -66,16 +66,50 @@ int sf_extra(uint8_t flags)
 
 namespace {
 uint8_t g_sf_map[16] = {0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE};
+bool g_sf_vga = false;
+uint8_t g_sf_read[24] = {};     // (the last header's VGA colours)
+uint8_t g_sf_pal[24] = {};      // (the screen's colours 16-31)
+bool g_sf_pal_new = false;
 
 // A Savage Frontier picture's colour map from its header's bytes past the
 // flags (`part`: what of them is in hand, from the byte after the flags)
-// into map, and the program's map with it; without one the program's
+// into map, and the program's map with it; without one the program's. Its
+// VGA colours (bit 3) kept as the last read
 void sf_take_map(uint8_t flags, const uint8_t* part, uint8_t* map)
 {
     if (flags & 2) memcpy(g_sf_map, part + ((flags & 1) ? 8 : 0), 16);
+    if (flags & 8) memcpy(g_sf_read, part + ((flags & 1) ? 8 : 0) + ((flags & 2) ? 16 : 0), 24);
     memcpy(map, g_sf_map, 16);
 }
 } // namespace
+
+void sf_vga(bool on) { g_sf_vga = on; }
+bool sf_vga_on() { return g_sf_vga; }
+const uint8_t* sf_pal_read() { return g_sf_read; }
+void sf_pal_set(const uint8_t* p24)
+{
+    if (memcmp(g_sf_pal, p24, 24) == 0 && !g_sf_pal_new) return;
+    memcpy(g_sf_pal, p24, 24);
+    g_sf_pal_new = true;
+}
+bool sf_pal_take(uint8_t* p24)
+{
+    if (!g_sf_pal_new) return false;
+    memcpy(p24, g_sf_pal, 24);
+    g_sf_pal_new = false;
+    return true;
+}
+
+void sf_row8(const uint8_t* planes, int cols, uint8_t* out)
+{
+    for (int col = 0; col < cols; ++col)
+        for (int k = 0; k < 8; ++k) {
+            const int bit = 7 - k;
+            int v = 0;
+            for (int p = 0; p < 5; ++p) v |= ((planes[p * cols + col] >> bit) & 1) << p;
+            out[col * 8 + k] = static_cast<uint8_t>(v);
+        }
+}
 
 uint8_t* sf_map() { return g_sf_map; }
 bool g_sf_keep13 = true;
@@ -148,7 +182,7 @@ bool begin_frames(dax::RleReader& r, const Header& h, uint8_t* map)
     return true;
 }
 
-bool next_frame(dax::RleReader& r, const Header& h, const uint8_t* map, uint8_t* out)
+bool next_frame(dax::RleReader& r, const Header& h, const uint8_t* map, uint8_t* out, uint8_t* out8)
 {
     if (!h.sf) return r.read(out, h.frame_bytes()) == h.frame_bytes();
     const int cols = h.width_cols;
@@ -160,6 +194,7 @@ bool next_frame(dax::RleReader& r, const Header& h, const uint8_t* map, uint8_t*
     for (int row = 0; ok && row < h.height; ++row) {
         ok = r.read(p, 5u * cols) == 5u * cols;
         if (ok) sf_row(p, cols, map, out + row * cols * 4);
+        if (ok && out8) sf_row8(p, cols, out8 + row * cols * 8);
     }
     delete[] big;
     return ok;
@@ -185,6 +220,27 @@ bool draw(dax::RleReader& r, const Header& h, int frame, Canvas& c, int x, int y
     const int row_bytes = h.width_cols * 4;
     uint8_t* planes = nullptr;
     uint8_t* packed = nullptr;
+    if (h.sf && g_sf_vga) {
+        // (Gateway's VGA mode: the raw values, its colours to the screen)
+        if (h.sf & 8) sf_pal_set(g_sf_read);
+        const int cols = h.width_cols;
+        planes = new (std::nothrow) uint8_t[13u * cols];
+        if (!planes) return false;
+        uint8_t* row8 = planes + 5 * cols;
+        bool ok = true;
+        for (int row = 0; ok && row < h.height; ++row) {
+            ok = r.read(planes, 5u * cols) == 5u * cols;
+            const int py = y + row;
+            if (!ok || py < 0 || py >= c.h) continue;
+            sf_row8(planes, cols, row8);
+            for (int i = 0; i < cols * 8; ++i) {
+                const int px = x + i;
+                if (px >= 0 && px < c.w && row8[i] != mask) c.set(px, py, row8[i]);
+            }
+        }
+        delete[] planes;
+        return ok;
+    }
     if (h.sf) {
         planes = new (std::nothrow) uint8_t[9u * h.width_cols];
         if (!planes) return false;
@@ -262,7 +318,11 @@ bool parse_sf_anim(dax::RleReader& r, uint32_t raw_size, Anim& out)
         const int ext = sf_extra(h.sf);
         uint8_t part[48];
         if (at + ext > raw_size || r.read(part, ext) != static_cast<uint32_t>(ext)) return false;
-        if (f == 0) sf_take_map(h.sf, part, out.map);
+        if (f == 0) {
+            sf_take_map(h.sf, part, out.map);
+            out.has_pal = (h.sf & 8) != 0;
+            if (out.has_pal) memcpy(out.pal, g_sf_read, 24);
+        }
         at += ext;
         out.data_at[f] = at;
         const uint32_t fb = h.stored_bytes();
@@ -319,10 +379,11 @@ bool draw_anim(dax::ByteSource& src, const dax::Index& idx, const dax::Entry& e,
         if (r.skip(a.data_at[frame]) != a.data_at[frame]) return false;
         if (x0 && r0.skip(a.data_at[0]) != a.data_at[0]) return false;
         const uint32_t n = 5u * cols;
-        uint8_t* planes = new (std::nothrow) uint8_t[2 * n + 4u * cols];
+        uint8_t* planes = new (std::nothrow) uint8_t[2 * n + 8u * cols];
         if (!planes) return false;
         uint8_t* first = planes + n;
         uint8_t* packed = first + n;
+        if (g_sf_vga && a.has_pal) sf_pal_set(a.pal);
         Header one = h;
         one.height = 1;
         bool ok = true;
@@ -333,6 +394,17 @@ bool draw_anim(dax::ByteSource& src, const dax::Index& idx, const dax::Entry& e,
                 for (uint32_t i = 0; ok && i < n; ++i) planes[i] ^= first[i];
             }
             if (!ok) break;
+            if (g_sf_vga) {
+                // (VGA: the raw values - mask / from / to on them)
+                sf_row8(planes, cols, packed);
+                const int py = y + row;
+                for (int i = 0; py >= 0 && py < c.h && i < cols * 8; ++i) {
+                    const int px = x + i;
+                    const uint8_t v = packed[i];
+                    if (px >= 0 && px < c.w && v != mask) c.set(px, py, v == from ? static_cast<uint8_t>(to) : v);
+                }
+                continue;
+            }
             sf_row(planes, cols, a.map, packed);
             draw_pixels(packed, one, c, x, y + row, mask, from, to);
         }

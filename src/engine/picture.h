@@ -144,6 +144,25 @@ void sf_keep13(bool on);
 // Five planes of `cols` bytes (one row) as packed nibbles (cols * 4 bytes)
 // through a colour map
 void sf_row(const uint8_t* planes, int cols, const uint8_t* map, uint8_t* packed);
+// The same row as its raw values 0-31, a byte a pixel (cols * 8 bytes): the
+// original's VGA mode (gateway_vga_facts.md) draws the values themselves
+void sf_row8(const uint8_t* planes, int cols, uint8_t* out);
+
+// Gateway's VGA mode (gateway_vga_facts.md; a 256-colour canvas): its
+// pictures drawn as their raw values - 0-15 the 16 EGA colours, 16-31 the
+// colours of the block read last (its 24-byte part: byte 3i + k's low nibble
+// channel k of colour 16 + i, the high nibble of colour 24 + i; DAC = x 4).
+// Off (the default): the EGA map, as before
+void sf_vga(bool on);
+bool sf_vga_on();
+// The 24 bytes of the last header read with them (header reads keep them
+// here; nothing goes to the screen until sf_pal_set)
+const uint8_t* sf_pal_read();
+// Colours 16-31 for the screen: what's drawn next shows in these (a
+// picture drawn, the 3D view's tiles drawn); sf_pal_take hands them to the
+// screen once (false: none new since)
+void sf_pal_set(const uint8_t* p24);
+bool sf_pal_take(uint8_t* p24);
 
 // Draws frame `frame` of a picture whose header has been read from r (r is
 // positioned just after the header). Pixels equal to mask (0-15) are left
@@ -158,7 +177,8 @@ bool read_frame(dax::RleReader& r, const Header& h, int frame, uint8_t* out);
 // The same frame by frame: begin_frames after the 17 header bytes (an SF
 // picture's colour map into map, 16 bytes), then next_frame for each
 bool begin_frames(dax::RleReader& r, const Header& h, uint8_t* map);
-bool next_frame(dax::RleReader& r, const Header& h, const uint8_t* map, uint8_t* out);
+bool next_frame(dax::RleReader& r, const Header& h, const uint8_t* map, uint8_t* out, uint8_t* out8 = nullptr);
+// (out8: an SF frame's raw values too, a byte a pixel - h.height x width_px)
 
 // Packed pixels already in memory (h.frame_bytes() bytes of one frame).
 // mask: a colour left out (-1: none); from / to: a colour drawn as another
@@ -192,6 +212,8 @@ struct Anim {
     uint32_t delay[kMaxAnimFrames];
     uint32_t data_at[kMaxAnimFrames];    // offset of the frame's pixels in the block
     uint8_t  map[16] = {};               // SF: the colour map (frame[0].sf set)
+    uint8_t  pal[24] = {};               // SF: the first frame's VGA colours (has_pal)
+    bool     has_pal = false;
 };
 
 // Reads the whole block from r (positioned at its start). True only if the

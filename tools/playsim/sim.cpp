@@ -3258,6 +3258,8 @@ int main(int argc, char** argv)
         q = strchr(q, ',');
         if (q) ++q;
     }
+    // ENDWAIT=ms: the game left waiting that long before the last snapshot (10 ms ticks: Gateway's VGA water)
+    for (int k = 0; getenv("ENDWAIT") && k < atoi(getenv("ENDWAIT")) / 10; ++k) { g_now += 10; play::tick(g_now, C); }
     shot("end");
     save_wav();
     play::close();

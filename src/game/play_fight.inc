@@ -1735,6 +1735,13 @@ void palette_fight(bool on, bool editor = false)
     // (Gateway under water: colour 8 blue - EGA 1, VGA 0,0,0x29; GAME.OVR
     // 0x49714, back by 0x49769)
     if (on && !editor && fg && fg->b.gw_water) fight_palette_on = 3;
+    // (Gateway's VGA mode: its own colour 8 under water, in the palette - the
+    // front end's EGA swap left out)
+    if (gwv && gwv->has_water) {
+        gwv->now[8] = fight_palette_on == 3 ? gwv->water : pic::kEga[8];
+        gwv->changed = true;
+        if (fight_palette_on == 3) fight_palette_on = 0;
+    }
     // (Gateway: the field's pictures swap 0 and 8, the panel beside them
     // stays black - DOSBox)
     blit_swap = on && !editor && d->prof->variant.field_swap;

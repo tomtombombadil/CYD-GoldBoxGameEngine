@@ -333,6 +333,54 @@ struct Vga {
     QCyc qc[12] = {};
 };
 Vga* vga = nullptr;
+// Gateway's VGA mode: colours 16 and 17 set once by its own routine (GAME.OVR
+// at profile sf_vga_fixed: mov dh, r / mov ch, g / mov cl, b for each, 6-bit),
+// read from the player's GAME.OVR - its block uploads write only 18-31
+// (its own colours, not `vga` - that one means Darkness-type VGA pictures to
+// the fight and the screens)
+int gw_fixed_n = 0;
+struct GwVga {
+    pic::Rgb now[256];
+    bool changed = true;
+    pic::Rgb water{0, 0, 0};     // (its fight under water's colour 8 - read from GAME.OVR)
+    bool has_water = false;
+};
+GwVga* gwv = nullptr;
+bool open_file(const char* name, plat::File& f);
+void gw_fixed_colours()
+{
+    gw_fixed_n = 0;
+    plat::File f;
+    if (!gwv || !d->prof->sf_vga_fixed || !open_file(d->prof->overlay, f)) return;
+    uint8_t b[20];
+    const bool ok = f.seek(d->prof->sf_vga_fixed) && f.read(b, sizeof b) == static_cast<int>(sizeof b);
+    f.close();
+    // (two runs of b6 r b5 g b1 b, the second 14 bytes on - else left out)
+    for (int k = 0; ok && k < 2; ++k) {
+        const uint8_t* p = b + 14 * k;
+        if (p[0] != 0xB6 || p[2] != 0xB5 || p[4] != 0xB1 || (p[1] | p[3] | p[5]) > 63) break;
+        auto e = [](uint8_t v) { return static_cast<uint8_t>(v << 2 | v >> 4); };
+        gwv->now[16 + k] = pic::Rgb{e(p[1]), e(p[3]), e(p[5])};
+        gw_fixed_n = k + 1;
+    }
+    gwv->changed = true;
+    plat::log("[play] VGA colours 16-17 from %s: %d\n", d->prof->overlay, gw_fixed_n);
+    // (under water: colour 8's own, as its routine sets it: b8 08 00 50 b0 r 50
+    // b0 g 50 b0 b 50)
+    uint8_t w[13];
+    plat::File g;
+    if (d->prof->sf_vga_water && open_file(d->prof->overlay, g)) {
+        const bool got = g.seek(d->prof->sf_vga_water) && g.read(w, sizeof w) == static_cast<int>(sizeof w);
+        g.close();
+        if (got && w[0] == 0xB8 && w[1] == 8 && w[4] == 0xB0 && w[7] == 0xB0 && w[10] == 0xB0 && w[12] == 0x50 &&
+            (w[5] | w[8] | w[11]) <= 63) {
+            auto e = [](uint8_t v) { return static_cast<uint8_t>(v << 2 | v >> 4); };
+            gwv->water = pic::Rgb{e(w[5]), e(w[8]), e(w[11])};
+            gwv->has_water = true;
+        }
+    }
+    plat::log("[play] VGA water colour from %s: %d\n", d->prof->overlay, gwv->has_water ? 1 : 0);
+}
 // A block's palette is to be read (nullptr: not on this screen)
 pic::VgaPalette* vga_load()
 {
@@ -1348,6 +1396,24 @@ int way(int x, int y, int dir)
 // map - each square GEO plane 0's tile (0-209: sets 1-3, 70 each), opaque;
 // the party's square gets the arrow of its facing (block 202's 256-259,
 // 13 see-through)
+// Gateway's wilderness in its VGA mode: the water flows (GAME.OVR 0x45280,
+// 0x46434 - its exploring wait, the map out of doors in VGA): once more than
+// 25 hundredths of a second have gone since the last step, every pixel of the
+// 88 x 88 view of value 29-31 goes one lower, 29 to 31 (DOSBox: ~0.26 s a
+// step; EGA's water stands still). gateway_vga_facts.md
+uint32_t gw_water_at = 0;
+void gw_water_tick(uint32_t now, pic::Canvas& c)
+{
+    if (now - gw_water_at <= 250) return;
+    gw_water_at = now;
+    for (int y = 24; y < 112; ++y)
+        for (int x = 24; x < 112; ++x) {
+            const uint8_t v = c.get(x, y);
+            if (v >= 29 && v <= 31) c.set(x, y, static_cast<uint8_t>(v == 29 ? 31 : v - 1));
+        }
+    dirty_rows(3, 13);
+}
+
 void draw_gw_wild(pic::Canvas& c)
 {
     const ecl::GameState& g = d->gs;
@@ -1361,6 +1427,13 @@ void draw_gw_wild(pic::Canvas& c)
             if (t >= 3 * view3d::kSetTiles || t % view3d::kSetTiles >= s.count) continue;
             const uint8_t* px = s.px[t % view3d::kSetTiles];
             const int x = (view3d::kCell0 + k) * 8, y = (view3d::kCell0 + r) * 8;
+            if (s.vpx) {
+                // (VGA: the raw values, opaque)
+                const uint8_t* v = s.vpx + (t % view3d::kSetTiles) * 64;
+                for (int yy = 0; yy < 8; ++yy)
+                    for (int xx = 0; xx < 8; ++xx) c.set(x + xx, y + yy, v[yy * 8 + xx]);
+                continue;
+            }
             for (int yy = 0; yy < 8; ++yy)
                 for (int xx = 0; xx < 8; ++xx) {
                     const uint8_t b = px[yy * 4 + xx / 2];
@@ -1368,6 +1441,9 @@ void draw_gw_wild(pic::Canvas& c)
                 }
         }
     view3d::draw_tile(c, d->world, 256 + (g.dir & 7) / 2, g.y - y0, g.x - x0);
+    gw_water_at = plat::now_ms();       // (the water's next step a quarter second on)
+    if (pic::sf_vga_on())
+        if (const uint8_t* p = view3d::tiles_pal(d->world)) pic::sf_pal_set(p);
     dirty_rows(3, 13);
 }
 
@@ -1823,6 +1899,9 @@ void draw_view(pic::Canvas& c)
         } else {
             if (d->world.dk) dk_background();
             view3d::draw(c, d->world, d->map, d->gs.x, d->gs.y, d->gs.dir, sky_colour());
+            // (Gateway's VGA mode: the walls' own colours 16-31 again)
+            if (pic::sf_vga_on())
+                if (const uint8_t* p = view3d::tiles_pal(d->world)) pic::sf_pal_set(p);
             // (a VGA screen: the walls' and the background's entries again
             // after a picture or a fight used them - ovr 0x3C671+0xEF5; no
             // picture's colour cycling)
@@ -20611,6 +20690,19 @@ const char* open(const char* data_dir, games::Game g, pic::Canvas& c, const char
         close();
         return msg;
     }
+    const bool gw_vga = c.vga && c.bpp == 8 && g == games::Game::GatewayToTheSavageFrontier;
+    pic::sf_vga(gw_vga);
+    if (gw_vga) {
+        // Gateway on a 256-colour screen (canvas_depth): its VGA mode - the
+        // pictures' raw values, 0-15 the EGA colours, 16-31 each block's own
+        gwv = new (std::nothrow) GwVga;
+        if (!gwv) {
+            close();
+            return no_memory("the VGA palette");
+        }
+        for (int i = 0; i < 256; ++i) gwv->now[i] = i < 16 ? pic::kEga[i] : pic::Rgb{0, 0, 0};
+        gw_fixed_colours();
+    }
     if (c.vga && c.bpp == 8 && (d->prof->variant.vga || d->prof->variant.hlib)) {
         // Darkness on a 256-colour screen (canvas_depth): its VGA palette,
         // the 3D view's tiles a byte a pixel
@@ -20850,6 +20942,9 @@ void close()
     d = nullptr;
     delete vga;
     vga = nullptr;
+    delete gwv;
+    gwv = nullptr;
+    pic::sf_vga(false);
 }
 
 void draw(pic::Canvas& c)
@@ -22089,6 +22184,10 @@ void tick_screens(uint32_t now, pic::Canvas& c)
         }
         return;
     }
+    if (screen == Screen::Game && pic::sf_vga_on() && gw_wild() && !pic_shown && bigpic < 0 && vm && d->map.loaded) {
+        cv = &c;
+        gw_water_tick(now, c);          // (its exploring wait: the player's move or a script's question)
+    }
     if (!waiting || screen != Screen::Game) return;
     cv = &c;
     if (pic_shown || bigpic >= 0 || dk_overland()) vga_cycle_tick(now);    // (a VGA screen's colour cycling)
@@ -22396,8 +22495,10 @@ int canvas_depth(games::Game g)
     // (the VGA games: Pools of Darkness, Treasures of the Savage Frontier -
     // profile variant.vga)
     // (and the Dark Queen - its TLB pictures' VGA colours)
+    // (and Gateway: its own VGA mode - each picture's colours 16-31,
+    // gateway_vga_facts.md)
     return (g == games::Game::PoolsOfDarkness || g == games::Game::TreasuresOfTheSavageFrontier ||
-            g == games::Game::DarkQueenOfKrynn) && plat::vga_screen()
+            g == games::Game::DarkQueenOfKrynn || g == games::Game::GatewayToTheSavageFrontier) && plat::vga_screen()
                ? 8
                : 4;
 }
@@ -22412,6 +22513,29 @@ bool palette(const pic::Rgb** rgb, bool all)
         for (int i = 0; i < 16; ++i) regs[i] = d->hl_col->regs[i];
         d->hl_col->regs_changed = false;
         *rgb = regs;
+        return true;
+    }
+    uint8_t sf[24];
+    if (gwv && pic::sf_pal_take(sf)) {
+        // (Gateway's VGA mode: the block drawn last - colour 16 + i from the
+        // low nibbles of bytes 3i .. 3i + 2, 24 + i from the high ones; DAC =
+        // nibble x 4, gateway_vga_facts.md)
+        for (int i = 0; i < 8; ++i)
+            for (int hi = 0; hi < 2; ++hi) {
+                uint8_t ch[3];
+                for (int k = 0; k < 3; ++k) {
+                    const int v6 = ((hi ? sf[3 * i + k] >> 4 : sf[3 * i + k]) & 15) * 4;
+                    ch[k] = static_cast<uint8_t>(v6 << 2 | v6 >> 4);
+                }
+                if (16 + 8 * hi + i < 16 + gw_fixed_n) continue;     // (16, 17: the program's own, set once)
+                gwv->now[16 + 8 * hi + i] = pic::Rgb{ch[0], ch[1], ch[2]};
+            }
+        gwv->changed = true;
+    }
+    if (gwv) {
+        if (!gwv->changed && !all) return false;
+        gwv->changed = false;
+        *rgb = gwv->now;
         return true;
     }
     if (!vga || (!vga->changed && !all)) return false;

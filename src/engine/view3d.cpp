@@ -240,6 +240,15 @@ void free_extra(TileSet& t)
     free(t.extra);
     t.extra = nullptr;
     t.extra_count = 0;
+    free(t.vpx);
+    t.vpx = nullptr;
+}
+
+const uint8_t* tiles_pal(const World& w)
+{
+    for (const TileSet& ts : w.sets)
+        if (ts.count && ts.has_pal) return ts.pal;
+    return w.common.count && w.common.has_pal ? w.common.pal : nullptr;
 }
 
 bool load_tiles(dax::ByteSource& src, const dax::Index& idx, uint8_t block, TileSet& out, bool big)
@@ -256,15 +265,20 @@ bool load_tiles(dax::ByteSource& src, const dax::Index& idx, uint8_t block, Tile
     const int n = h.frames < kSetTiles ? h.frames : kSetTiles;
     uint8_t map[16];
     if (!pic::begin_frames(r, h, map)) return false;
+    out.has_pal = h.sf && (h.sf & 8);
+    if (out.has_pal) memcpy(out.pal, pic::sf_pal_read(), 24);
+    // (Gateway's VGA mode: the raw values too, a byte a pixel)
+    const int all = big ? h.frames : n;
+    if (h.sf && pic::sf_vga_on()) out.vpx = static_cast<uint8_t*>(malloc(static_cast<size_t>(all) * 64));
     for (int i = 0; i < n; ++i)
-        if (!pic::next_frame(r, h, map, out.px[i])) return false;
+        if (!pic::next_frame(r, h, map, out.px[i], out.vpx ? out.vpx + i * 64 : nullptr)) return false;
     out.count = n;
     if (big && h.frames > kSetTiles) {
         const int more = h.frames - kSetTiles;
         out.extra = static_cast<uint8_t(*)[32]>(malloc(static_cast<size_t>(more) * 32));
         if (!out.extra) return true;            // (the walls' far tiles left out)
         for (int i = 0; i < more; ++i)
-            if (!pic::next_frame(r, h, map, out.extra[i])) break;
+            if (!pic::next_frame(r, h, map, out.extra[i], out.vpx ? out.vpx + (kSetTiles + i) * 64 : nullptr)) break;
             else out.extra_count = i + 1;
     }
     return true;
@@ -606,6 +620,18 @@ bool load_back(dax::ByteSource& src, const dax::Index& idx, uint8_t block, uint8
     return true;
 }
 
+namespace {
+// A tile's raw values (Gateway's VGA mode), 13 see-through
+void put_bytes(pic::Canvas& c, const uint8_t* p, int x0, int y0)
+{
+    for (int y = 0; y < 8; ++y)
+        for (int x = 0; x < 8; ++x) {
+            const uint8_t v = p[y * 8 + x];
+            if (v != kMask && x0 + x >= 0 && x0 + x < c.w && y0 + y >= 0 && y0 + y < c.h) c.set(x0 + x, y0 + y, v);
+        }
+}
+} // namespace
+
 void draw_tile(pic::Canvas& c, const World& w, int id, int row, int col)
 {
     const int x0 = (kCell0 + col) * 8, y0 = (kCell0 + row) * 8;
@@ -620,11 +646,17 @@ void draw_tile(pic::Canvas& c, const World& w, int id, int row, int col)
                 if (v != kMask && x0 + x >= 0 && x0 + x < c.w && y0 + y >= 0 && y0 + y < c.h) c.set(x0 + x, y0 + y, v);
             }
     } else if (id >= 1 && id <= kCommonTiles) {
-        if (id - 1 < w.common.count) put_packed(c, w.common.px[id - 1], x0, y0, kMask, kMask);
+        if (id - 1 < w.common.count) {
+            if (w.common.vpx) put_bytes(c, w.common.vpx + (id - 1) * 64, x0, y0);
+            else put_packed(c, w.common.px[id - 1], x0, y0, kMask, kMask);
+        }
     } else if (id > kCommonTiles && id < kFrameBase) {
         const int k = id - (kCommonTiles + 1);
         const TileSet& ts = w.sets[k / kSetTiles];
-        if (k % kSetTiles < ts.count) put_packed(c, ts.px[k % kSetTiles], x0, y0, kMask, kMask);
+        if (k % kSetTiles < ts.count) {
+            if (ts.vpx) put_bytes(c, ts.vpx + (k % kSetTiles) * 64, x0, y0);
+            else put_packed(c, ts.px[k % kSetTiles], x0, y0, kMask, kMask);
+        }
     } else if (id >= kFrameBase && w.frame) {
         put_frame_tile(c, *w.frame, id - kFrameBase, x0, y0, kMask, kMask);
     }
@@ -643,9 +675,13 @@ void set_tile(pic::Canvas& c, const World& w, int set, int id, int row, int col)
     const int k = id - (kCommonTiles + 1);
     const int x0 = (kCell0 + col) * 8, y0 = (kCell0 + row) * 8;
     if (k < kSetTiles) {
-        if (k < ts.count) put_packed(c, ts.px[k], x0, y0, kMask, kMask);
+        if (k < ts.count) {
+            if (ts.vpx) put_bytes(c, ts.vpx + k * 64, x0, y0);
+            else put_packed(c, ts.px[k], x0, y0, kMask, kMask);
+        }
     } else if (k - kSetTiles < ts.extra_count) {
-        put_packed(c, ts.extra[k - kSetTiles], x0, y0, kMask, kMask);
+        if (ts.vpx) put_bytes(c, ts.vpx + k * 64, x0, y0);
+        else put_packed(c, ts.extra[k - kSetTiles], x0, y0, kMask, kMask);
     }
 }
 

@@ -215,18 +215,25 @@ bool load_tiles(dax::ByteSource& src, const dax::Index& idx, uint8_t block, Tile
     out.count = 0;
     uint8_t map[16];
     if (!pic::begin_frames(r, h, map)) return false;
+    // (Gateway's VGA mode: the raw values - its frame's colours 16-31 to the
+    // screen with them)
+    const bool raw = h.sf && pic::sf_vga_on();
+    if (raw && (h.sf & 8)) pic::sf_pal_set(pic::sf_pal_read());
+    if (raw) out.vga = true;            // (colour 13 drawn too, as Darkness's VGA frame - DOSBox)
     for (int n = 0; n < h.frames; ++n) {
-        uint8_t packed[32];
-        if (!pic::next_frame(r, h, map, packed)) return false;
+        uint8_t packed[32], bytes[64];
+        if (!pic::next_frame(r, h, map, packed, raw ? bytes : nullptr)) return false;
         const int s = out.slot(n);
         if (s < 0) {
             if (n >= out.first) break;       // past the window: done
             continue;
         }
-        for (int i = 0; i < 32; ++i) {
-            out.px[s][i * 2] = packed[i] >> 4;
-            out.px[s][i * 2 + 1] = packed[i] & 15;
-        }
+        if (raw) memcpy(out.px[s], bytes, 64);
+        else
+            for (int i = 0; i < 32; ++i) {
+                out.px[s][i * 2] = packed[i] >> 4;
+                out.px[s][i * 2 + 1] = packed[i] & 15;
+            }
         out.count = static_cast<uint8_t>(s + 1);
     }
     if (out.count < 23) return false;

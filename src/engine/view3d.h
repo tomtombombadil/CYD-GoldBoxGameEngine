@@ -46,6 +46,13 @@ struct TileSet {
     // the first 70, on the heap (free_extra; a fight's park frees them)
     uint8_t (*extra)[32] = nullptr;
     int     extra_count = 0;
+    // Gateway in its VGA mode (pic::sf_vga_on): every tile's raw values, a
+    // byte a pixel (64 a tile, the first 70 then the extra ones - heap,
+    // freed with the extra ones), drawn in place of px / extra; pal: the
+    // block's colours 16-31 (gateway_vga_facts.md)
+    uint8_t* vpx = nullptr;
+    uint8_t  pal[24] = {};
+    bool     has_pal = false;
 };
 void free_extra(TileSet& t);
 
@@ -169,6 +176,10 @@ void draw_marker(pic::Canvas& c, const World& w, int n, int x, int y);
 
 // Draws tile number `id` at view cell (row, col) (0-10), colour 13 not drawn.
 void draw_tile(pic::Canvas& c, const World& w, int id, int row, int col);
+
+// Gateway's VGA mode: the colours 16-31 of the tiles the view draws (the
+// first wall set holding them; nullptr: none)
+const uint8_t* tiles_pal(const World& w);
 
 // The view from square (x, y) facing dir (0, 2, 4, 6).
 void draw(pic::Canvas& c, const World& w, const geo::Map& m, int x, int y, int dir, uint8_t sky);

@@ -4265,7 +4265,9 @@ const Profile kProfiles[] = {
      .joined = kGatewayJoined, .n_joined = sizeof kGatewayJoined / sizeof kGatewayJoined[0],
      // Its vault (GAME.OVR overlay 0x4E7F): vault.dat in the save folder while
      // playing, vault.<slot> with each saved game; 7 coin counts, 63-byte items
-     .vault = {.file = "VAULT.DAT", .slot_file = "VAULT.%c", .coins = 7, .item_size = 63, .menu6 = 0x4E89}},
+     .vault = {.file = "VAULT.DAT", .slot_file = "VAULT.%c", .coins = 7, .item_size = 63, .menu6 = 0x4E89},
+     // Its VGA mode's colours 16 and 17 (GAME.OVR 0x515A2: set once, as the frame's - gateway_vga_facts.md)
+     .sf_vga_fixed = 0x515AA, .sf_vga_water = 0x49755},
     // Treasures of the Savage Frontier, GOG release (treasures_facts.md;
     // being built): the Pools of Darkness engine a year on - GAME.EXE
     // 71,971 bytes, EXEPACK, unpacked 78,976, its data segment at image
