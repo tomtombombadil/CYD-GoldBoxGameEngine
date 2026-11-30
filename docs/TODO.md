@@ -615,13 +615,10 @@ to the bottom with their version, then drop off after a while. Synced to
 the Project as claude/TODO.md.
 
 ## Tom
-- [ ] **Character Editor's No Limits** (Claude, 2026-11-30, after the limits tests - docs/character_editor.md
-      "What no-limits values do"): storage limits let a player set values the games' own tables don't cover (stats
-      over 25, levels past the game's last, experience at 2,147,483,647). The originals then misbehave: no level on
-      View, a negative experience after one fight, Secret's party destroyed in its first fight (the engine the same).
-      Claude's suggestion: No Limits = what each game's tables cover - stats 3-25, levels to the game's last,
-      experience to 2,000,000,000, age to the race's greatest age (hit points 255 and coins 65,535 as now). Tom: keep the
-      storage limits, or take this?
+- [x] v0.252.2 **Character Editor's No Limits** (Tom, 2026-11-30, after the limits tests - docs/character_editor.md):
+      No Limits = stats 3-25 (18/xx 0-100), levels to the game's last, experience 2,000,000,000, age ten years under the race's
+      greatest (else 60,000), hit points 225 and coins 60,000 - a buffer under the byte / word so the game's own
+      additions (Aid, a treasure) never wrap. Game limits' coins 60,000 too.
 - [ ] v0.243.0 **The Character Editor** (Tom, 2026-11-29; SPEC 11, docs/character_editor.md): Game menu - Cheats -
       Character Editor ("Save your game first"), at the exploring / travel menu. Tabs Stats (name, stats, hit points,
       experience, levels, coins, age, condition: - / +, a tap on a value types it), Items (Ready, Remove, Id, Uncurse,

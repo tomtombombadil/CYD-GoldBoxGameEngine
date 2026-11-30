@@ -122,6 +122,9 @@ bool ed_game_step(party::Character& c, int id, int dir)
     return memcmp(was.rec, c.rec, party::kRecordSize) != 0;
 }
 
+// No limits' room under each storage (Tom: "drop back ... to give some room")
+constexpr int32_t kEdMostHp = 225, kEdMostWord = 60000, kEdMostExp = 2000000000;
+
 // The greatest age the member's race may reach before a fight's end takes them (Secret, Darkness, Treasures -
 // old_age_begin's test; 0: the game has none)
 int ed_most_age(const party::Character& ch)
@@ -136,13 +139,32 @@ int ed_most_age(const party::Character& ch)
 void ed_bounds(const party::Character& c, int id, int32_t& lo, int32_t& hi)
 {
     const bool game = ed->game && ed->rules;
+    // No limits (Tom, 2026-11-30, after the limits tests): what the games' own tables cover - stats 3-25,
+    // Strength's 18/xx 0-100, levels to the game's last, experience to 2,000,000,000 - and room left under
+    // each number's storage for what the game adds itself (Aid's hit points, a hoard's coins): hit points
+    // 225 of a byte's 255, coins 60,000 of a word's 65,535, age the race's greatest (or 60,000)
     lo = 0;
-    hi = 255;
-    if (id == kEdExp) hi = 0x7FFFFFFF;
-    if ((id >= kEdCoin && id < kEdCoin + 7) || id == kEdAge) hi = 65535;
-    if (id >= kEdLevel && id < kEdLevel + 8) lo = 1;
+    hi = kEdMostHp;
+    if (id < 6) lo = 3, hi = 25;
+    if (id == kEdStr00) hi = 100;
+    if (id == kEdExp) hi = kEdMostExp;
+    if (id >= kEdCoin && id < kEdCoin + 7) hi = kEdMostWord;
+    if (id == kEdAge) {
+        // (ten years under the race's greatest - past it the game's own old age takes the member at a fight's end,
+        // Tom, 2026-11-30's tests: a fight's ageing - Haste, a curse - mustn't take them, and
+        // the game's "growing old" warning starts there)
+        const int most = ed_most_age(c);
+        hi = most > 10 ? most - 10 : kEdMostWord;
+    }
+    if (id >= kEdLevel && id < kEdLevel + 8) lo = 1, hi = ed->rules ? ed->rules->tables.top_level() : 1;
     if (id == kEdCond) hi = 8;
-    if (id == kEdHp) hi = c.hp_max();
+    if (id == kEdHp) hi = c.hp_max() < kEdMostHp ? c.hp_max() : kEdMostHp;
+    // (a value already past a bound stays reachable: the bound widens to it)
+    {
+        const int32_t now = ed_get(c, id);
+        if (id != kEdCond && now > hi) hi = now;
+        if (now < lo) lo = now;
+    }
     if (!game) return;
     const classes::Tables& t = ed->rules->tables;
     if (id < 6 || id == kEdHpMax) {
@@ -155,9 +177,6 @@ void ed_bounds(const party::Character& c, int id, int32_t& lo, int32_t& hi)
         hi = ed_get(probe, id);
         if (lo > ed_get(c, id)) lo = ed_get(c, id);
         if (hi < ed_get(c, id)) hi = ed_get(c, id);
-    } else if (id == kEdAge) {
-        // (past it the game's own old age takes the member at a fight's end - Tom, 2026-11-30's tests)
-        if (const int most = ed_most_age(c)) hi = most > c.age() ? most : c.age();
     } else if (id >= kEdLevel && id < kEdLevel + 8) {
         hi = t.top_level();
         if (hi < c.level(id - kEdLevel)) hi = c.level(id - kEdLevel);

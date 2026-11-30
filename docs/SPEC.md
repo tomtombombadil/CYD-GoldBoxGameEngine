@@ -3089,8 +3089,9 @@ a PC, PortMaster handhelds):
     `_CYD/<folder>/ITEMCAT.BIN`, made by the card scan from the player's own item files -
     play::prepare_game; a card scanned before v0.245.0 gets it at the next start), the effects the game
     names taken off, spells learnt into the book. Limits: the game's own (Modify's bounds, the
-    last level, the experience its tables ask) by default, or none (each value's storage - a
-    byte 255). No race or class changes. Undo All: the party as the page found it. The engine:
+    last level, the experience its tables ask) by default, or No Limits (Tom, 2026-11-30: stats
+    3-25, levels to the game's last, experience 2,000,000,000, age ten years under the race's greatest, hit points 225,
+    coins 60,000 - a buffer under each storage for what the game adds). No race or class changes. Undo All: the party as the page found it. The engine:
     play.h `edit_*`, play_edit.inc; other front ends: docs/character_editor.md. Check:
     tools/devkit/edit_all.sh (every game's edited save B loads in the original - DOSBox).
   - `CYD_NO_RACE_LIMITS` (Tom, 2026-11-21): **Disable Race Level Limits**, a cheat the

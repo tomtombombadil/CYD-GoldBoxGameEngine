@@ -7,9 +7,11 @@ boards' page (`src/ui/viewer.cpp`, "The Character Editor") is one way to lay it 
 
 ## Tom's decisions
 
-- **Limits**: the game's own limits by default; a switch turns them off. With no limits each value
-  is held only by its storage in the save: a byte 0-255, a word 0-65,535, experience
-  0-2,147,483,647.
+- **Limits**: the game's own limits by default; a switch turns them off. "No limits" (Tom, 2026-11-30,
+  after the limits tests below) is what the games' own tables cover, with room left under each number's
+  storage for what the game adds itself (Aid's hit points, a treasure's coins): stats 3-25, levels to
+  the game's last, experience to 2,000,000,000, age ten years under the race's greatest, hit points 225 (a byte's 255
+  less a buffer), coins 60,000 (a word's 65,535 less a buffer).
 - **No race or class changes.**
 - **Where**: only where the other cheats open (`play::edit_ready()`: the exploring or travel menu, a
   party, no fight / camp / shop). The page or its key says to save the game first (the boards'
@@ -36,9 +38,12 @@ Members are the party's, in its order: `0 .. edit_members() - 1`, names by `edit
   member stands (its routines step by step - e.g. a paladin's Charisma 17-18; Strength steps through
   18/01 ... 18/00 as Modify's);
 - levels 1 .. the game's last level; experience up to the most the member's classes' tables ask;
-- hit points 0 .. the most; coins and age 0-65,535; condition the game's words.
+- hit points 0 .. the most; coins 0-60,000; age to ten years under the race's greatest (where the game
+  has one - a fight's ageing mustn't take them; else 0-60,000); condition the game's words.
 
-No limits: storage only; Strength 18/xx becomes a field of its own (`Strength 18/xx`, 0-255).
+No limits: stats 3-25 and Strength 18/xx a field of its own (`Strength 18/xx`, 0-100); levels 1 .. the
+game's last; experience 0-2,000,000,000; most hit points 0-225; coins 0-60,000; age as above. A value
+already past a bound (a save made elsewhere) stays: the bound widens to it.
 
 ## Fields (`edit_fields`, `edit_field`, `edit_step`, `edit_set`)
 
@@ -104,7 +109,9 @@ count, 17 bytes an item) - ~20 KB of the game's files read, ~5 KB of memory, a m
 they have slots for, the spells their classes may use, not known yet). A learnt spell goes into the
 book; memorizing stays the game's own (camp).
 
-## What no-limits values do (2026-11-30, Tom: "see if it works in View and in 3D mode walking around, and in a battle")
+## What storage-most values do (2026-11-30, Tom: "see if it works in View and in 3D mode walking around, and in a battle")
+
+(The experiment that set today's No Limits - before it, no limits meant each value's storage.)
 
 `tools/devkit/edit_limits.sh`: every member of save A set to each number's storage most (stats and 18/xx 255,
 hit points 255, levels 255, experience 2,147,483,647, coins 65,535), a spell learnt, a magic item added and
@@ -112,7 +119,7 @@ readied, saved, loaded again - in the engine (sanitizer builds) View, a walk, th
 random fights (the fuzzer's rule checks), all nine games; in the originals (DOSBox) the same saves loaded.
 - **The engine**: no crash or memory fault anywhere; every fight ran to its end.
 - **Age past the race's greatest age**: the games' own old age takes the member at a fight's end (Secret,
-  Darkness, Treasures) - so with game limits Age now stops at that age.
+  Darkness, Treasures), and at the greatest age a fight's ageing (Haste) took two members - so Age stops ten years under it.
 - **Experience at the most**: the originals add a fight's award and the number wraps negative (Gateway's View:
   "-2147483...", DOSBox); the engine now holds awards at 2,147,483,647 (party::exp_plus; SPEC 12).
 - **Levels / stats past the games' tables** (they cover stats 3-25 and the game's last level): the originals

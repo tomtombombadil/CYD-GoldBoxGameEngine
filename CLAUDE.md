@@ -547,7 +547,9 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   through log_roll, and play stays identical with the switch on or off.
 - **Character Editor** (Tom, 2026-11-29; `CYD_CHAR_EDITOR`, SPEC 11): the Cheats page's key, where the other
   cheats open, "Save your game first" on it. Game limits by default (each game's own: Modify's bounds, its last
-  level), a switch for none - then each value's storage (a byte 255, a word 65,535). NO race or class changes.
+  level), a switch for "No Limits" - what the games' tables cover, a buffer under each storage (Tom, 2026-11-30: stats
+  3-25, levels to the last, experience 2,000,000,000, age ten years under the race's greatest, hit points 225, coins 60,000 - room
+  for Aid's points or a hoard, so nothing wraps). NO race or class changes.
   The engine does it all (`play::edit_*`, play_edit.inc); the boards' page is viewer.cpp's; the PortMaster and
   Android repos build theirs on the same calls (Tom: their own chats) - docs/character_editor.md is their brief,
   keep it up to date with any change to the calls. Check: tools/devkit/edit_all.sh + a DOSBox load of the saves.
