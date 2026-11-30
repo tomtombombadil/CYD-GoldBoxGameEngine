@@ -4014,9 +4014,10 @@ the Project as claude/TODO.md.
       by name (Pools: Limbo, the Huts, the Way House, Descent to the Depths, the Web Dimension minis, Moander, Cave of
       the Beholder, Dark Phlan; Champions: the two Citadels) to be joined by hand (keys.py MAPS) once their maps are
       known. A few entries still run on into the next (the text layer's number lost at a column's top).
-- [ ] The keys of the other books: legend2.py reads the "Synopsis ... Map Locations" layout (the Dark Queen, Pools of
-      Darkness, Curse, Champions mostly); PoolRad, Secret, Treasures, Gateway and Death Knights lay their keys out
-      otherwise - a reader each; every book checked by eye (keys.py's FIX for what the text layer misleads).
+- [x] v0.246.0: Death Knights', Pool of Radiance's and Treasures' keys (Steam editions). Knights' Graveyard,
+      Dulcimer, Voice Wood, Shipwreck, Cursed Village and Father of Trees have keys but no map in the table yet.
+- [ ] The keys of Secret (letter entries, "Common Events" a level, level ranges), Curse (its text layer garbled),
+      Gateway (its maps in picture mode); the GOG editions' books.
 - [ ] The markers (Tom, 2026-11-28): a matrix of our own in this repo - game, map, area name, square, marker number
       (no legend text: the scan reads each numbered entry's words from the player's PDF, as the names; our own short
       wording only for the editions with no text layer). Positions: tools/cluebook/markers.py - the book's own digits

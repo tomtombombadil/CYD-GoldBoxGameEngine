@@ -3714,6 +3714,11 @@ the game's Settings (As Original: all of them).
   Zhentil Keep / Mulmaster, Throtl / its Temple - `KeyMap::rect`); entries whose numbers the OCR lost (Champions'
   bold numbers: the line stands in with ink before it) placed by their order; "14 & 15" / "16,17" one entry
   (`Key::label` "14,15"); every book's glued small words split ("ofthe", "ofTyr").
+  v0.246.0: Death Knights', Pool of Radiance's and Treasures' keys - their labels' ways ("8.", "10 .", "1,", "6-8.",
+  Kalaman's "X.", "44." / "4E." / "Al ." for 4, "I" for 1, a tens' 1 cut off by the scan's edge, a number misread out
+  of order placed by its order); PoolRad's "Map Locations" and Treasures' "Events" sections named by their page,
+  joined to the maps drawn there (keys.py PAGEJOIN); `TextReader::set_column_gap` (a map's labels beside a column
+  never joined to its lines); an entry's words up to 4 KB.
 - **Secret's outdoor fights** (v0.210.0): Secret has no terrain table
   (our facts); the engine read its flags from leftover memory, so its
   outdoor fields varied with what was there before (found by the toggle
