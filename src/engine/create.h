@@ -257,6 +257,10 @@ extern int g_modify_keep_hp;
 // each class's Constitution bonus), averaged over the classes
 int hp_least(const party::Character& c, const classes::Tables& t, const Facts& f);
 int hp_most(const party::Character& c, const classes::Tables& t, const Facts& f);
+// The most hit points the game's own training could have given the member at the levels it has - every roll
+// at its highest from level 1 (the Character Editor's game limit; Tom, 2026-11-30: hp_most is Modify's bound
+// for a new character - PoolRad's adds Constitution once)
+int hp_trained_most(const party::Character& c, const classes::Tables& t, const Facts& f);
 // Keep: the class values follow the stats (spell slots, thief skills ...),
 // and the "rolled" hit points (record 0x12C) are what's left after the
 // Constitution bonus. Pool: its "modified" mark (Pool record 0x85 = 1).

@@ -8,8 +8,8 @@
 // the game's own recalculation (create::modify_done for the class values, rules::recalc for the figures
 // the stats and items give), so the next save writes it as the game would.
 //
-// Limits (Tom, 2026-11-29): game - the game's own bounds where it has them (stats and maximum hit points
-// by Modify's routines, levels to the game's last, experience to what that level needs); none - the
+// Limits (Tom, 2026-11-29): game - the game's own bounds where it has them (stats by Modify's routines; the
+// most hit points from Modify's least to what training gives at its best rolls - create::hp_trained_most, levels to the game's last, experience to what that level needs); none - the
 // field's storage (a byte 0-255, a word 0-65535, experience 0x7FFFFFFF). Race and class never change.
 
 struct EdState {
@@ -94,8 +94,9 @@ void ed_put(party::Character& c, int id, int32_t v)
     } else if (id == kEdHp) {
         r[0x1A4] = static_cast<uint8_t>(v);
     } else if (id == kEdHpMax) {
+        const bool full = r[0x1A4] == r[0x78];      // (at full: stays at full, as Modify's)
         r[0x78] = static_cast<uint8_t>(v);
-        if (r[0x1A4] > r[0x78]) r[0x1A4] = r[0x78];
+        if (full || r[0x1A4] > r[0x78]) r[0x1A4] = r[0x78];
     } else if (id == kEdExp) {
         for (int i = 0; i < 4; ++i) r[0x127 + i] = static_cast<uint8_t>(static_cast<uint32_t>(v) >> (8 * i));
     } else if (id >= kEdLevel && id < kEdLevel + 8) {
@@ -167,7 +168,17 @@ void ed_bounds(const party::Character& c, int id, int32_t& lo, int32_t& hi)
     }
     if (!game) return;
     const classes::Tables& t = ed->rules->tables;
-    if (id < 6 || id == kEdHpMax) {
+    if (id == kEdHpMax) {
+        // (Tom, 2026-11-30: a 5th-level fighter with Constitution 18 is 5 x (10 + 4) = 70 - Modify's own bound
+        // is a new character's, PoolRad's adding Constitution once: 54. Least: Modify's; most: what the
+        // game's training could have given at the levels the member has, every roll at its highest)
+        party::Character probe = c;
+        for (int k = 0; k < 400 && ed_game_step(probe, id, -1); ++k) {}
+        lo = ed_get(probe, id);
+        hi = create::hp_trained_most(c, t, ed->rules->facts);
+        if (lo > ed_get(c, id)) lo = ed_get(c, id);
+        if (hi < ed_get(c, id)) hi = ed_get(c, id);
+    } else if (id < 6) {
         // (what Modify's steps reach from here, down and up)
         party::Character probe = c;
         for (int k = 0; k < 400 && ed_game_step(probe, id, -1); ++k) {}
@@ -295,7 +306,7 @@ bool ed_step(int m, int f, int dir)
     if (!c) return false;
     const int id = ed_id(*c, f);
     if (id < 0) return false;
-    if (ed->game && ed->rules && (id < 6 || id == kEdHpMax)) {
+    if (ed->game && ed->rules && id < 6) {
         if (!ed_game_step(*c, id, dir < 0 ? -1 : 1)) return false;
         ed_recompute(*c);
         return true;
@@ -319,7 +330,7 @@ bool ed_set(int m, int f, int32_t v)
     ed_bounds(*c, id, lo, hi);
     if (v < lo) v = lo;
     if (v > hi) v = hi;
-    if (ed->game && ed->rules && (id < 6 || id == kEdHpMax)) {
+    if (ed->game && ed->rules && id < 6) {
         // (the game's own steps to it - Strength passes 18/xx on its way, and stops at 18 going down)
         for (int k = 0; k < 400 && ed_get(*c, id) != v; ++k)
             if (!ed_game_step(*c, id, ed_get(*c, id) < v ? 1 : -1)) break;

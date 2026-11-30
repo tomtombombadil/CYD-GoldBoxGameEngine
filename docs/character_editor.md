@@ -34,9 +34,12 @@ Members are the party's, in its order: `0 .. edit_members() - 1`, names by `edit
 ## Limits
 
 `edit_set_limits(bool game)` / `edit_game_limits()`. Game limits:
-- the six stats and the most hit points: what the game's own Modify Character reaches from where the
-  member stands (its routines step by step - e.g. a paladin's Charisma 17-18; Strength steps through
-  18/01 ... 18/00 as Modify's);
+- the six stats: what the game's own Modify Character reaches from where the member stands (its routines
+  step by step - e.g. a paladin's Charisma 17-18; Strength steps through 18/01 ... 18/00 as Modify's);
+- the most hit points: down to what Modify reaches; up to every hit die at its highest - level 1's most
+  as the game makes it, then each level the member holds trained with the dice at their highest, the
+  Constitution bonus each level (`create::hp_trained_most`; v0.257.1, Tom 2026-11-30: a 5th-level fighter
+  with Constitution 18 is held to 70, not Modify's new-character 54);
 - levels 1 .. the game's last level; experience up to the most the member's classes' tables ask;
 - hit points 0 .. the most; coins 0-60,000; age to ten years under the race's greatest (where the game
   has one - a fight's ageing mustn't take them; else 0-60,000); condition the game's words.

@@ -1541,6 +1541,46 @@ void train_classes_now(party::Character& c, const classes::Tables& t, const Fact
 }
 } // namespace
 
+int hp_trained_most(const party::Character& c, const classes::Tables& t, const Facts& f)
+{
+    // The member made again at level 1 in each class held (the game's own most for a new character - every die
+    // at its highest, Constitution's figure as at creation), then trained by the game's own routine a level at
+    // a time back to the levels it has, the dice at their highest: each level's die and its Constitution bonus,
+    // a multi-class's share, the last hit die's fixed points. On a copy; no level book written.
+    party::Character p = c;
+    uint8_t* r = p.rec;
+    uint8_t target[8];
+    for (int k = 0; k < 8; ++k) {
+        target[k] = r[kLevels + k];
+        if (r[kLevels + k] > 0) r[kLevels + k] = 1;
+    }
+    r[0xE7] = 0;
+    r[0xE8] = 0;
+    classes::class_bonuses(p, t);
+    r[kHpMax] = static_cast<uint8_t>(hp_most(p, t, f));
+    r[kHp] = r[kHpMax];
+    r[kHpRolled] = r[kHpMax];
+    Dice d;
+    d.max = true;
+    int most = r[kHpMax];
+    for (bool any = true; any;) {
+        any = false;
+        for (int k = 0; k < 8; ++k) {
+            if (r[kLevels + k] >= target[k]) continue;
+            const int mask = t.u8(static_cast<uint16_t>(t.lay.class_masks + k));
+            const int was = r[kHpMax];
+            const uint8_t lv = r[kLevels + k];
+            train_classes_now(p, t, f, d, mask, true);
+            if (r[kLevels + k] == lv) r[kLevels + k] = static_cast<uint8_t>(lv + 1);     // (a class the mask missed)
+            // (the byte wraps past 255: the most stays at its storage's top)
+            most = r[kHpMax] < was ? 255 : most > r[kHpMax] ? most : r[kHpMax];
+            if (most >= 255) return 255;
+            any = true;
+        }
+    }
+    return most;
+}
+
 bool drained(const party::Character& c, bool queen)
 {
     if (c.rec[0xE7] > 0 && c.rec[0xE7] < 0x80) return true;   // (0x80 on: filler, never a count - rules::lost_levels)

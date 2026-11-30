@@ -2438,13 +2438,20 @@ int main(int argc, char** argv)
         play::edit_set_limits(true);
         const int all = play::edit_catalogue(false), magic = play::edit_catalogue(true);
         printf("  EDIT catalogue: %d items, %d magic\n", all, magic);
-        for (int k = 0; k < magic && k < 6; ++k) { char nm[48]; play::edit_catalogue_name(k, nm, sizeof nm); printf("    magic %d [%s]\n", k, nm); }
+        for (int k = 0; k < magic && (k < 6 || getenv("EDITLISTALL")); ++k) { char nm[48]; play::edit_catalogue_name(k, nm, sizeof nm); printf("    magic %d [%s]\n", k, nm); }
         printf("  EDIT find 'S': %d\n", play::edit_catalogue_find('S'));
         char why[64];
-        const int add = getenv("EDITADD") ? atoi(getenv("EDITADD")) : 0;
-        printf("  EDIT add magic %d: %d [%s]\n", add, (int)play::edit_catalogue_add(m, add, why, sizeof why), why);
-        const int last = play::edit_items(m) - 1;
-        printf("  EDIT ready it: %d [%s]\n", (int)play::edit_item_act(m, last, play::ItemAct::Ready, why, sizeof why), why);
+        // EDITUNREADY=k: item k put away first (Ready again on a readied item)
+        if (getenv("EDITUNREADY"))
+            printf("  EDIT put away %d: %d [%s]\n", atoi(getenv("EDITUNREADY")),
+                   (int)play::edit_item_act(m, atoi(getenv("EDITUNREADY")), play::ItemAct::Ready, why, sizeof why), why);
+        // EDITADD=n[,n...]: those magic items added and readied, one after another
+        for (const char* q = getenv("EDITADD") ? getenv("EDITADD") : "0"; q; q = strchr(q, ',') ? strchr(q, ',') + 1 : nullptr) {
+            const int add = atoi(q);
+            printf("  EDIT add magic %d: %d [%s]\n", add, (int)play::edit_catalogue_add(m, add, why, sizeof why), why);
+            const int last = play::edit_items(m) - 1;
+            printf("  EDIT ready it: %d [%s]\n", (int)play::edit_item_act(m, last, play::ItemAct::Ready, why, sizeof why), why);
+        }
         for (int k = 0; k < play::edit_items(m); ++k) {
             play::EditItem it;
             if (play::edit_item(m, k, it)) printf("    item %d %s%s%s x%d [%s]\n", k, it.readied ? "R" : "-", it.cursed ? "C" : "-", it.unknown ? "?" : "-", it.count, it.name);
