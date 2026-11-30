@@ -57,6 +57,9 @@ public:
     // The gap that is a word space, as a part of the letters' size (0.2; the cluebooks' keys 0.1 - their OCR layers
     // draw words a little closer than Times' widths say)
     void set_space_gap(float g);
+    // A gap of more than g letters' sizes between two glyphs on one baseline starts a new line (0, the default: never)
+    // - a cluebook's map labels beside a column of text, the OCR's one line across both
+    void set_column_gap(float g);
 
     struct Impl;
 

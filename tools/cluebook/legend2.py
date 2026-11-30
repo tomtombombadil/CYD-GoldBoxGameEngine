@@ -18,6 +18,8 @@ STOP = {'Key', 'KEY', 'Wall', 'Door', 'Secret', 'Impassable', 'Rubble', 'Archway
         'Teleporter', 'Pit', 'The', 'Blocked', 'Window', 'Clawed', 'Fort', 'Water', 'Deep', 'Beyond', 'Magic',
         'Impenetrable', 'Forest', 'of', 'Trees', 'False', 'One', 'Way', 'One-Way', 'Stepped', 'Portal', 'or', 'Gate',
         'Passage', 'Passageway', 'Walls', 'Doors', 'Inaccessible', 'Wall-', 'Exit', 'Entrance', ''}
+# The last page of a book's areas (the pages after: hints, tables - never a key)
+LAST = {'DeathKnightsOfKrynn': 22, 'PoolOfRadiance': 28}
 LABEL = re.compile(r'^(\d{1,2})([a-z])?$')
 
 
@@ -167,10 +169,28 @@ def legend(rows, pdf, p0, p1):
         if flat.startswith('synopsis'):
             cur = None
             title = text(stream[i - 1][1]) if i else ''
+            # (a note between the heading and its Synopsis - Death Knights' "Special Note": the heading a few
+            # lines up, in its larger type)
+            lp = stream[i - 1][1] if i else None
+            for k in (range(i - 2, max(-1, i - 8), -1) if lp and lp['y1'] - lp['y0'] <= 1.12 * lp['body'] else ()):
+                lk = stream[k][1]
+                if stream[k][0] == p and lk['y1'] - lk['y0'] > 1.12 * lk['body'] and re.match(r'^\w{1,2}\.? ', text(lk)):
+                    title = text(lk)
+                    break
             sections.append({'title': title, 'page': p, 'entries': [], 'open': False})
             continue
-        if flat.startswith('maplocations') or flat.startswith('maplocation'):
-            if not sections: sections.append({'title': '', 'page': p, 'entries': [], 'open': False})
+        if cur is not None and (re.match(r'^(finale|w?hereyoucanrest|thestoryline)', flat) or
+                                (len(l['w']) >= 2 and len(flat) > 8 and t.upper() == t and not LABEL.match(t.split()[0]))):
+            cur = None      # (Pool of Radiance's "Finale:" / "Where You Can Rest" after the last entry, a page's
+            continue        # heading in capitals)
+        if re.match(r'^map(lo|l0)', flat) and len(flat) <= 16:     # (and the OCR's "Map LOcauons")
+            if not sections or sections[-1]['open']:
+                # (no Synopsis before it - Pool of Radiance's "Storyline", its drop capital garbled: a section of
+                # its own, named by its page's heading - the page's first line in a larger type)
+                hd = [l2 for (p2, l2) in stream if p2 == p and 2.2 * l2['body'] > l2['y1'] - l2['y0'] > 1.12 * l2['body'] and
+                      re.search(r'[A-Za-z]{3}', text(l2)) and l2['y0'] < 80]
+                sections.append({'title': text(min(hd, key=lambda l2: (l2['y0'], l2['x0']))) if hd else '',
+                                 'page': p, 'entries': [], 'open': False})
             sections[-1]['open'] = True
             cur = None
             continue
@@ -179,6 +199,21 @@ def legend(rows, pdf, p0, p1):
         ws_ = [w[4] for w in l['w']]
         # (the OCR's ways with a number: "1 0" for 10; "14 & 15" one entry for two)
         alias = None
+        # (Death Knights' / Pool of Radiance's "8." and "10 ." - the number's full stop, glued or apart)
+        if len(ws_) > 2 and re.match(r'^\d{1,2}$', ws_[0]) and ws_[1] == '.':
+            ws_ = [ws_[0]] + ws_[2:]
+        elif len(ws_) > 2 and re.match(r'^\d{1,2},$', ws_[0]) and LABEL.match(ws_[1].rstrip('.')) and ws_[1].endswith('.'):
+            ws_ = [ws_[0], ws_[1].rstrip('.')] + ws_[2:]       # (Pool of Radiance's "2, 8." - the alias below)
+        elif len(ws_) > 1 and re.match(r'^\d{1,2}[A-Z]\.$', ws_[0]) and ws_[1][:1].isupper():
+            ws_ = [ws_[0][:-2]] + ws_[1:]      # (the OCR's "4E." for "4.")
+        elif len(ws_) > 1 and re.match(r'^\d{1,2}[a-z]?\.$', ws_[0]):
+            ws_ = [ws_[0][:-1]] + ws_[1:]
+        elif len(ws_) > 1 and re.match(r'^\d{1,2},$', ws_[0]) and ws_[1][:1].isupper():
+            ws_ = [ws_[0][:-1]] + ws_[1:]      # (the OCR's "1," for "1.")
+        rng = None
+        if len(ws_) > 1 and re.match(r'^\d{1,2}-\d{1,2}\.?$', ws_[0]):
+            rng = ws_[0].rstrip('.')            # ("6-8." one entry for three)
+            ws_ = [rng.split('-')[0]] + ws_[1:]
         if len(ws_) > 2 and re.match(r'^\d$', ws_[0]) and re.match(r'^\d$', ws_[1]):
             ws_ = [ws_[0] + ws_[1]] + ws_[2:]
         if len(ws_) > 3 and LABEL.match(ws_[0]) and ws_[1] in ('&', 'and', '-') and LABEL.match(ws_[2]):
@@ -191,19 +226,28 @@ def legend(rows, pdf, p0, p1):
             a, b = ws_[0].split(',')
             alias = b
             ws_ = [a] + ws_[1:]
+        nums = [int(re.findall(r'\d+', e['n'])[-1]) for e in es if e['n'] and re.search(r'\d', e['n'])]
+        last = nums[-1] if nums else 0
+        # (the OCR's doubled digit - Pool of Radiance's "44." after 3)
+        if ws_ and re.match(r'^(\d)\1$', ws_[0]) and int(ws_[0][0]) == last + 1:
+            ws_ = [ws_[0][0]] + ws_[1:]
+        if len(ws_) > 2 and ws_[0] in ('A', 'Al') and ws_[1] == '.' and last == 3:
+            ws_ = ['4'] + ws_[2:]               # (the OCR's "Al ." for "4.")
         first = ws_[0] if ws_ else ''
         m = LABEL.match(first)
-        nums = [int(re.match(r'\d+', e['n']).group(0)) for e in es if e['n']]
-        last = nums[-1] if nums else 0
         second = ws_[1] if len(ws_) > 1 else ''
         hh = l['y1'] - l['y0']
         prev = cur['boxes'][-1] if cur and cur['boxes'] else None
         para = prev is not None and prev[0] == p and abs(prev[1] - l['x0']) < 14 and \
             0.45 * hh <= l['y0'] - prev[4] < 3 * hh
-        if m and second and ((second[0].isupper() and (len(second.strip('.,:;')) >= 2 or second in ('A', 'I'))) or second[0] in '-"(') and \
+        if m and second and second.strip('.,:;') not in ('KEY', 'Key') and ((second[0].isupper() and (len(second.strip('.,:;')) >= 2 or second in ('A', 'I'))) or second[0] in '-"(' or
+                       (int(m.group(1)) == last + 1 and re.match(r'^[a-z]{3}', second))) and \
                 (last < int(m.group(1)) <= last + 8 or (int(m.group(1)) == last and m.group(2))):
-            cur = {'n': m.group(1) + (m.group(2) or ''), 'boxes': [], 'text': ''}
+            cur = {'n': rng or (m.group(1) + (m.group(2) or '')), 'boxes': [], 'text': ''}
             if alias: cur['alias'] = alias
+            es.append(cur)
+        elif len(ws_) > 1 and ws_[0] == 'X.' and ws_[1][:1].isupper() and not ws_[1].isupper() and es:
+            cur = {'n': 'X', 'boxes': [], 'text': ''}      # (Death Knights' Kalaman: an X on the map)
             es.append(cur)
         elif re.match(r'^\d{1,3}$', t.strip()):
             continue    # (a page number)
@@ -232,7 +276,7 @@ def legend(rows, pdf, p0, p1):
         s.pop('open')
         # (the unnumbered paragraphs: where as many come between two numbers as the numbers leave out, those
         # entries in order; else each the entry before it going on)
-        es, out = s['entries'], []
+        es, out = [e for e in s['entries'] if e['boxes']], []
         i = 0
         while i < len(es):
             e = es[i]
@@ -242,8 +286,8 @@ def legend(rows, pdf, p0, p1):
                 continue
             j = i
             while j < len(es) and es[j]['n'] is None: j += 1
-            a = int(re.match(r'\d+', out[-1]['n']).group(0)) if out else 0
-            b = int(re.match(r'\d+', es[j]['n']).group(0)) if j < len(es) else None
+            a = int(re.findall(r'\d+', out[-1]['n'])[-1]) if out and re.search(r'\d', out[-1]['n']) else 0
+            b = int(re.match(r'\d+', es[j]['n']).group(0)) if j < len(es) and es[j]['n'][:1].isdigit() else None
             run = es[i:j]
             if b is not None and b - a - 1 == len(run) and a:
                 for k, r in enumerate(run):
@@ -277,7 +321,7 @@ if __name__ == '__main__':
     books = tables(sys.argv[1])
     game, pdf = sys.argv[2], sys.argv[3]
     n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout)[1])
-    p0, p1 = (int(sys.argv[4]), int(sys.argv[5])) if len(sys.argv) > 5 else (1, n)
+    p0, p1 = (int(sys.argv[4]), int(sys.argv[5])) if len(sys.argv) > 5 else (1, LAST.get(game, n))
     secs = legend(books[game]['rows'] if game in books else [], pdf, p0, p1)
     json.dump(secs, open(f'legend_{game}.json', 'w'), indent=0)
     for s in secs:

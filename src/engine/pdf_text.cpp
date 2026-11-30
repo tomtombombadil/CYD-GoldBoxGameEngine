@@ -405,6 +405,7 @@ struct CMap : inflate::Output {
 
 struct TextReader::Impl : inflate::Output {
     float space_gap = 0.2f;     // (set_space_gap)
+    float column_gap = 0;       // (set_column_gap; 0: none)
     Obj*     a = nullptr;
     Obj*     b = nullptr;
     uint8_t* window = nullptr;
@@ -780,7 +781,8 @@ struct TextReader::Impl : inflate::Output {
         const float em = size > 0.5f ? size : 0.5f;
         if (have_line) {
             const float dy = std::fabs(y - ly);
-            const bool new_line = dy > 0.4f * (em > lsize ? em : lsize) || x0 < lx_end - 1.5f * em;
+            const bool new_line = dy > 0.4f * (em > lsize ? em : lsize) || x0 < lx_end - 1.5f * em ||
+                                  (column_gap > 0 && !space && x0 - lx_end > column_gap * em);
             if (new_line) flush_line();
         }
         if (!have_line) {
@@ -1165,6 +1167,11 @@ TextReader::~TextReader() { delete d_; }
 
 bool TextReader::ok() const { return d_ && d_->a && d_->b && d_->window; }
 bool TextReader::no_memory() const { return !ok() || d_->no_mem; }
+void TextReader::set_column_gap(float g)
+{
+    if (d_) d_->column_gap = g;
+}
+
 void TextReader::set_space_gap(float g)
 {
     if (d_) d_->space_gap = g;

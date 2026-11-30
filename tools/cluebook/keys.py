@@ -21,10 +21,21 @@ MAPS = {
     'DarkQueenOfKrynn': {'Naulidis': [[255, 14]]},      # (Naulidis and Celanost Ruin are one map, its Celanost piece drawn)
     'PoolsOfDarkness': {'Fire Giant Cave': [[1, 32]], "Kalistes' Parlor": [[1, 82], [1, 84]]},
     'ChampionsOfKrynn': {'K. Neraka Prison': [[2, 66]], 'L. Sanction Docks': [[3, 80]]},
+    # (Death Knights: the maps the table names none for; the Fun House a piece of map 83 - its heading the OCR read
+    # as the key's words over it)
+    'DeathKnightsOfKrynn': {'E. Throtl Keep': [[2, 51]], 'G. Turef': [[2, 67]], 'L. Dragon Pit': [[2, 50]],
+                            'S. Dargaard Keep -Third Floor': [[3, 98]], '10 KEY M [I]': [[3, 83, 0, 8, 8, 16]]},
 }
+
+# Books whose sections' headings don't name their maps: a section's maps are those drawn on its page
+PAGEJOIN = {'PoolOfRadiance'}
 
 # Entries the text layer misleads (checked by eye on the pages): (section heading, label) -> its boxes
 FIX = {
+    'PoolOfRadiance': {
+        # (Yarash's Office: two lines the OCR made one, round a symbol - taken for another size of type)
+        ('The fast way through the maze: Move', '4'): [[19, 591.0, 256.9, 755.8, 344.1]],
+    },
     'DarkQueenOfKrynn': {
         # (the Taladas Overland's heading and text run on under it in the same column, the same size of type)
         ('Naulidis', '26'): [[8, 23.0, 221.9, 187.0, 311.0]],
@@ -78,12 +89,23 @@ def names(tables_cpp, game, pdf=None):
     return out
 
 
+def s_fixed(game, o):
+    """the section's maps given by MAPS with a rectangle: kept, the rest of the map other places'"""
+    return any(len(k) > 2 for k in MAPS.get(game, {}).get(o['title'], []))
+
+
 def join(tables_cpp, game, pdf):
     book = tables(tables_cpp)[game]
     nm = names(tables_cpp, game, pdf)
     secs = json.load(open(f'legend_{game}.json'))
     pages = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout)[1])
     maps = sorted({(r['geo'], r['block']) for r in book['rows'] if r['page']})
+    maps_in_order, pages_of = [], {}
+    for r in book['rows']:
+        if not r['page']: continue
+        k = (r['geo'], r['block'])
+        if k not in maps_in_order: maps_in_order.append(k)
+        pages_of.setdefault(k, set()).add(r['page'])
     out = []
     for s in secs:
         t = norm(s['title'])
@@ -97,11 +119,20 @@ def join(tables_cpp, game, pdf):
                 if difflib.SequenceMatcher(None, t, n).ratio() >= 0.85: exact.append((k, rects))
                 elif difflib.SequenceMatcher(None, t, n[:len(t)]).ratio() > 0.85: prefix.append((k, rects))
         got = exact or prefix
+        if game in PAGEJOIN:
+            # (no name to go by - Pool of Radiance's headings: the maps drawn on the section's page, else the page
+            # before; two sections and two maps on a page, in order)
+            on = [k for k in maps_in_order if s['page'] in pages_of[k]] or \
+                [k for k in maps_in_order if s['page'] - 1 in pages_of[k]]
+            sib = [x for x in secs if x['page'] == s['page']]
+            if len(sib) == len(on) and len(on) > 1: on = [on[sib.index(s)]]
+            got = [(k, [r for rs in nm.get(k, {}).values() for r in rs] if len(nm.get(k, {})) > 1 else []) for k in on]
         hit = []
         for k, rects in got:
             for r in (rects or [None]):
                 if [list(k), r] not in hit: hit.append([list(k), r])
-        if s['title'] in MAPS.get(game, {}): hit = [[k, None] for k in MAPS[game][s['title']]]
+        if s['title'] in MAPS.get(game, {}):
+            hit = [[k[:2], k[2:] or None] for k in MAPS[game][s['title']]]
         fix = FIX.get(game, {})
         out.append({'title': s['title'], 'maps': hit,
                     'entries': [dict({'n': e['n'], 'boxes': fix.get((s['title'], e['n']), e['boxes'])},
@@ -113,7 +144,7 @@ def join(tables_cpp, game, pdf):
     for o in out:
         m = []
         for k, r in o['maps']:
-            r = r if count[tuple(k)] > 1 else None
+            r = r if count[tuple(k)] > 1 or (s_fixed(game, o) and r) else None
             if [k, r] not in m: m.append([k, r])
         o['maps'] = m
     info = subprocess.run(['pdfinfo', '-f', '1', '-l', str(pages), pdf], capture_output=True, text=True).stdout

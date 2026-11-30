@@ -239,12 +239,22 @@ void box_text(const pdf::TextLine* lines, int n, const float box[4], const char*
         for (int c = 0; c < len && o + 1 < cap; ++c) out[o++] = t[c];
     }
     out[o] = 0;
-    // (the entry's own number first: gone - and the OCR's ways with it: "1 0", "14 & 15", "16,17")
-    if (label[0] && out[0] == label[0]) {
+    // (the entry's own number first: gone - and the OCR's ways with it: "1 0", "14 & 15", "16,17", Death Knights'
+    // "8." / "10 ." / "1," / "6-8.")
+    if (isalpha(static_cast<unsigned char>(label[0])) && out[0] == label[0] && (out[1] == '.' || out[1] == ' ')) {
+        // (a letter's entry - Death Knights' Kalaman "X.")
+        size_t p = 1;
+        while (out[p] == '.' || out[p] == ' ') ++p;
+        memmove(out, out + p, strlen(out + p) + 1);
+    } else if (label[0] && out[0] == label[0]) {
         size_t p = 0;
         for (;;) {
             size_t q = p;
             while (out[q] && (isdigit(static_cast<unsigned char>(out[q])) || out[q] == ',' || out[q] == '&' ||
+                              out[q] == '.' || (out[q] == '-' && q > p) ||
+                              // (the OCR's "4E." for "4.")
+                              (isupper(static_cast<unsigned char>(out[q])) && q > p &&
+                               isdigit(static_cast<unsigned char>(out[q - 1])) && out[q + 1] == '.') ||
                               (q == p && islower(static_cast<unsigned char>(out[q])) && q > 0 && isdigit(static_cast<unsigned char>(out[q - 1])))))
                 ++q;
             if (q == p || (out[q] != ' ' && out[q] != 0)) break;
@@ -508,6 +518,77 @@ const KeyFix kKeyFixes[] = {
     {games::Game::Unknown, "coffinsare", "coffins are"},
     {games::Game::Unknown, "guarddestroy", "guard destroy"},
     {games::Game::Unknown, "magicusers", "magic-users"},
+    {games::Game::Unknown, "I fthe", "If the"},
+    {games::Game::Unknown, "I f", "If"},
+    {games::Game::Unknown, "offwith", "off with"},
+    {games::Game::Unknown, "opensthe", "opens the"},
+    {games::Game::PoolOfRadiance, "causetrouble", "cause trouble"},
+    {games::Game::PoolOfRadiance, "himI", "him!"},
+    {games::Game::PoolOfRadiance, "southem", "southern"},
+    {games::Game::PoolOfRadiance, "Dueling 6e", "Dueling &"},
+    {games::Game::PoolOfRadiance, "healing services are available hare", "healing services are available here"},
+    {games::Game::PoolOfRadiance, "available hare", "available here"},
+    {games::Game::PoolOfRadiance, "Ohio", "Ohlo"},
+    {games::Game::PoolOfRadiance, "coming-0fage", "coming-of-age"},
+    {games::Game::PoolOfRadiance, "Fen-an", "Ferran"},
+    {games::Game::PoolOfRadiance, "a(Ijacent", "adjacent"},
+    {games::Game::PoolOfRadiance, "basillsk", "basilisk"},
+    {games::Game::PoolOfRadiance, "Saving 'Ihmws", "Saving Throws"},
+    {games::Game::PoolOfRadiance, "Cadoma", "Cadorna"},
+    {games::Game::PoolOfRadiance, "thetreasure", "the treasure"},
+    {games::Game::PoolOfRadiance, "11-Mater", "Ilmater"},
+    {games::Game::PoolOfRadiance, "II-Mater", "Ilmater"},
+    {games::Game::PoolOfRadiance, "Dry WI-11", "Dry Well"},
+    {games::Game::PoolOfRadiance, "Treasure Is", "Treasure is"},
+    {games::Game::PoolOfRadiance, "In the slums", "in the slums"},
+    {games::Game::PoolOfRadiance, "important due", "important clue"},
+    {games::Game::PoolOfRadiance, "A due", "A clue"},
+    {games::Game::PoolOfRadiance, "Ifyou", "If you"},
+    {games::Game::PoolOfRadiance, "Entrance:.A", "Entrance: A"},
+    {games::Game::PoolOfRadiance, "entrance.'He", "entrance. He"},
+    {games::Game::PoolOfRadiance, "halfthe", "half the"},
+    {games::Game::PoolOfRadiance, "In the guild", "in the guild"},
+    {games::Game::PoolOfRadiance, "A Fair of'Ibieves", "A Pair of Thieves"},
+    {games::Game::PoolOfRadiance, "tojoin", "to join"},
+    {games::Game::PoolOfRadiance, "fair caskets", "four caskets"},
+    {games::Game::PoolOfRadiance, "ofthieves'", "of thieves'"},
+    {games::Game::PoolOfRadiance, "denheer!s'", "Denheeris'"},
+    {games::Game::PoolOfRadiance, "denheeris", "Denheeris"},
+    {games::Game::PoolOfRadiance, "the but you", "the hut you"},
+    {games::Game::PoolOfRadiance, "wyvem", "wyvern"},
+    {games::Game::PoolOfRadiance, "Frincess", "Princess"},
+    {games::Game::PoolOfRadiance, "efreeti bot tie. lie", "efreeti bottle. Lie"},
+    {games::Game::PoolOfRadiance, "lizard Men", "Lizard Men"},
+    {games::Game::PoolOfRadiance, "Aju-ju", "A ju-ju"},
+    {games::Game::PoolOfRadiance, "lbrow", "Throw"},
+    {games::Game::PoolOfRadiance, "both tows", "both towers"},
+    {games::Game::PoolOfRadiance, "Ibis area", "This area"},
+    {games::Game::PoolOfRadiance, "into wing you", "into giving you"},
+    {games::Game::PoolOfRadiance, "Al. Cell", "Cell"},
+    {games::Game::PoolOfRadiance, "Banacks", "Barracks"},
+    {games::Game::PoolOfRadiance, "Merchant In Wagon", "Merchant in Wagon"},
+    {games::Game::PoolOfRadiance, "sleeping Inside", "sleeping inside"},
+    {games::Game::PoolOfRadiance, "wander !n", "wander in"},
+    {games::Game::DeathKnightsOfKrynn, "nighta", "night a"},
+    {games::Game::DeathKnightsOfKrynn, "CGarren", "Garren"},
+    {games::Game::DeathKnightsOfKrynn, "C/arren", "Garren"},
+    {games::Game::DeathKnightsOfKrynn, "some toot", "some loot"},
+    {games::Game::DeathKnightsOfKrynn, "aban-, doned", "abandoned"},
+    {games::Game::DeathKnightsOfKrynn, "leverraises", "lever raises"},
+    {games::Game::DeathKnightsOfKrynn, "a peas", "a geas"},
+    {games::Game::DeathKnightsOfKrynn, "Vndead", "Undead"},
+    {games::Game::DeathKnightsOfKrynn, "location 14J", "location 14.)"},
+    {games::Game::DeathKnightsOfKrynn, "location b", "location 6"},
+    {games::Game::DeathKnightsOfKrynn, "Wghts", "Wights"},
+    {games::Game::DeathKnightsOfKrynn, "cant", "can't"},
+    {games::Game::DeathKnightsOfKrynn, "wont", "won't"},
+    {games::Game::DeathKnightsOfKrynn, "Resh golems", "Flesh golems"},
+    {games::Game::DeathKnightsOfKrynn, "Strum", "Sturm"},
+    {games::Game::DeathKnightsOfKrynn, "CONCGRATVLATIONS", "CONGRATULATIONS"},
+    {games::Game::DeathKnightsOfKrynn, "11 th", "11th"},
+    {games::Game::DeathKnightsOfKrynn, "Clerist'sTower", "Clerist's Tower"},
+    {games::Game::DeathKnightsOfKrynn, "Clerists Tower", "Clerist's Tower"},
+    {games::Game::DeathKnightsOfKrynn, "Sebas ASIMOOT", "Sebas Astmoor"},
     {games::Game::DarkQueenOfKrynn, "drag ons", "dragons"},
     {games::Game::DarkQueenOfKrynn, "Bali+4", "flail +4"},
     {games::Game::DarkQueenOfKrynn, "Ajunior priest of Kith", "A junior priest of Hith"},
@@ -646,6 +727,7 @@ void read_keys(games::Game game, int n_pages, dax::ByteSource& src, pdf::Doc& do
     }
     int cur = 0;
     text.set_space_gap(0.1f);
+    text.set_column_gap(3.0f);
     for (int i = 0; i < kb->nkeys;) {
         const Key& k = kb->keys[i];
         words[0] = 0;
@@ -674,6 +756,7 @@ void read_keys(games::Game game, int n_pages, dax::ByteSource& src, pdf::Doc& do
         i = j;
     }
     text.set_space_gap(0.2f);
+    text.set_column_gap(0);
     delete pl;
     free(words);
     free(part);

@@ -10698,6 +10698,17 @@ static void test_cluebook()
         char out[128];
         cluebook::box_text(l, 4, box, "3", out, sizeof out);
         CHECK(strcmp(out, "An old woman and child are burying their relatives.") == 0);
+        // (Death Knights' numbers: "10 .", "6-8.", "1,", "X.")
+        const char* nums[5][3] = {{"10 . The inn.", "10", "The inn."}, {"6-8. Undead.", "6-8", "Undead."},
+                                  {"1, The gate.", "1", "The gate."}, {"X. After it.", "X", "After it."}, {"4E. The Auction.", "4", "The Auction."}};
+        for (auto& nn : nums) {
+            pdf::TextLine one = l[0];
+            one.text = nn[0];
+            one.len = static_cast<int>(strlen(nn[0]));
+            one.y = 500;
+            cluebook::box_text(&one, 1, box, nn[1], out, sizeof out);
+            CHECK(strcmp(out, nn[2]) == 0);
+        }
         for (int b = 0; b < cluebook::kBookCount; ++b)
             if (cluebook::kBooks[b].game != games::Game::DarkQueenOfKrynn)
                 for (int i = 0; i < cluebook::kBooks[b].n; ++i)
