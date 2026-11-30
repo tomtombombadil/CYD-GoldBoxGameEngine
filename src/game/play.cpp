@@ -9,6 +9,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <algorithm>
 #include <new>
 
 #include "app/features.h"
@@ -15375,7 +15376,10 @@ struct Host : ecl::Host {
             f.close();
         }
         d->save.look = static_cast<uint16_t>(look);
-        d->save.look_slot = 1;
+        // (the .PTY's word after the look - DS 0xA9FA - is 0 in the original's own saves after a LOAD FILES
+        // (DOSBox, Phlan); with 1 its load stops at "Unable to load 1 from 8x8d0" - every save of ours
+        // until v0.241.0)
+        d->save.look_slot = 0;
         plat::log("[play] look %d: %d wall sets, tiles %s\n", look, n, tiles ? "ok" : "missing");
     }
     // Treasures (op 0x42): a wall slot's block - its walls now, its tiles
@@ -19146,10 +19150,149 @@ void cheat_sanctuary(pic::Canvas& c)
 }
 
 #include "play_quick.inc"
+#include "play_edit.inc"
 
 } // namespace
 
 bool quick_ready() { return qa_ready(); }
+
+// The Character Editor (play_edit.inc; play.h)
+bool edit_ready() { return d && cheats_ready() && pt && pt->count > 0; }
+bool edit_begin() { return d && ed_begin(); }
+void edit_end(bool keep) { ed_end_session(keep); }
+void edit_set_limits(bool game)
+{
+    if (ed) ed->game = game;
+}
+bool edit_game_limits() { return !ed || ed->game; }
+int  edit_members() { return ed && pt ? pt->count : 0; }
+bool edit_member_name(int m, char* out, size_t cap)
+{
+    const party::Character* c = ed_ch(m);
+    if (!c) return false;
+    c->name(out, cap);
+    return true;
+}
+bool edit_set_name(int m, const char* name)
+{
+    party::Character* c = ed_ch(m);
+    if (!c || !name || !name[0]) return false;
+    create::set_name(*c, name);
+    return true;
+}
+int edit_fields(int m)
+{
+    const party::Character* c = ed_ch(m);
+    uint8_t ids[32];
+    return c ? ed_list(*c, ids) : 0;
+}
+bool edit_field(int m, int f, EditField& out)
+{
+    const party::Character* c = ed_ch(m);
+    const int id = c ? ed_id(*c, f) : -1;
+    if (id < 0) return false;
+    ed_label(id, out.label, sizeof out.label);
+    ed_shown(*c, id, out.shown, sizeof out.shown);
+    out.value = ed_get(*c, id);
+    ed_bounds(*c, id, out.lo, out.hi);
+    out.kind = id == kEdCond ? EditKind::Choice : EditKind::Number;
+    out.big = id == kEdExp || (id >= kEdCoin && id < kEdCoin + 7) ? 1 : 0;
+    return true;
+}
+bool edit_step(int m, int f, int dir) { return ed && ed_step(m, f, dir); }
+bool edit_set(int m, int f, int32_t v) { return ed && ed_set(m, f, v); }
+// (the effects the game names - its Effects screen's list; the unnamed ones are the game's own workings, a race's
+// or an item's, and are left as they are)
+int ed_effect_at(const party::Character& c, int k, char* name, size_t cap)
+{
+    if (!mrules && !load_magic()) return -1;
+    for (int i = 0; i < c.n_affects; ++i) {
+        char nm[48];
+        effect_name(c.affects[i][0], nm, sizeof nm);
+        if (!nm[0]) continue;
+        if (k-- == 0) {
+            if (name) snprintf(name, cap, "%s", nm);
+            return i;
+        }
+    }
+    return -1;
+}
+int edit_effects(int m)
+{
+    const party::Character* c = ed_ch(m);
+    int n = 0;
+    while (c && ed_effect_at(*c, n, nullptr, 0) >= 0) ++n;
+    return n;
+}
+bool edit_effect_name(int m, int k, char* out, size_t cap)
+{
+    out[0] = 0;
+    const party::Character* c = ed_ch(m);
+    return c && k >= 0 && ed_effect_at(*c, k, out, cap) >= 0;
+}
+bool edit_effect_remove(int m, int k)
+{
+    party::Character* c = ed_ch(m);
+    const int i = c && k >= 0 ? ed_effect_at(*c, k, nullptr, 0) : -1;
+    if (i < 0) return false;
+    memmove(c->affects[i], c->affects[i + 1], static_cast<size_t>(c->n_affects - i - 1) * party::kAffectSize);
+    --c->n_affects;
+    rules::recalc(*c, *names, d->facts);
+    return true;
+}
+int edit_items(int m)
+{
+    const party::Character* c = ed_ch(m);
+    return c ? c->n_items : 0;
+}
+bool edit_item(int m, int k, EditItem& out)
+{
+    const party::Character* c = ed_ch(m);
+    if (!c || k < 0 || k >= c->n_items) return false;
+    const items::Item it{c->items[k]};
+    names->name(it, out.name, sizeof out.name);
+    out.readied = it.readied();
+    out.cursed = it.cursed();
+    out.unknown = (it.hidden() & 7) != 0;
+    out.count = it.count();
+    return true;
+}
+bool edit_item_act(int m, int k, ItemAct a, char* why, size_t cap) { return ed && ed_item_act(m, k, a, why, cap); }
+bool edit_catalogue_prepare() { return d && names && ed_cat_make(); }
+int  edit_catalogue(bool magic_only) { return ed_cat_open(magic_only); }
+bool edit_catalogue_name(int k, char* out, size_t cap) { return ed_cat_name(k, out, cap); }
+int  edit_catalogue_find(char letter) { return ed_cat_find(letter); }
+bool edit_catalogue_add(int m, int k, char* why, size_t cap) { return ed && ed_cat_add(m, k, why, cap); }
+// (the spells: the book's and the ones a member could learn now - magic::known / learnable, the game's own
+// rule tables; names from the magic tables)
+int ed_spells(int m, bool book, uint8_t* ids, int cap)
+{
+    const party::Character* c = ed_ch(m);
+    if (!c || !ed->rules || (!mrules && !load_magic())) return 0;
+    return book ? magic::known(*c, ed->rules->tables, ids, cap) : magic::learnable(*c, ed->rules->tables, ids, cap);
+}
+int edit_spells(int m, bool book)
+{
+    uint8_t ids[160];
+    return ed ? ed_spells(m, book, ids, sizeof ids) : 0;
+}
+bool edit_spell_name(int m, bool book, int k, char* out, size_t cap)
+{
+    out[0] = 0;
+    uint8_t ids[160];
+    const int n = ed ? ed_spells(m, book, ids, sizeof ids) : 0;
+    if (k < 0 || k >= n) return false;
+    snprintf(out, cap, "%s", spell_name(ids[k]));
+    return true;
+}
+bool edit_spell_learn(int m, int k)
+{
+    uint8_t ids[160];
+    const int n = ed ? ed_spells(m, false, ids, sizeof ids) : 0;
+    if (k < 0 || k >= n) return false;
+    magic::learn(*ed_ch(m), ids[k]);
+    return true;
+}
 int quick_begin() { return qa_begin(); }
 bool quick_name(int r, char* out, size_t cap)
 {

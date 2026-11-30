@@ -1,0 +1,687 @@
+// The Character Editor (Tom, 2026-11-29: "alter stats, HP, XP, name, add / remove / ready / unready
+// equipment, even making magic items available"): the engine's part - the front ends draw the page over
+// play::edit_* (play.h; docs/character_editor.md). Part of play.cpp (included inside its anonymous
+// namespace, after play_quick.inc).
+//
+// A session (edit_begin .. edit_end) keeps a copy of the party for Undo All and the game's rule tables
+// (Making, as Modify's) for the game limits. Every change goes straight into the party and is followed by
+// the game's own recalculation (create::modify_done for the class values, rules::recalc for the figures
+// the stats and items give), so the next save writes it as the game would.
+//
+// Limits (Tom, 2026-11-29): game - the game's own bounds where it has them (stats and maximum hit points
+// by Modify's routines, levels to the game's last, experience to what that level needs); none - the
+// field's storage (a byte 0-255, a word 0-65535, experience 0x7FFFFFFF). Race and class never change.
+
+struct EdState {
+    party::Character* undo = nullptr;   // the party as it was (count members)
+    int      undo_n = 0;
+    Making*  rules = nullptr;           // the game's rule tables (Modify's)
+    bool     game = true;               // game limits
+    int      keep_hp = 0;               // (create::g_modify_keep_hp as it was)
+    // The catalogue: the file's records in name order; the magic ones' places (edit_catalogue(true))
+    int      cat_n = 0;
+    uint16_t* view = nullptr;           // the list shown: places in the file
+    int      view_n = 0;
+};
+EdState* ed = nullptr;
+void ed_end_session(bool keep);
+
+enum EdField : uint8_t {
+    kEdStat = 0,                        // 0-5: Str Int Wis Dex Con Cha
+    kEdStr00 = 6, kEdHp = 7, kEdHpMax = 8, kEdExp = 9,
+    kEdLevel = 10,                      // 10-17: the class's level (cleric 0 ... monk / knight 7)
+    kEdCoin = 18,                       // 18-24: the coins (the game's own kinds)
+    kEdAge = 25, kEdCond = 26,
+};
+
+party::Character* ed_ch(int m) { return ed && pt && m >= 0 && m < pt->count ? &pt->m[m] : nullptr; }
+
+const char* ed_coin_name(int k) { return name_of(d->money[0], 11, 7, k); }
+
+// The fields a member shows (ids), in order
+int ed_list(const party::Character& c, uint8_t* out)
+{
+    int n = 0;
+    for (int s = 0; s < 6; ++s) out[n++] = static_cast<uint8_t>(kEdStat + s);
+    if (!ed->game) out[n++] = kEdStr00;
+    out[n++] = kEdHp;
+    out[n++] = kEdHpMax;
+    out[n++] = kEdExp;
+    for (int k = 0; k < 8; ++k)
+        if (c.level(k) > 0) out[n++] = static_cast<uint8_t>(kEdLevel + k);
+    for (int k = 0; k < 7; ++k)
+        if (ed_coin_name(k)[0]) out[n++] = static_cast<uint8_t>(kEdCoin + k);
+    out[n++] = kEdAge;
+    out[n++] = kEdCond;
+    return n;
+}
+
+int ed_id(const party::Character& c, int f)
+{
+    uint8_t ids[32];
+    const int n = ed_list(c, ids);
+    return f >= 0 && f < n ? ids[f] : -1;
+}
+
+// The class values follow (spell slots, thief skills, saves, the rolled hit points), then the figures
+void ed_recompute(party::Character& c)
+{
+    if (ed->rules) create::modify_done(c, ed->rules->tables, ed->rules->facts);
+    rules::recalc(c, *names, d->facts);
+}
+
+int32_t ed_get(const party::Character& c, int id)
+{
+    if (id < 6) return c.rec[0x10 + id * 2];             // (its own value - the in-use one follows it)
+    if (id == kEdStr00) return c.rec[0x1D];
+    if (id == kEdHp) return c.hp();
+    if (id == kEdHpMax) return c.hp_max();
+    if (id == kEdExp) return static_cast<int32_t>(c.exp() & 0x7FFFFFFF);
+    if (id >= kEdLevel && id < kEdLevel + 8) return c.level(id - kEdLevel);
+    if (id >= kEdCoin && id < kEdCoin + 7) return c.money(id - kEdCoin);
+    if (id == kEdAge) return c.age();
+    if (id == kEdCond) return c.health();
+    return 0;
+}
+
+void ed_put(party::Character& c, int id, int32_t v)
+{
+    uint8_t* r = c.rec;
+    if (id < 6) {
+        r[0x10 + id * 2] = r[0x11 + id * 2] = static_cast<uint8_t>(v);
+    } else if (id == kEdStr00) {
+        r[0x1C] = r[0x1D] = static_cast<uint8_t>(v);
+    } else if (id == kEdHp) {
+        r[0x1A4] = static_cast<uint8_t>(v);
+    } else if (id == kEdHpMax) {
+        r[0x78] = static_cast<uint8_t>(v);
+        if (r[0x1A4] > r[0x78]) r[0x1A4] = r[0x78];
+    } else if (id == kEdExp) {
+        for (int i = 0; i < 4; ++i) r[0x127 + i] = static_cast<uint8_t>(static_cast<uint32_t>(v) >> (8 * i));
+    } else if (id >= kEdLevel && id < kEdLevel + 8) {
+        r[0x109 + id - kEdLevel] = static_cast<uint8_t>(v);
+    } else if (id >= kEdCoin && id < kEdCoin + 7) {
+        r[0xFB + (id - kEdCoin) * 2] = static_cast<uint8_t>(v);
+        r[0xFC + (id - kEdCoin) * 2] = static_cast<uint8_t>(v >> 8);
+    } else if (id == kEdAge) {
+        r[0x76] = static_cast<uint8_t>(v);
+        r[0x77] = static_cast<uint8_t>(v >> 8);
+    } else if (id == kEdCond) {
+        r[0x195] = static_cast<uint8_t>(v);
+        // (back to Okay: at least a hit point, and in the party again)
+        if (v == party::Okay && r[0x1A4] == 0) r[0x1A4] = 1;
+    }
+}
+
+// A stat or the maximum hit points a step by the game's own Modify routine (game limits)
+bool ed_game_step(party::Character& c, int id, int dir)
+{
+    const party::Character was = c;
+    if (id < 6) create::modify_stat(c, ed->rules->tables, ed->rules->facts, id, dir);
+    else create::modify_hp(c, ed->rules->tables, ed->rules->facts, dir);
+    return memcmp(was.rec, c.rec, party::kRecordSize) != 0;
+}
+
+// The field's bounds
+void ed_bounds(const party::Character& c, int id, int32_t& lo, int32_t& hi)
+{
+    const bool game = ed->game && ed->rules;
+    lo = 0;
+    hi = 255;
+    if (id == kEdExp) hi = 0x7FFFFFFF;
+    if ((id >= kEdCoin && id < kEdCoin + 7) || id == kEdAge) hi = 65535;
+    if (id >= kEdLevel && id < kEdLevel + 8) lo = 1;
+    if (id == kEdCond) hi = 8;
+    if (id == kEdHp) hi = c.hp_max();
+    if (!game) return;
+    const classes::Tables& t = ed->rules->tables;
+    if (id < 6 || id == kEdHpMax) {
+        // (what Modify's steps reach from here, down and up)
+        party::Character probe = c;
+        for (int k = 0; k < 400 && ed_game_step(probe, id, -1); ++k) {}
+        lo = ed_get(probe, id);
+        probe = c;
+        for (int k = 0; k < 400 && ed_game_step(probe, id, 1); ++k) {}
+        hi = ed_get(probe, id);
+        if (lo > ed_get(c, id)) lo = ed_get(c, id);
+        if (hi < ed_get(c, id)) hi = ed_get(c, id);
+    } else if (id >= kEdLevel && id < kEdLevel + 8) {
+        hi = t.top_level();
+        if (hi < c.level(id - kEdLevel)) hi = c.level(id - kEdLevel);
+    } else if (id == kEdExp) {
+        int32_t most = 0;
+        // (the most any of its classes' tables asks - past a class's last level they read 0 or less)
+        for (int k = 0; k < 8; ++k)
+            if (c.level(k) > 0)
+                for (int l = 1; l < t.top_level(); ++l) {
+                    const int32_t e = t.exp_needed(k, l, &c);
+                    if (e > most && e < 0x7FFFFFFF) most = e;
+                }
+        if (most > 0) hi = most;
+        if (hi < ed_get(c, id)) hi = ed_get(c, id);
+    }
+}
+
+void ed_label(int id, char* out, size_t cap)
+{
+    static const char* const kStat[6] = {"Strength", "Intelligence", "Wisdom", "Dexterity", "Constitution", "Charisma"};
+    static const char* const kCls[8] = {"Cleric", "Druid", "Fighter", "Paladin", "Ranger", "Magic-User", "Thief", "Monk"};
+    if (id < 6) snprintf(out, cap, "%s", kStat[id]);
+    else if (id == kEdStr00) snprintf(out, cap, "Strength 18/xx");
+    else if (id == kEdHp) snprintf(out, cap, "Hit Points");
+    else if (id == kEdHpMax) snprintf(out, cap, "Most Hit Points");
+    else if (id == kEdExp) snprintf(out, cap, "Experience");
+    else if (id >= kEdLevel && id < kEdLevel + 8) {
+        const int k = id - kEdLevel;
+        snprintf(out, cap, "%s Level", k == 7 && (krynn_rules() || hl()) ? "Knight" : kCls[k]);
+    } else if (id >= kEdCoin && id < kEdCoin + 7) {
+        snprintf(out, cap, "%s", ed_coin_name(id - kEdCoin));
+        // (the games' own words are capitals: "GOLD" - shown as a word)
+        for (size_t i = 1; out[i]; ++i)
+            if (out[i] >= 'A' && out[i] <= 'Z' && out[i - 1] != ' ') out[i] = static_cast<char>(out[i] + 32);
+    } else if (id == kEdAge) snprintf(out, cap, "Age");
+    else snprintf(out, cap, "Condition");
+}
+
+void ed_shown(const party::Character& c, int id, char* out, size_t cap)
+{
+    const int32_t v = ed_get(c, id);
+    if (id == 0 && ed->game && v == 18 && c.rec[0x1D] > 0) {
+        if (c.rec[0x1D] >= 100) snprintf(out, cap, "18/00");
+        else snprintf(out, cap, "18/%02d", c.rec[0x1D]);
+        return;
+    }
+    if (id == kEdCond) {
+        static const char* const kHealth[9] = {"Okay", "Animated", "Gone", "Running", "Unconscious", "Dying",
+                                               "Dead", "Stoned", "Gone"};
+        const char* w = v >= 0 && v < 9 ? name_of(d->health[0], 13, 9, v) : "";
+        snprintf(out, cap, "%s", w[0] ? w : v >= 0 && v < 9 ? kHealth[v] : "?");
+        for (size_t i = 1; out[i]; ++i)
+            if (out[i] >= 'A' && out[i] <= 'Z' && out[i - 1] != ' ') out[i] = static_cast<char>(out[i] + 32);
+        return;
+    }
+    // (thousands apart: 1,250,000)
+    char digits[16];
+    snprintf(digits, sizeof digits, "%ld", static_cast<long>(v));
+    const int n = static_cast<int>(strlen(digits));
+    size_t o = 0;
+    for (int i = 0; i < n && o + 2 < cap; ++i) {
+        out[o++] = digits[i];
+        if ((n - 1 - i) % 3 == 0 && i < n - 1 && o + 2 < cap) out[o++] = ',';
+    }
+    out[o] = 0;
+}
+
+// ---- The session
+
+bool ed_begin()
+{
+    if (!cheats_ready() || !pt || pt->count <= 0) return false;
+    ed_end_session(true);
+    ed = new (std::nothrow) EdState;
+    if (!ed) return false;
+    make_room(16, "the Character Editor");
+    ed->undo = new (std::nothrow) party::Character[pt->count];
+    if (!ed->undo) {
+        delete ed;
+        ed = nullptr;
+        return false;
+    }
+    ed->undo_n = pt->count;
+    for (int i = 0; i < pt->count; ++i) ed->undo[i] = pt->m[i];
+    if (!load_rules(ed->rules)) ed->rules = nullptr;       // (no tables: game limits on the storage's only)
+    ed->keep_hp = create::g_modify_keep_hp;
+    create::g_modify_keep_hp = 0;
+    memlog::note("character editor open");
+    plat::log("[play] character editor: %d members, rule tables %s\n", pt->count, ed->rules ? "read" : "missing");
+    return true;
+}
+
+void ed_end_session(bool keep)
+{
+    if (!ed) return;
+    if (!keep && pt)
+        for (int i = 0; i < ed->undo_n && i < pt->count; ++i) pt->m[i] = ed->undo[i];
+    if (pt)
+        for (int i = 0; i < pt->count; ++i) rules::recalc(pt->m[i], *names, d->facts);
+    create::g_modify_keep_hp = ed->keep_hp;
+    delete[] ed->undo;
+    delete ed->rules;
+    free(ed->view);
+    plat::log("[play] character editor closed (%s)\n", keep ? "kept" : "undone");
+    delete ed;
+    ed = nullptr;
+    bundle_gc();
+}
+
+bool ed_step(int m, int f, int dir)
+{
+    party::Character* c = ed_ch(m);
+    if (!c) return false;
+    const int id = ed_id(*c, f);
+    if (id < 0) return false;
+    if (ed->game && ed->rules && (id < 6 || id == kEdHpMax)) {
+        if (!ed_game_step(*c, id, dir < 0 ? -1 : 1)) return false;
+        ed_recompute(*c);
+        return true;
+    }
+    int32_t lo, hi;
+    ed_bounds(*c, id, lo, hi);
+    const int32_t v = ed_get(*c, id), nv = v + (dir < 0 ? -1 : 1);
+    if (nv < lo || nv > hi) return false;
+    ed_put(*c, id, nv);
+    ed_recompute(*c);
+    return true;
+}
+
+bool ed_set(int m, int f, int32_t v)
+{
+    party::Character* c = ed_ch(m);
+    if (!c) return false;
+    const int id = ed_id(*c, f);
+    if (id < 0) return false;
+    int32_t lo, hi;
+    ed_bounds(*c, id, lo, hi);
+    if (v < lo) v = lo;
+    if (v > hi) v = hi;
+    if (ed->game && ed->rules && (id < 6 || id == kEdHpMax)) {
+        // (the game's own steps to it - Strength passes 18/xx on its way, and stops at 18 going down)
+        for (int k = 0; k < 400 && ed_get(*c, id) != v; ++k)
+            if (!ed_game_step(*c, id, ed_get(*c, id) < v ? 1 : -1)) break;
+        ed_recompute(*c);
+        return ed_get(*c, id) == v;
+    }
+    ed_put(*c, id, v);
+    ed_recompute(*c);
+    return true;
+}
+
+// ---- Items
+
+bool ed_ready(party::Character& c, int i, char* why, size_t cap)
+{
+    uint8_t* r = c.items[i];
+    const items::Item it{r};
+    if (why && cap) why[0] = 0;
+    if (it.readied()) {
+        if (it.cursed() && ed->game) {
+            if (why) snprintf(why, cap, "%s", d->w_cursed);
+            return false;
+        }
+        r[0x34] = 0;
+        rules::worn(c, i, false);
+        rules::recalc(c, *names, d->facts);
+        return true;
+    }
+    const items::TypeInfo& ti = names->type(it.type());
+    int other = -1;
+    if (ti.slot <= 8) other = items::readied_in(c.items, c.n_items, *names, ti.slot);
+    if (ti.slot == 9) {
+        int k = 0;
+        for (int j = 0; j < c.n_items; ++j)
+            if (items::Item{c.items[j]}.readied() && names->type(items::Item{c.items[j]}.type()).slot == 9) {
+                ++k;
+                other = j;
+            }
+        if (k < 2) other = -1;
+    }
+    if (it.type() == d->facts.arrow || it.type() == d->facts.quarrel)
+        for (int j = 0; j < c.n_items; ++j)
+            if (j != i && items::Item{c.items[j]}.readied() && items::Item{c.items[j]}.type() == it.type()) other = j;
+    if (ed->game && (c.rec[0x12B] & ti.classes) == 0) {
+        if (why) snprintf(why, cap, "%s", d->w_wrong);
+        return false;
+    }
+    if (other >= 0) {
+        char nm[48];
+        names->name(items::Item{c.items[other]}, nm, sizeof nm);
+        if (why) snprintf(why, cap, "%s%s", d->w_already, nm);
+        return false;
+    }
+    if (c.rec[0x185] + ti.hands > 2) {
+        if (why) snprintf(why, cap, "%s", d->w_hands);
+        return false;
+    }
+    r[0x34] = 1;
+    rules::worn(c, i, true);
+    rules::recalc(c, *names, d->facts);
+    return true;
+}
+
+bool ed_item_act(int m, int k, ItemAct a, char* why, size_t cap)
+{
+    party::Character* c = ed_ch(m);
+    if (why && cap) why[0] = 0;
+    if (!c || k < 0 || k >= c->n_items) return false;
+    uint8_t* r = c->items[k];
+    switch (a) {
+    case ItemAct::Ready:
+        return ed_ready(*c, k, why, cap);
+    case ItemAct::Remove:
+        if (r[0x34]) {
+            r[0x34] = 0;
+            rules::worn(*c, k, false);
+        }
+        rules::remove_item(*c, k);
+        rules::recalc(*c, *names, d->facts);
+        return true;
+    case ItemAct::Identify:
+        r[0x35] &= 0xF8;
+        return true;
+    case ItemAct::Uncurse:
+        if (!r[0x36]) return false;
+        r[0x36] = 0;
+        rules::recalc(*c, *names, d->facts);
+        return true;
+    case ItemAct::More:
+        if (r[0x39] >= 255) return false;
+        ++r[0x39];
+        rules::recalc(*c, *names, d->facts);
+        return true;
+    case ItemAct::Less:
+        if (r[0x39] == 0) return false;
+        --r[0x39];
+        rules::recalc(*c, *names, d->facts);
+        return true;
+    }
+    return false;
+}
+
+// ---- The catalogue: _CYD/<folder>/ITEMCAT.BIN - "ICT2", u16 count, then the items in name order, 17 bytes
+// each (a record's 0x2E-0x3E: type, words, pluses, readied, hidden, cursed, weight, count, value, effects -
+// the name is made from the words; ~5 KB in memory while it is made)
+
+constexpr uint32_t kCatHead = 6;
+constexpr int kCatRow = 17;
+constexpr int kCatAt = 0x2E;
+
+bool ed_cat_path(char* out, size_t cap)
+{
+    if (!d->cache_dir[0]) return false;
+    snprintf(out, cap, "%s/ITEMCAT.BIN", d->cache_dir);
+    return true;
+}
+
+// A magic item (or one worth listing as such): a plus, a plus against, a curse, spells / an effect, oil
+bool ed_cat_magic(const uint8_t* r)
+{
+    return static_cast<int8_t>(r[0x32]) != 0 || r[0x33] || r[0x36] || r[0x3C] || r[0x3D] || r[0x3E] ||
+           r[0x2E] == names->flask();
+}
+
+struct CatBuild {
+    uint8_t* row = nullptr;
+    int n = 0, cap = 0;
+    // one record in (as the game's treasures hand it: not readied, identified), unless the same is in
+    void add(const uint8_t* src)
+    {
+        uint8_t r[kCatRow];
+        memcpy(r, src + kCatAt, sizeof r);
+        if (!r[0] || r[0] == 0xFF) return;
+        // (a block that isn't a treasure's reads as nonsense: words the game hasn't, a count past any pile's)
+        if (r[0x39 - kCatAt] > 100) return;
+        int words = 0;
+        for (int w = 1; w <= 3; ++w)
+            if (r[w]) {
+                if (!names->word(r[w])[0]) return;
+                ++words;
+            }
+        if (!words) return;
+        r[0x34 - kCatAt] = 0;
+        r[0x35 - kCatAt] &= 0xF8;
+        for (int i = 0; i < n; ++i) {
+            const uint8_t* o = row + i * kCatRow;
+            // (the same item: type, words, pluses, curse and effects - weight, count and value aside)
+            if (memcmp(o, r, 6) == 0 && o[0x36 - kCatAt] == r[0x36 - kCatAt] && memcmp(o + 0x3C - kCatAt, r + 0x3C - kCatAt, 3) == 0)
+                return;
+        }
+        if (n == cap) {
+            const int nc = cap ? cap * 2 : 128;
+            uint8_t* g = static_cast<uint8_t*>(realloc(row, static_cast<size_t>(nc) * kCatRow));
+            if (!g) return;
+            row = g;
+            cap = nc;
+        }
+        memcpy(row + n * kCatRow, r, sizeof r);
+        ++n;
+    }
+    // row i as a whole record (the bytes before 0x2E zero)
+    void record(int i, uint8_t* out) const
+    {
+        memset(out, 0, items::kRecordSize);
+        memcpy(out + kCatAt, row + i * kCatRow, kCatRow);
+    }
+};
+
+__attribute__((noinline)) void ed_cat_dax(CatBuild& b)
+{
+    // (the DAX games' treasures: ITEMn.DAX's and MONnITM.DAX's blocks, 63-byte records)
+    for (int pass = 0; pass < 2; ++pass)
+        for (int area = 0; area <= 9; ++area) {
+            char name[16];
+            snprintf(name, sizeof name, pass ? "MON%dITM.DAX" : "ITEM%d.DAX", area);
+            plat::File f;
+            if (!open_dax(name, f)) continue;
+            {
+                plat::FileSource src(f);
+                for (int e = 0; e < d->idx.count; ++e) {
+                    dax::RleReader r(src, d->idx, d->idx.entries[e]);
+                    uint8_t rec[items::kRecordSize];
+                    while (r.read(rec, sizeof rec) == sizeof rec) b.add(rec);
+                }
+            }
+            f.close();
+        }
+}
+
+__attribute__((noinline)) void ed_cat_rows(CatBuild& b)
+{
+    // (Darkness-type games: the rows file's block 1, 17 bytes a row - dk_add_rows')
+    const auto& pi = d->prof->items;
+    if (!pi.rows_file) return;
+    plat::File f;
+    if (!open_dax(pi.rows_file, f)) return;
+    const dax::Entry* e = d->idx.find(1);
+    if (e) {
+        plat::FileSource src(f);
+        dax::RleReader r(src, d->idx, *e);
+        uint8_t row[17];
+        while (r.read(row, 17) == 17) {
+            if (row[0] == 0xFF) continue;
+            uint8_t it[items::kRecordSize] = {};
+            memcpy(it + kCatAt, row, 17);
+            b.add(it);
+        }
+    }
+    f.close();
+}
+
+__attribute__((noinline)) void ed_cat_queen(CatBuild& b)
+{
+    // (the Dark Queen: ITEM.DAT, 17-byte rows)
+    plat::File f;
+    if (!open_hl("ITEM.DAT", f)) return;
+    {
+        plat::FileSource src(f);
+        uint8_t row[17];
+        for (uint32_t at = 0; src.read_at(at, row, 17) == 17; at += 17) {
+            if (row[0] == 0xFF) continue;
+            uint8_t it[items::kRecordSize];
+            party::queen_item_in(row, it);
+            b.add(it);
+        }
+    }
+    f.close();
+}
+
+// An item's words for the A-Z order: a leading count and plus left out ("10 Arrows +1", "+2 Two-Handed Sword")
+const char* ed_cat_words(const char* t)
+{
+    for (;;) {
+        const char* q = t;
+        if (*q == '+' || *q == '-') ++q;
+        const char* digits = q;
+        while (*q >= '0' && *q <= '9') ++q;
+        if (q == digits || *q != ' ') return t;
+        t = q + 1;
+    }
+}
+
+bool ed_cat_make()
+{
+    char path[200];
+    if (!ed_cat_path(path, sizeof path) || !names) return false;
+    {
+        // (made before: kept)
+        plat::File f = plat::open(path, "r");
+        if (f) {
+            uint8_t head[kCatHead] = {};
+            const bool ok = f.read(head, kCatHead) == static_cast<int>(kCatHead) && !memcmp(head, "ICT2", 4);
+            f.close();
+            if (ok) return true;
+        }
+    }
+    CatBuild b;
+    if (hl()) {
+        ed_cat_queen(b);
+    } else {
+        ed_cat_rows(b);
+        ed_cat_dax(b);
+    }
+    // (records without a name of their own - the games' blanks - left out)
+    {
+        int kept = 0;
+        for (int i = 0; i < b.n; ++i) {
+            uint8_t r[items::kRecordSize];
+            char nm[48];
+            b.record(i, r);
+            names->name(items::Item{r}, nm, sizeof nm, true);
+            const char* w = nm;
+            while (*w == ' ' || (*w >= '0' && *w <= '9')) ++w;
+            if (!*w) continue;
+            if (kept != i) memcpy(b.row + kept * kCatRow, b.row + i * kCatRow, kCatRow);
+            ++kept;
+        }
+        b.n = kept;
+    }
+    if (!b.n) {
+        free(b.row);
+        return false;
+    }
+    // (by name, A-Z)
+    uint16_t* order = static_cast<uint16_t*>(malloc(sizeof(uint16_t) * static_cast<size_t>(b.n)));
+    bool ok = order != nullptr;
+    if (ok) {
+        for (int i = 0; i < b.n; ++i) order[i] = static_cast<uint16_t>(i);
+        std::sort(order, order + b.n, [&](uint16_t x, uint16_t y) {
+            uint8_t rx[items::kRecordSize], ry[items::kRecordSize];
+            char a[48], c2[48];
+            b.record(x, rx);
+            b.record(y, ry);
+            names->name(items::Item{rx}, a, sizeof a, true);
+            names->name(items::Item{ry}, c2, sizeof c2, true);
+            const int k = strcmp(ed_cat_words(a), ed_cat_words(c2));
+            return k ? k < 0 : strcmp(a, c2) < 0;
+        });
+        plat::mkdir(d->cache_dir);
+        plat::File f = plat::open(path, "w");
+        ok = static_cast<bool>(f);
+        if (ok) {
+            const uint8_t head[kCatHead] = {'I', 'C', 'T', '2', static_cast<uint8_t>(b.n), static_cast<uint8_t>(b.n >> 8)};
+            ok = f.write(head, kCatHead) == kCatHead;
+            for (int i = 0; ok && i < b.n; ++i) ok = f.write(b.row + order[i] * kCatRow, kCatRow) == kCatRow;
+            f.close();
+            if (!ok) plat::remove(path);
+        }
+    }
+    plat::log("[play] item catalogue: %d items%s\n", b.n, ok ? "" : " (not written)");
+    {
+        char line[48];
+        snprintf(line, sizeof line, "item catalogue: %d items%s", b.n, ok ? "" : " (not written)");
+        memlog::note(line);
+    }
+    free(order);
+    free(b.row);
+    return ok;
+}
+
+// The catalogue's item `place` as a whole record
+bool ed_cat_read(int place, uint8_t* r)
+{
+    char path[200];
+    if (!ed_cat_path(path, sizeof path)) return false;
+    plat::File f = plat::open(path, "r");
+    if (!f) return false;
+    memset(r, 0, items::kRecordSize);
+    bool ok;
+    {
+        plat::FileSource src(f);
+        ok = src.read_at(kCatHead + static_cast<uint32_t>(place) * kCatRow, r + kCatAt, kCatRow) == kCatRow;
+    }
+    f.close();
+    return ok;
+}
+
+int ed_cat_open(bool magic_only)
+{
+    if (!ed || !ed_cat_make()) return 0;
+    char path[200];
+    ed_cat_path(path, sizeof path);
+    plat::File f = plat::open(path, "r");
+    if (!f) return 0;
+    {
+        plat::FileSource src(f);
+        uint8_t head[kCatHead];
+        ed->cat_n = src.read_at(0, head, kCatHead) == kCatHead && !memcmp(head, "ICT2", 4) ? head[4] | head[5] << 8 : 0;
+        free(ed->view);
+        ed->view = static_cast<uint16_t*>(malloc(sizeof(uint16_t) * static_cast<size_t>(ed->cat_n ? ed->cat_n : 1)));
+        ed->view_n = 0;
+        uint8_t r[items::kRecordSize] = {};
+        for (int i = 0; ed->view && i < ed->cat_n; ++i)
+            if (src.read_at(kCatHead + static_cast<uint32_t>(i) * kCatRow, r + kCatAt, kCatRow) == kCatRow &&
+                (!magic_only || ed_cat_magic(r)))
+                ed->view[ed->view_n++] = static_cast<uint16_t>(i);
+    }
+    f.close();
+    return ed->view_n;
+}
+
+bool ed_cat_name(int k, char* out, size_t cap)
+{
+    out[0] = 0;
+    if (!ed || !ed->view || k < 0 || k >= ed->view_n) return false;
+    uint8_t r[items::kRecordSize];
+    if (!ed_cat_read(ed->view[k], r)) return false;
+    names->name(items::Item{r}, out, cap, true);
+    return true;
+}
+
+int ed_cat_find(char letter)
+{
+    if (!ed || !ed->view) return -1;
+    if (letter >= 'a' && letter <= 'z') letter = static_cast<char>(letter - 32);
+    for (int k = 0; k < ed->view_n; ++k) {
+        char nm[48];
+        if (!ed_cat_name(k, nm, sizeof nm)) continue;
+        char c = ed_cat_words(nm)[0];
+        if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 32);
+        if (c >= letter) return c == letter ? k : -1;
+    }
+    return -1;
+}
+
+bool ed_cat_add(int m, int k, char* why, size_t cap)
+{
+    party::Character* c = ed_ch(m);
+    if (why && cap) why[0] = 0;
+    if (!c || !ed->view || k < 0 || k >= ed->view_n) return false;
+    if (c->n_items >= party::kMaxItems) {
+        if (why) snprintf(why, cap, "No room: %d items already.", party::kMaxItems);
+        return false;
+    }
+    uint8_t* r = c->items[c->n_items];
+    if (!ed_cat_read(ed->view[k], r)) return false;
+    ++c->n_items;
+    rules::recalc(*c, *names, d->facts);
+    return true;
+}
