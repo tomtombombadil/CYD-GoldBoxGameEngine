@@ -351,6 +351,115 @@ bool ed_ready(party::Character& c, int i, char* why, size_t cap)
     return true;
 }
 
+// ---- An item's magic bonus (Tom, 2026-11-30: "turning Plate Mail into Plate Mail +5"): weapons, shields, armour
+bool ed_bonus_ok(const uint8_t* r)
+{
+    const uint8_t slot = names->type(r[0x2E]).slot;
+    return !bundle::is(r) && (slot == items::kSlotWeapon || slot == 1 || slot == items::kSlotArmour);
+}
+
+// The game's name word that reads exactly "+n" / "-n" (0: none - the plus can't be named, so isn't offered)
+int ed_plus_word(int v)
+{
+    char want[8];
+    snprintf(want, sizeof want, "%+d", v);
+    for (int i = 1; i < items::kWords; ++i)
+        if (strcmp(names->word(i), want) == 0) return i;
+    return 0;
+}
+
+bool ed_is_plus_word(int w)
+{
+    const char* t = w > 0 ? names->word(w) : "";
+    if ((t[0] != '+' && t[0] != '-') || !isdigit(static_cast<unsigned char>(t[1]))) return false;
+    for (const char* q = t + 1; *q; ++q)
+        if (!isdigit(static_cast<unsigned char>(*q))) return false;
+    return true;
+}
+
+// Secret's stored name (a Pascal string at 0x00): its "+n" / "-n" put right, added at the end, or taken out
+void ed_stored_plus(uint8_t* r, int v)
+{
+    char name[64];
+    const int n = r[0] < 0x2D ? r[0] : 0x2D;
+    memcpy(name, r + 1, static_cast<size_t>(n));
+    name[n] = 0;
+    // (the plus word: a space, + or -, digits, then the end or a space)
+    char* at = nullptr;
+    for (char* q = name; *q; ++q)
+        if ((q == name || q[-1] == ' ') && (*q == '+' || *q == '-') && isdigit(static_cast<unsigned char>(q[1]))) {
+            char* e = q + 1;
+            while (isdigit(static_cast<unsigned char>(*e))) ++e;
+            if (*e == 0 || *e == ' ') {
+                at = q;
+                break;
+            }
+        }
+    char out[96];
+    char word[8] = "";
+    if (v) snprintf(word, sizeof word, "%+d", v);
+    if (at) {
+        char* e = at + 1;
+        while (isdigit(static_cast<unsigned char>(*e))) ++e;
+        *at = 0;
+        if (v) snprintf(out, sizeof out, "%s%s%s", name, word, e);
+        else {
+            size_t l = strlen(name);
+            while (l && name[l - 1] == ' ') name[--l] = 0;
+            snprintf(out, sizeof out, "%s%s", name, e);
+        }
+    } else if (v) {
+        snprintf(out, sizeof out, "%s %s", name, word);
+    } else {
+        snprintf(out, sizeof out, "%s", name);
+    }
+    size_t l = strlen(out);
+    if (l > 0x2D) l = 0x2D;
+    r[0] = static_cast<uint8_t>(l);
+    memcpy(r + 1, out, l);
+}
+
+bool ed_plus(party::Character& c, int k, int dir, char* why, size_t cap)
+{
+    uint8_t* r = c.items[k];
+    if (!ed_bonus_ok(r)) {
+        if (why && cap) snprintf(why, cap, "Only a weapon, a shield or armour has a magic bonus to change.");
+        return false;
+    }
+    const int lo = ed->game ? -5 : -9, hi = ed->game ? 5 : 9;
+    const int was = static_cast<int8_t>(r[0x32]);
+    int v = was;
+    for (;;) {
+        v += dir;
+        if (v < lo || v > hi) {
+            if (why && cap)
+                snprintf(why, cap, "%s", dir > 0 ? (ed->game ? "+5 is the most the games give (Game's Limits off goes on)."
+                                                             : "No higher bonus the game can name.")
+                                                 : (ed->game ? "-5 is the least the games give (Game's Limits off goes on)."
+                                                             : "No lower bonus the game can name."));
+            return false;
+        }
+        if (v == 0 || names->stored_names || ed_plus_word(v)) break;
+    }
+    const bool on = r[0x34] != 0;
+    if (on) rules::worn(c, k, false);
+    r[0x32] = static_cast<uint8_t>(static_cast<int8_t>(v));
+    if (names->stored_names) {
+        ed_stored_plus(r, v);
+    } else {
+        // (the name's plus word: the one there put right, or put in an empty word before the item's own - the names
+        // read word 3, 2, 1: "Long Sword" "+2" "Flame Tongue")
+        int at = 0;
+        for (int i = 1; i <= 3 && !at; ++i)
+            if (ed_is_plus_word(r[0x2E + i])) at = i;
+        if (!at && v) at = !r[0x30] ? 2 : !r[0x2F] ? 1 : 0;
+        if (at) r[0x2E + at] = static_cast<uint8_t>(v ? ed_plus_word(v) : 0);
+    }
+    if (on) rules::worn(c, k, true);
+    rules::recalc(c, *names, d->facts);
+    return true;
+}
+
 bool ed_item_act(int m, int k, ItemAct a, char* why, size_t cap)
 {
     party::Character* c = ed_ch(m);
@@ -377,15 +486,26 @@ bool ed_item_act(int m, int k, ItemAct a, char* why, size_t cap)
         rules::recalc(*c, *names, d->facts);
         return true;
     case ItemAct::More:
+        // (a pile only: a count of 0 is a single item - a long sword never piles; 1 would make it "1 Long Sword")
+        if (r[0x39] == 0) {
+            if (why && cap) snprintf(why, cap, "It isn't an item that piles up.");
+            return false;
+        }
         if (r[0x39] >= 255) return false;
         ++r[0x39];
         rules::recalc(*c, *names, d->facts);
         return true;
     case ItemAct::Less:
-        if (r[0x39] == 0) return false;
+        if (r[0x39] <= 1) {
+            if (why && cap) snprintf(why, cap, "%s", r[0x39] ? "One is the fewest - Remove takes it away." : "It isn't an item that piles up.");
+            return false;
+        }
         --r[0x39];
         rules::recalc(*c, *names, d->facts);
         return true;
+    case ItemAct::PlusUp:
+    case ItemAct::PlusDown:
+        return ed_plus(*c, k, a == ItemAct::PlusUp ? 1 : -1, why, cap);
     }
     return false;
 }

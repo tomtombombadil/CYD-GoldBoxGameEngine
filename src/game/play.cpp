@@ -19365,6 +19365,9 @@ bool edit_item(int m, int k, EditItem& out)
     out.cursed = it.cursed();
     out.unknown = (it.hidden() & 7) != 0;
     out.count = it.count();
+    out.pile = it.count() > 0;
+    out.bonus = ed_bonus_ok(it.r);
+    out.plus = it.plus();
     return true;
 }
 bool edit_item_act(int m, int k, ItemAct a, char* why, size_t cap) { return ed && ed_item_act(m, k, a, why, cap); }
