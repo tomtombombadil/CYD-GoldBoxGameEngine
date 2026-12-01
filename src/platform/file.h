@@ -23,6 +23,9 @@ public:
     virtual int         read(uint8_t* buf, size_t n) = 0;
     virtual size_t      write(const uint8_t* buf, size_t n) = 0;
     virtual void        close() = 0;
+    // Closed, and its last buffered bytes written? (a platform that can't tell:
+    // true once closed - code review m6; not pure, so a platform need not have it)
+    virtual bool        close_ok() { close(); return true; }
     virtual bool        is_dir() const = 0;
     virtual const char* name() const = 0;                       // a folder's entry: its own name
     virtual std::shared_ptr<FileImpl> next() = 0;               // a folder: its next entry (nullptr: no more)
@@ -42,6 +45,14 @@ public:
         if (p_) p_->close();
         p_.reset();
     }
+    // close() that says whether the file's last bytes reached the card (for a
+    // file just written: a save's, a setting's)
+    bool close_checked()
+    {
+        const bool ok = !p_ || p_->close_ok();
+        p_.reset();
+        return ok;
+    }
     bool isDirectory() const { return p_ && p_->is_dir(); }
     const char* name() const { return p_ ? p_->name() : ""; }
     // A folder's next entry (an invalid File: no more)
@@ -60,6 +71,9 @@ bool remove(const char* path);
 bool mkdir(const char* path);
 // Removes an empty folder (false: not there, not empty, or refused)
 bool rmdir(const char* path);
+// A symbolic link (the Linux / Android front ends; the code review M5, 2026-12-01): Clean Up Game Files never goes
+// into one - its files are somewhere else. A weak stand-in in game/tidy.cpp says no (FAT cards have none)
+bool is_link(const char* path);
 // Gives file `from` the name `to` (on the same card), replacing a file
 // already called that. Used to write a file whole under a temporary name
 // first, so a failed write never leaves `to` half written. False: `from`

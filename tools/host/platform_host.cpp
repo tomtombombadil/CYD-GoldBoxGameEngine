@@ -87,10 +87,12 @@ public:
     bool seek(uint32_t p) override { return f_ && fseek(f_, p, SEEK_SET) == 0; }
     int read(uint8_t* b, size_t n) override { return f_ ? static_cast<int>(fread(b, 1, n, f_)) : 0; }
     size_t write(const uint8_t* b, size_t n) override { return f_ ? fwrite(b, 1, n, f_) : 0; }
-    void close() override
+    void close() override { (void)close_ok(); }
+    bool close_ok() override
     {
+        bool ok = true;
         if (f_) {
-            fclose(f_);
+            ok = fclose(f_) == 0;
             f_ = nullptr;
             --pc::g_open;
             if (slot_) slot_->clear();
@@ -100,6 +102,7 @@ public:
             closedir(d_);
             d_ = nullptr;
         }
+        return ok;
     }
     bool is_dir() const override { return d_ != nullptr; }
     const char* name() const override { return name_.c_str(); }
@@ -187,6 +190,11 @@ bool rename(const char* from, const char* to)
     if (fenced(from) || fenced(to) || !exists(from)) return false;
     if (exists(to) && !remove(to)) return false;
     return ::rename(pc::host_path(from).c_str(), pc::host_path(to).c_str()) == 0;
+}
+bool is_link(const char* path)
+{
+    struct stat st;
+    return lstat(pc::host_path(path).c_str(), &st) == 0 && S_ISLNK(st.st_mode);
 }
 bool rmdir(const char* path) { return !fenced(path) && ::rmdir(pc::host_path(path).c_str()) == 0; }
 bool mkdir(const char* path)

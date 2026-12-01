@@ -7,6 +7,8 @@ for t in test_dax test_hlib test_decoders test_music; do
   g++ -std=c++17 -O1 -Wall -Werror -fsanitize=address,undefined -Isrc -o $O/$t tools/host_tests/$t.cpp src/engine/*.cpp
   $O/$t | tail -1
 done
+g++ -std=c++17 -O1 -Wall -Werror -fsanitize=address,undefined -DCYD_TEST_HOOKS -Isrc -o $O/test_robust tools/host_tests/test_robust.cpp src/engine/*.cpp
+$O/test_robust | tail -1
 g++ -std=c++17 -O1 -Wall -Werror -Isrc -o $O/dax_inspect tools/dax_tool/dax_inspect.cpp src/engine/*.cpp
 for f in play look walk companion tidy; do g++ -std=c++17 -O1 -Wall -Wno-class-memaccess -Wno-format-truncation -Isrc -c src/game/$f.cpp -o $O/$f.o; done
 g++ -std=c++17 -O1 -Wall -Werror -fsanitize=address,undefined -Itools/host -Isrc -o $O/test_platform tools/host_tests/test_platform.cpp tools/host/*.cpp src/engine/dax.cpp src/engine/games.cpp src/game/tidy.cpp

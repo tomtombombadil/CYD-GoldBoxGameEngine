@@ -1,8 +1,14 @@
 # Open tasks (Tom and Claude)
 
-- [ ] **Tom: the code review's findings** (Tom, 2026-12-01: a strict review, report only - "Do NOT fix anything yet"):
-      `docs/CODE_REVIEW_TODO.md` - 1 critical (the fight menus' word buffers overflow with a changed game file), 7
-      major, 16 minor, each with its place, why and a fix. Say which to fix (all, or by number).
+- [ ] **Tom: the code review's open three** (v0.258.1 fixed the rest - Tom, 2026-12-01: "fix the issues, testing
+      each one"; `docs/CODE_REVIEW_TODO.md` "The fixes" says how each was checked): **M7** (play.cpp's size - five
+      steps proposed there, no behaviour change, a version each: say when), **m13** (with M7), **m14** (the switches
+      as one table - with the next new switch). And C1's second half, **refusing a program whose checksum isn't the
+      profile's**, was left out on purpose: a same-size copy of another printing or a translation would be locked
+      out - say if you want it anyway.
+- [ ] v0.258.1 **Tom: a card pulled and put back mid-game** (code review m7): the engine mounts it again by itself
+      now (a failed open with nothing of the game's open and the card's root unreadable) - try it on a board once:
+      pull the card in a game, put it back, then save or walk into a new area.
 - [ ] v0.222.0 **Tom: the overland's movement pad** (Tom, 2026-11-27: "We should be able to use the Combat movement
       button layout"): on PoolRad's wilderness and Champions' / Death Knights' / the Dark Queen's overlands the
       fight's 8-way pad - 480x320 the 3 x 3 pad (no Select in its middle), 320x240 / 5.0" the fight's row (7 8 9 4
@@ -1082,6 +1088,10 @@ the Project as claude/TODO.md.
       characters one by one).
 
 ## Claude
+
+- [ ] **Darkness's save round trip changes member 0's record byte 187** (found 2026-12-01 checking the code review's
+      fixes; the same at v0.258.0): sweep's `saveload` from save A - 192 saved, 69 loaded, so CHRDATC1 / CHRDATD1
+      differ. Find which field 0xBB is in Darkness's record and whether the save or the load is wrong.
 - [x] v0.243.0 **Darkness's saves loaded by the original** (found by the Character Editor's DOSBox check): every
       engine save stopped the original at "Unable to load 1 from 8x8d0" - the .PTY's word after the look (DS 0xA9FA)
       was written 1, the original's own saves 0 (bisected byte by byte in DOSBox). Fixed in load_look; Gateway,

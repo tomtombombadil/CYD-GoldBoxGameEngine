@@ -112,6 +112,12 @@ struct Bits {
     int bits(int k)
     {
         if (k == 0) return 0;
+        // (a size from the file: past 16 bits it is damage - the shift below would be undefined; the code review
+        // M4, 2026-12-01)
+        if (k < 0 || k > 16) {
+            bad = true;
+            return 0;
+        }
         if (n < k) fill();
         const int v = static_cast<int>(acc >> (32 - k));
         acc <<= k;
@@ -133,6 +139,10 @@ struct Bits {
     }
     int extend(int s)
     {
+        if (s <= 0 || s > 16) {
+            bad = true;
+            return 0;
+        }
         const int v = bits(s);
         return v < (1 << (s - 1)) ? v - (1 << s) + 1 : v;
     }

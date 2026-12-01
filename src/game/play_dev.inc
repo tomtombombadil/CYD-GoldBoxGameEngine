@@ -84,7 +84,7 @@ int dev_maps(DevMap* out, int cap)
         else snprintf(name, sizeof name, "ECL.DAX");
         plat::File f;
         if (!open_dax(name, f)) continue;
-        const dax::Index idx = d->idx;
+        const dax::Index& idx = d->idx;     // (not a 3 KB copy on the stack - nothing below reads another index)
         plat::FileSource src(f);
         for (int i = 0; i < idx.count && n < cap; ++i) {
             const dax::Entry& e = idx.entries[i];
@@ -109,11 +109,23 @@ bool dev_jump(int area, int script, int x, int y, int dir)
 {
     if (!dev || !cheats_ready_in()) return false;
     // (as the playsim's AREA / BLOCK start: the area set as a script's SAVE does, the block loaded as NEWECL)
+    // (a script that won't load - the code review m8: the old area and script put back, and its code read
+    // again, since a failed load may have written over it - the party stays where it was)
+    const uint8_t was_area = d->gs.game_area, was_script = d->gs.script;
+    const uint16_t was_7f12 = vm->get(0x7F12);
     d->gs.game_area = static_cast<uint8_t>(area);
     vm->set(0x7F12, static_cast<uint16_t>(area));
     d->gs.script = static_cast<uint8_t>(script);
+    if (!host->load_script(d->gs.script, ecl::code_of(d->gs), &d->gs.code_len)) {
+        d->gs.game_area = was_area;
+        vm->set(0x7F12, was_7f12);
+        d->gs.script = was_script;
+        if (!host->load_script(d->gs.script, ecl::code_of(d->gs), &d->gs.code_len))
+            log_error("Developer Mode: the script couldn't be loaded, nor the one before it - load a save.");
+        plat::log("[play] Developer Mode: script %d of area %d didn't load - not moved\n", script, area);
+        return false;
+    }
     waiting = false;
-    if (!host->load_script(d->gs.script, d->gs.code, &d->gs.code_len)) return false;
     vm->init_script();
     run_entry(4, Then::NewFirst);
     return dev_move(x, y, dir);

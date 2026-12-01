@@ -451,6 +451,142 @@ void stacked_ac()
     expect(P, "K12 the party back as it was (Undo All)", static_cast<int>(c.rec[0x19A]) >= 0);
 }
 
+// K13 A typed file name (the code review, 2026-12-01: "New file name:" went into the path as typed) - "../A:B"
+// saves as AB in the save folder; a name of nothing usable asks again
+void typed_file_name()
+{
+    if (!pt || pt->count == 0) return;
+    int m = -1;
+    for (int i = 0; i < pt->count && m < 0; ++i)
+        if (!pt->m[i].npc()) m = i;
+    if (m < 0) return;
+    pt->selected = m;
+    screen = Screen::PartyMenu;
+    auto ask = [&](const char* typed) {
+        name_for_new = false;
+        input_engine = true;
+        engine_ask = EngineAsk::FileName;
+        input_mode = Input::Text;
+        snprintf(input_buf, sizeof input_buf, "%s", typed);
+        input_len = static_cast<int>(strlen(input_buf));
+        input_key('\n', C);
+    };
+    ask("..//:");
+    expect(P, "K13 a typed file name of nothing usable: asked again", input_mode == Input::Text && engine_ask == EngineAsk::FileName,
+           "input %d ask %d", (int)input_mode, (int)engine_ask);
+    input_mode = Input::None;
+    engine_ask = EngineAsk::Name;
+    input_engine = false;
+    ask("../A:B");
+    char want[200], bad[200];
+    snprintf(want, sizeof want, "%s/AB%s", d->save_dir, ext_guy());
+    snprintf(bad, sizeof bad, "%s/../A", d->save_dir);
+    const bool there = plat::exists(want), outside = plat::exists(bad);
+    expect(P, "K13 a typed \"../A:B\" saved as AB in the save folder, nothing outside it", there && !outside,
+           "AB %d, ../A %d", there, outside);
+    input_mode = Input::None;
+    engine_ask = EngineAsk::Name;
+    input_engine = false;
+}
+
+// K14 A save cut short (the code review M3, 2026-12-01): slot B saved, the party changed, saved again with the
+// power "lost" after one of the commit's renames (SAVECUT) - the marker left; the next look at the slots finishes
+// the commit: the marker and every temporary file gone, slot B loads the changed party, every member's
+void save_cut()
+{
+    if (hl() || !pt || pt->count < 2) return;          // (the Dark Queen: one file - its own rename)
+    to_explore();
+    save_from = Screen::Game;
+    if (!save_game('B')) {
+        expect(P, "K14 save B", false);
+        return;
+    }
+    const int n = pt->count;
+    uint8_t want[party::kMaxParty];
+    for (int i = 0; i < n; ++i) {
+        want[i] = static_cast<uint8_t>(pt->m[i].rec[0x127] ^ 0x5A);    // (a byte of each member's experience)
+        pt->m[i].rec[0x127] = want[i];
+    }
+    setenv("SAVECUT", "1", 1);
+    const bool cut_ok = save_game('B');
+    unsetenv("SAVECUT");
+    char mk[200];
+    commit_marker('B', mk, sizeof mk);
+    const bool marker_left = plat::exists(mk);
+    expect(P, "K14 a save cut short: its commit list left on the card", !cut_ok && marker_left, "saved %d marker %d",
+           cut_ok, marker_left);
+    finish_commits();
+    int tmps = 0;
+    {
+        plat::File dir = plat::open(d->save_dir, "r");
+        for (plat::File f = dir ? dir.openNextFile() : plat::File(); f; f = dir.openNextFile()) {
+            const char* nm = f.name();
+            const size_t k = strlen(nm);
+            if (k && nm[k - 1] == '~') ++tmps;
+        }
+    }
+    expect(P, "K14 the cut save finished at the next look: no list, no temporary file left", !plat::exists(mk) && tmps == 0,
+           "marker %d, %d temporary", plat::exists(mk), tmps);
+    for (int i = 0; i < n; ++i) pt->m[i].rec[0x127] ^= 0xFF;          // (changed in memory: the load must put it back)
+    const bool loaded = load_game('B');
+    int same = 0;
+    for (int i = 0; loaded && i < n && i < pt->count; ++i) same += pt->m[i].rec[0x127] == want[i];
+    expect(P, "K14 slot B loads the party as saved last, every member's files the new ones", loaded && same == n,
+           "loaded %d, %d of %d", loaded, same, n);
+}
+
+// K15 The editor's item list (the code review M6, 2026-12-01: a file open a name): every name the same as a row
+// read straight from the file, and the letter search's place the same as a pass down the list, for every letter
+void catalogue_reads()
+{
+    to_explore();
+    if (!edit_begin()) {
+        expect(P, "K15 the editor opens", false, "screen %d", (int)screen);
+        return;
+    }
+    for (int magic = 0; magic < 2; ++magic) {
+        const int n = edit_catalogue(magic != 0);
+        if (n <= 0) {
+            expect(P, "K15 the catalogue (PREPARE=1 makes it)", false, "%d items", n);
+            break;
+        }
+        char path[200];
+        ed_cat_path(path, sizeof path);
+        int names_same = 0;
+        std::vector<char> first(n);
+        for (int k = 0; k < n; ++k) {
+            char a[48], b[48];
+            edit_catalogue_name(k, a, sizeof a);
+            uint8_t r[items::kRecordSize] = {};
+            plat::File f = plat::open(path, "r");
+            {
+                plat::FileSource src(f);
+                src.read_at(kCatHead + static_cast<uint32_t>(ed->view[k]) * kCatRow, r + kCatAt, kCatRow);
+            }
+            f.close();
+            names->name(items::Item{r}, b, sizeof b, true);
+            names_same += strcmp(a, b) == 0;
+            char c = ed_cat_words(a)[0];
+            first[k] = c >= 'a' && c <= 'z' ? static_cast<char>(c - 32) : c;
+        }
+        int found_same = 0;
+        for (char L = 'A'; L <= 'Z'; ++L) {
+            int linear = -1;
+            for (int k = 0; k < n; ++k)
+                if (first[k] >= L) {
+                    linear = first[k] == L ? k : -1;
+                    break;
+                }
+            found_same += edit_catalogue_find(L) == linear;
+        }
+        char w[96];
+        snprintf(w, sizeof w, "K15 the %s list: every name as the file's row, every letter's place as a pass down it",
+                 magic ? "magic" : "whole");
+        expect(P, w, names_same == n && found_same == 26, "names %d of %d, letters %d of 26", names_same, n, found_same);
+    }
+    edit_end(true);
+}
+
 void run()
 {
     if (!monkey_boot()) {
@@ -468,6 +604,9 @@ void run()
     if (!only || strstr(only, "companion")) companion();
     if (!only || strstr(only, "autoid")) auto_identify();
     if (!only || strstr(only, "stackac")) stacked_ac();
+    if (!only || strstr(only, "catalogue")) catalogue_reads();
+    if (!only || strstr(only, "savecut")) save_cut();
+    if (!only || strstr(only, "filename")) typed_file_name();
     if (!only || strstr(only, "weak")) weak_enemies();     // (last: it boots the game again)
 }
 

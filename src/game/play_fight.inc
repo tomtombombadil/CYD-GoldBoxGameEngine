@@ -1298,6 +1298,9 @@ void load_fight_words()
         fg->woff[i] = static_cast<uint16_t>(at);
         at += n;
     }
+    // (the menu's own words not read: the game's file is damaged or changed - said, not a silent empty menu)
+    if (!d->prof->fight.words[profile::kFMenuDk] && (!fw(profile::kFViewAim)[0] || !fw(profile::kFQuickDone)[0]))
+        log_error("Fight: the game's own menu words couldn't be read - its program or GAME.OVR may be damaged.");
 }
 
 bool load_fight_tables()
@@ -3305,6 +3308,7 @@ void event_words(const combat::Event& e)
         break;
     }
     case combat::Ev::StenchAffected: said(profile::kStenchAffected); break;
+    case combat::Ev::SmashesCrystal: break;      // (its page is crystal_pages' - after the fall)
     case combat::Ev::BreathesPara: add_page(who, d->w_qbreath[4]); break;
     case combat::Ev::HoundFire: said(profile::kBreathesFireH); break;
     case combat::Ev::ThrowsLightning: said(profile::kThrowsLightning); break;
@@ -4532,18 +4536,18 @@ void fight_menu(pic::Canvas& c)
         show_menu_line(c);
         return;
     }
-    if (f.moves > 1) strcat(words, fw(profile::kFMove));
-    strcat(words, fw(profile::kFViewAim));
-    if (f.n_items && f.can_use) strcat(words, fw(profile::kFUse));
+    if (f.moves > 1) strlcat(words, fw(profile::kFMove), sizeof words);
+    strlcat(words, fw(profile::kFViewAim), sizeof words);
+    if (f.n_items && f.can_use) strlcat(words, fw(profile::kFUse), sizeof words);
     bool spells = false;
     for (int k = 0; k < magic::kListSize; ++k)
         if (f.rec[magic::kListAt + k] && !(f.rec[magic::kListAt + k] & 0x80)) spells = true;
-    if (spells && f.can_cast && !no_magic_area()) strcat(words, fw(profile::kFCast));
-    if (combat::can_turn(fg->b, fg->t, f)) strcat(words, fw(profile::kFTurn));
+    if (spells && f.can_cast && !no_magic_area()) strlcat(words, fw(profile::kFCast), sizeof words);
+    if (combat::can_turn(fg->b, fg->t, f)) strlcat(words, fw(profile::kFTurn), sizeof words);
     // (Champions, GAME.OVR ovl 0x58 +0xA45: Yell for a kender while no one
     // taunts the enemy yet)
-    if (kr_can_yell(f)) strcat(words, d->w_yell);
-    strcat(words, fw(profile::kFQuickDone));
+    if (kr_can_yell(f)) strlcat(words, d->w_yell, sizeof words);
+    strlcat(words, fw(profile::kFQuickDone), sizeof words);
     fg->st = FSt::Menu;
     text::build(menu, "", words);
     menu.selected = 0;
@@ -5053,10 +5057,10 @@ void done_menu(pic::Canvas& c)
     char words[64];
     words[0] = 0;
     const int w = combat::weapon(f, *names);
-    if (w < 0 || (names->type(f.items[w][0x2E]).flags & 0x04)) strcat(words, fw(profile::kFGuard));
-    strcat(words, fw(profile::kDelayQuit));
-    if (combat::anyone_dying(fg->b)) strcat(words, fw(profile::kFBandage));
-    strcat(words, fw(profile::kSpeedExitW));
+    if (w < 0 || (names->type(f.items[w][0x2E]).flags & 0x04)) strlcat(words, fw(profile::kFGuard), sizeof words);
+    strlcat(words, fw(profile::kDelayQuit), sizeof words);
+    if (combat::anyone_dying(fg->b)) strlcat(words, fw(profile::kFBandage), sizeof words);
+    strlcat(words, fw(profile::kSpeedExitW), sizeof words);
     fg->st = FSt::DoneMenu;
     text::build(menu, "", words);
     menu.selected = 0;
@@ -5075,9 +5079,9 @@ void speed_menu(pic::Canvas& c)
         const bool on[3] = {speed > 0, speed < 9, true};
         dk_words(fw(profile::kSpeedWordsDk), on, 3, words, sizeof words);
     } else {
-        if (speed < 9) strcat(words, fw(profile::kFSlower));
-        if (speed > 0) strcat(words, fw(profile::kFFaster));
-        strcat(words, fw(profile::kFExit));
+        if (speed < 9) strlcat(words, fw(profile::kFSlower), sizeof words);
+        if (speed > 0) strlcat(words, fw(profile::kFFaster), sizeof words);
+        strlcat(words, fw(profile::kFExit), sizeof words);
     }
     fg->st = FSt::Speed;
     text::build(menu, prompt, words);
@@ -5764,8 +5768,12 @@ void weaken_foe(combat::Fighter& f)
     f.rec[0x78] = 1;
 }
 
+bool fight_room(unsigned kb) { return make_room(kb, "a monster's record"); }
+
 void fight_start(pic::Canvas& c)
 {
+    combat::g_need_room = fight_room;
+    combat::g_lost_writes = 0;
     // What only other screens use goes first (they load again when needed):
     // the most room for the fight's blocks
     end_magic();
@@ -6806,6 +6814,11 @@ void treasure_page(pic::Canvas& c)
 // ---- Ticks and taps
 void fight_tick(uint32_t now, pic::Canvas& c)
 {
+    if (combat::g_lost_writes) {
+        combat::g_lost_writes = 0;
+        memlog::note("NOT ENOUGH MEMORY: a monster's change in the fight was lost");
+        log_error("Not enough memory: a change to a monster in this fight was lost.");
+    }
     if (!fg || !fg->until || static_cast<int32_t>(now - fg->until) < 0) return;
     fg->until = 0;
     switch (fg->st) {

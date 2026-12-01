@@ -9,6 +9,39 @@
 
 namespace savegame {
 
+// The party's names: a count, then 8 x 41 (a length and 40 letters) - every format with this block
+namespace {
+bool names_in(dax::ByteSource& src, uint32_t p, Header& h)
+{
+    uint8_t b;
+    if (src.read_at(p, &b, 1) != 1) return false;
+    int n = b;
+    if (n > party::kMaxParty) n = party::kMaxParty;
+    for (int i = 0; i < n; ++i) {
+        uint8_t s[41];
+        if (src.read_at(p + 1 + i * 41u, s, sizeof s) != sizeof s) return false;
+        size_t len = s[0];
+        if (len > 40) len = 40;
+        memcpy(h.names[i], s + 1, len);
+        h.names[i][len] = 0;
+    }
+    h.count = n;
+    return true;
+}
+bool names_out(Sink& out, const Header& h)
+{
+    uint8_t b = static_cast<uint8_t>(h.count);
+    if (!out.put(&b, 1)) return false;
+    uint8_t names[8 * 41] = {};
+    for (int i = 0; i < h.count && i < 8; ++i) {
+        const size_t n = strnlen(h.names[i], 40);
+        names[i * 41] = static_cast<uint8_t>(n);
+        memcpy(names + i * 41 + 1, h.names[i], n);
+    }
+    return out.put(names, sizeof names);
+}
+} // namespace
+
 bool read(dax::ByteSource& src, ecl::GameState& gs, Header& h, bool wall_sets, bool script)
 {
     const uint32_t need = (wall_sets ? kSize : kPoolSize) - (script ? 0 : ecl::kCodeSize);
@@ -44,18 +77,7 @@ bool read(dax::ByteSource& src, ecl::GameState& gs, Header& h, bool wall_sets, b
             h.wall_set[i] = static_cast<int16_t>(b[i * 4 + 2] | b[i * 4 + 3] << 8);
         }
     }
-    if (!take(b, 1)) return false;
-    int n = b[0];
-    if (n > party::kMaxParty) n = party::kMaxParty;
-    for (int i = 0; i < n; ++i) {
-        uint8_t s[41];
-        if (src.read_at(p + i * 41u, s, sizeof s) != sizeof s) return false;
-        size_t len = s[0];
-        if (len > 40) len = 40;
-        memcpy(h.names[i], s + 1, len);
-        h.names[i][len] = 0;
-    }
-    h.count = n;
+    if (!names_in(src, p, h)) return false;
     gs.game_area = h.game_area;
     gs.moved = false;
     return true;
@@ -84,48 +106,8 @@ bool write(Sink& out, const ecl::GameState& gs, const Header& h, bool wall_sets,
         b[i * 4 + 3] = static_cast<uint8_t>(static_cast<uint16_t>(h.wall_set[i]) >> 8);
     }
     if (wall_sets && !out.put(b, 12)) return false;
-    b[0] = static_cast<uint8_t>(h.count);
-    if (!out.put(b, 1)) return false;
-    uint8_t names[8 * 41] = {};
-    for (int i = 0; i < h.count && i < 8; ++i) {
-        const size_t n = strnlen(h.names[i], 40);
-        names[i * 41] = static_cast<uint8_t>(n);
-        memcpy(names + i * 41 + 1, h.names[i], n);
-    }
-    return out.put(names, sizeof names);
+    return names_out(out, h);
 }
-
-namespace {
-bool names_in(dax::ByteSource& src, uint32_t p, Header& h)
-{
-    uint8_t b;
-    if (src.read_at(p, &b, 1) != 1) return false;
-    int n = b;
-    if (n > party::kMaxParty) n = party::kMaxParty;
-    for (int i = 0; i < n; ++i) {
-        uint8_t s[41];
-        if (src.read_at(p + 1 + i * 41u, s, sizeof s) != sizeof s) return false;
-        size_t len = s[0];
-        if (len > 40) len = 40;
-        memcpy(h.names[i], s + 1, len);
-        h.names[i][len] = 0;
-    }
-    h.count = n;
-    return true;
-}
-bool names_out(Sink& out, const Header& h)
-{
-    uint8_t b = static_cast<uint8_t>(h.count);
-    if (!out.put(&b, 1)) return false;
-    uint8_t names[8 * 41] = {};
-    for (int i = 0; i < h.count && i < 8; ++i) {
-        const size_t n = strnlen(h.names[i], 40);
-        names[i * 41] = static_cast<uint8_t>(n);
-        memcpy(names + i * 41 + 1, h.names[i], n);
-    }
-    return out.put(names, sizeof names);
-}
-} // namespace
 
 bool read_darkness(dax::ByteSource& src, ecl::GameState& gs, Header& h)
 {
@@ -200,10 +182,10 @@ static bool queen_member_in(dax::ByteSource& src, const uint8_t* rec, uint32_t& 
                 uint8_t sq[kQueenItem];
                 ok = src.read_at(at, sq, sizeof sq) == sizeof sq;
                 at += kQueenItem;
-                uint8_t rec[items::kRecordSize];
+                uint8_t one[items::kRecordSize];      // (a scroll of the bundle; `rec` is the member's own)
                 if (ok && keep) {
-                    party::queen_item_in(sq, rec);
-                    bundle::add(it, rec);
+                    party::queen_item_in(sq, one);
+                    bundle::add(it, one);
                 }
             }
         }

@@ -581,6 +581,8 @@ static JRESULT restart (
 /* Apply Inverse-DCT in Arai Algorithm (see also aa_idct.png)            */
 /*-----------------------------------------------------------------------*/
 
+/* CYD (2026-12-01, code review m1): the multiplies below are done in 64 bits -
+   a damaged picture's coefficients overflowed int32 (undefined behaviour). */
 static void block_idct (
 	int32_t* src,	/* Input block data (de-quantized and pre-scaled for Arai Algorithm) */
 	jd_yuv_t* dst	/* Pointer to the destination to store the block as byte array */
@@ -600,7 +602,7 @@ static void block_idct (
 
 		t10 = v0 + v2;		/* Process the even elements */
 		t12 = v0 - v2;
-		t11 = (v1 - v3) * M13 >> 12;
+		t11 = (int32_t)((int64_t)(v1 - v3) * M13 >> 12);
 		v3 += v1;
 		t11 -= v3;
 		v0 = t10 + v3;
@@ -617,11 +619,11 @@ static void block_idct (
 		t11 = v5 + v4;
 		t12 = v6 - v7;
 		v7 += v6;
-		v5 = (t11 - v7) * M13 >> 12;
+		v5 = (int32_t)((int64_t)(t11 - v7) * M13 >> 12);
 		v7 += t11;
-		t13 = (t10 + t12) * M5 >> 12;
-		v4 = t13 - (t10 * M2 >> 12);
-		v6 = t13 - (t12 * M4 >> 12) - v7;
+		t13 = (int32_t)((int64_t)(t10 + t12) * M5 >> 12);
+		v4 = t13 - (int32_t)((int64_t)t10 * M2 >> 12);
+		v6 = t13 - (int32_t)((int64_t)t12 * M4 >> 12) - v7;
 		v5 -= v6;
 		v4 -= v5;
 
@@ -647,7 +649,7 @@ static void block_idct (
 
 		t10 = v0 + v2;				/* Process the even elements */
 		t12 = v0 - v2;
-		t11 = (v1 - v3) * M13 >> 12;
+		t11 = (int32_t)((int64_t)(v1 - v3) * M13 >> 12);
 		v3 += v1;
 		t11 -= v3;
 		v0 = t10 + v3;
@@ -664,11 +666,11 @@ static void block_idct (
 		t11 = v5 + v4;
 		t12 = v6 - v7;
 		v7 += v6;
-		v5 = (t11 - v7) * M13 >> 12;
+		v5 = (int32_t)((int64_t)(t11 - v7) * M13 >> 12);
 		v7 += t11;
-		t13 = (t10 + t12) * M5 >> 12;
-		v4 = t13 - (t10 * M2 >> 12);
-		v6 = t13 - (t12 * M4 >> 12) - v7;
+		t13 = (int32_t)((int64_t)(t10 + t12) * M5 >> 12);
+		v4 = t13 - (int32_t)((int64_t)t10 * M2 >> 12);
+		v6 = t13 - (int32_t)((int64_t)t12 * M4 >> 12) - v7;
 		v5 -= v6;
 		v4 -= v5;
 
@@ -741,7 +743,7 @@ static JRESULT mcu_load (
 				jd->dcv[cmp] = (int16_t)d;			/* Save current DC value for next block */
 			}
 			dqf = jd->qttbl[jd->qtid[cmp]];			/* De-quantizer table ID for this component */
-			tmp[0] = d * dqf[0] >> 8;				/* De-quantize, apply scale factor of Arai algorithm and descale 8 bits */
+			tmp[0] = (int32_t)((int64_t)d * dqf[0] >> 8);				/* De-quantize, apply scale factor of Arai algorithm and descale 8 bits */
 
 			/* Extract following 63 AC elements from input stream */
 			memset(&tmp[1], 0, 63 * sizeof (int32_t));	/* Initialize all AC elements */
@@ -759,7 +761,7 @@ static JRESULT mcu_load (
 					bc = 1 << (bc - 1);				/* MSB position */
 					if (!(d & bc)) d -= (bc << 1) - 1;	/* Restore negative value if needed */
 					i = Zig[z];						/* Get raster-order index */
-					tmp[i] = d * dqf[i] >> 8;		/* De-quantize, apply scale factor of Arai algorithm and descale 8 bits */
+					tmp[i] = (int32_t)((int64_t)d * dqf[i] >> 8);		/* De-quantize, apply scale factor of Arai algorithm and descale 8 bits */
 				}
 			} while (++z < 64);		/* Next AC element */
 

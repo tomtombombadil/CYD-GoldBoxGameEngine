@@ -45,6 +45,52 @@ private:
     uint32_t lo_ = 1, hi_ = 0;     // empty
 };
 
+// The unpacker's walk, from the top of the program down (EXEPACK's own
+// order): fill(lo, hi, v) for a run of one value over [lo, hi), copy(lo, hi,
+// src, top) for a run of packed bytes (output byte k is packed byte
+// src - top + k), each false = a read / write failed. *bottom: below it the
+// program was never packed. (read and write_copy both walk it - the code
+// review m15)
+template <class Fill, class Copy>
+Status unpack_walk(Backwards& in, const Info& info, Fill fill, Copy copy, uint32_t* bottom)
+{
+    uint8_t b;
+    uint32_t src = info.packed_end;
+    for (;;) {
+        if (src == 0) return Status::BadData;
+        if (!in.get(src - 1, b)) return Status::ReadError;
+        if (b != 0xFF) break;
+        --src;
+    }
+    uint32_t dst = info.image_size;
+    for (;;) {
+        if (src < 3) return Status::BadData;
+        uint8_t cmd, hi, lo;
+        if (!in.get(src - 1, cmd) || !in.get(src - 2, hi) || !in.get(src - 3, lo)) return Status::ReadError;
+        src -= 3;
+        const uint32_t len = static_cast<uint32_t>(hi) << 8 | lo;
+        if (len > dst) return Status::BadData;
+        if ((cmd & 0xFE) == 0xB0) {
+            if (src < 1) return Status::BadData;
+            uint8_t v;
+            if (!in.get(src - 1, v)) return Status::ReadError;
+            --src;
+            if (!fill(dst - len, dst, v)) return Status::ReadError;
+        } else if ((cmd & 0xFE) == 0xB2) {
+            if (len > src) return Status::BadData;
+            if (!copy(dst - len, dst, src, dst)) return Status::ReadError;
+            src -= len;
+        } else {
+            return Status::BadData;
+        }
+        dst -= len;
+        if (src > dst) return Status::BadData;     // would overwrite unread data
+        if (cmd & 1) break;
+    }
+    *bottom = dst;
+    return Status::Ok;
+}
+
 } // namespace
 
 const char* status_text(Status s)
@@ -133,48 +179,27 @@ Status read(dax::ByteSource& exe, const Info& info, uint32_t pos, uint8_t* buf, 
     }
     Backwards in(exe, info.load_start);
     uint8_t b;
-
-    uint32_t src = info.packed_end;
-    for (;;) {
-        if (src == 0) return Status::BadData;
-        if (!in.get(src - 1, b)) return Status::ReadError;
-        if (b != 0xFF) break;
-        --src;
-    }
-    uint32_t dst = info.image_size;
-
-    for (;;) {
-        if (src < 3) return Status::BadData;
-        uint8_t cmd, hi, lo;
-        if (!in.get(src - 1, cmd) || !in.get(src - 2, hi) || !in.get(src - 3, lo)) return Status::ReadError;
-        src -= 3;
-        const uint32_t len = static_cast<uint32_t>(hi) << 8 | lo;
-        if (len > dst) return Status::BadData;
-        // The output run is [dst - len, dst); the part the caller wants:
-        const uint32_t a = dst - len > pos ? dst - len : pos;
-        const uint32_t z = dst < want_end ? dst : want_end;
-        if ((cmd & 0xFE) == 0xB0) {
-            if (src < 1) return Status::BadData;
-            uint8_t v;
-            if (!in.get(src - 1, v)) return Status::ReadError;
-            --src;
+    uint32_t dst = 0;
+    // (each run's part the caller wants: [max(lo, pos), min(hi, want_end)))
+    const Status st = unpack_walk(
+        in, info,
+        [&](uint32_t lo, uint32_t hi, uint8_t v) {
+            const uint32_t a = lo > pos ? lo : pos, z = hi < want_end ? hi : want_end;
             if (a < z) memset(buf + (a - pos), v, z - a);
-        } else if ((cmd & 0xFE) == 0xB2) {
-            if (len > src) return Status::BadData;
-            // Output byte k comes from packed byte src - dst + k; walk down
-            // so the window keeps moving one way.
+            return true;
+        },
+        [&](uint32_t lo, uint32_t hi, uint32_t src, uint32_t top) {
+            const uint32_t a = lo > pos ? lo : pos, z = hi < want_end ? hi : want_end;
+            // (walked down so the window keeps moving one way)
             for (uint32_t k = z; k > a; --k) {
-                if (!in.get(src - dst + k - 1, b)) return Status::ReadError;
-                buf[k - 1 - pos] = b;
+                uint8_t c;
+                if (!in.get(src - top + k - 1, c)) return false;
+                buf[k - 1 - pos] = c;
             }
-            src -= len;
-        } else {
-            return Status::BadData;
-        }
-        dst -= len;
-        if (src > dst) return Status::BadData;     // would overwrite unread data
-        if (cmd & 1) break;
-    }
+            return true;
+        },
+        &dst);
+    if (st != Status::Ok) return st;
 
     // Below the last output byte the program was never packed
     for (uint32_t k = want_end < dst ? want_end : dst; k > pos; --k) {
@@ -243,42 +268,23 @@ Status write_copy(dax::ByteSource& exe, const Info& info, uint32_t sum, Sink& si
     Backwards in(exe, info.load_start);
     Out out(sink);
     uint8_t b;
-    uint32_t src = info.packed_end;
-    for (;;) {
-        if (src == 0) return Status::BadData;
-        if (!in.get(src - 1, b)) return Status::ReadError;
-        if (b != 0xFF) break;
-        --src;
-    }
-    uint32_t dst = info.image_size;
-    for (;;) {
-        if (src < 3) return Status::BadData;
-        uint8_t cmd, hi, lo;
-        if (!in.get(src - 1, cmd) || !in.get(src - 2, hi) || !in.get(src - 3, lo)) return Status::ReadError;
-        src -= 3;
-        const uint32_t len = static_cast<uint32_t>(hi) << 8 | lo;
-        if (len > dst) return Status::BadData;
-        if ((cmd & 0xFE) == 0xB0) {
-            if (src < 1) return Status::BadData;
-            uint8_t v;
-            if (!in.get(src - 1, v)) return Status::ReadError;
-            --src;
-            for (uint32_t k = 0; k < len; ++k)
-                if (!out.put(v)) return Status::ReadError;
-        } else if ((cmd & 0xFE) == 0xB2) {
-            if (len > src) return Status::BadData;
-            for (uint32_t k = dst; k > dst - len; --k) {
-                if (!in.get(src - dst + k - 1, b)) return Status::ReadError;
-                if (!out.put(b)) return Status::ReadError;
+    uint32_t dst = 0;
+    const Status st = unpack_walk(
+        in, info,
+        [&](uint32_t lo, uint32_t hi, uint8_t v) {
+            for (uint32_t k = lo; k < hi; ++k)
+                if (!out.put(v)) return false;
+            return true;
+        },
+        [&](uint32_t lo, uint32_t hi, uint32_t src, uint32_t top) {
+            for (uint32_t k = hi; k > lo; --k) {
+                uint8_t c;
+                if (!in.get(src - top + k - 1, c) || !out.put(c)) return false;
             }
-            src -= len;
-        } else {
-            return Status::BadData;
-        }
-        dst -= len;
-        if (src > dst) return Status::BadData;
-        if (cmd & 1) break;
-    }
+            return true;
+        },
+        &dst);
+    if (st != Status::Ok) return st;
     for (uint32_t k = dst; k > 0; --k) {
         if (!in.get(k - 1, b)) return Status::ReadError;
         if (!out.put(b)) return Status::ReadError;

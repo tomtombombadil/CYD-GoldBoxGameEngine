@@ -6,6 +6,8 @@
 
 #include <Arduino.h>
 #include <esp_heap_caps.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 #include <esp_random.h>
 #include <cstdarg>
 #include <cstdio>
@@ -62,8 +64,22 @@ namespace {
 // first big reads into PSRAM blocks - the library's small reads, through
 // internal buffers, were fine), so those go through internal RAM
 uint8_t bounce[2048];
+// (one bounce block: a second task reading the card meanwhile - none today,
+// the scan's big-stack task runs while the loop waits - waits its turn
+// rather than sharing it - the code review m16)
+StaticSemaphore_t bounce_mx_buf;
+SemaphoreHandle_t bounce_mx = nullptr;          // (made at the first read - the loop's, before any other task's)
+struct BounceLock {
+    BounceLock()
+    {
+        if (!bounce_mx) bounce_mx = xSemaphoreCreateMutexStatic(&bounce_mx_buf);
+        xSemaphoreTake(bounce_mx, portMAX_DELAY);
+    }
+    ~BounceLock() { xSemaphoreGive(bounce_mx); }
+};
 size_t bounced_read(fs::File& f, uint8_t* buf, size_t n)
 {
+    const BounceLock lock;
     size_t got = 0;
     while (got < n) {
         const size_t want = n - got < sizeof bounce ? n - got : sizeof bounce;
@@ -76,6 +92,7 @@ size_t bounced_read(fs::File& f, uint8_t* buf, size_t n)
 }
 size_t bounced_write(fs::File& f, const uint8_t* buf, size_t n)
 {
+    const BounceLock lock;
     size_t put = 0;
     while (put < n) {
         const size_t want = n - put < sizeof bounce ? n - put : sizeof bounce;
@@ -89,10 +106,14 @@ size_t bounced_write(fs::File& f, const uint8_t* buf, size_t n)
 inline bool external(const void* p) { return esp_ptr_external_ram(p); }
 #endif
 
+// How many of the game's files are open (for open's retry below)
+int open_files = 0;
+
 // A file of the SD library
 class SdFile : public FileImpl {
 public:
-    explicit SdFile(fs::File f) : f_(f) {}
+    explicit SdFile(fs::File f) : f_(f) { ++open_files; }
+    ~SdFile() override { done(); }
     bool ok() const override { return static_cast<bool>(const_cast<fs::File&>(f_)); }
     size_t size() override { return f_.size(); }
     bool seek(uint32_t pos) override { return f_.seek(pos); }
@@ -109,7 +130,11 @@ public:
     int read(uint8_t* buf, size_t n) override { return static_cast<int>(f_.read(buf, n)); }
     size_t write(const uint8_t* buf, size_t n) override { return f_.write(buf, n); }
 #endif
-    void close() override { f_.close(); }
+    void close() override
+    {
+        f_.close();
+        done();
+    }
     bool is_dir() const override { return const_cast<fs::File&>(f_).isDirectory(); }
     const char* name() const override { return const_cast<fs::File&>(f_).name(); }
     std::shared_ptr<FileImpl> next() override
@@ -120,7 +145,13 @@ public:
     }
 
 private:
+    void done()
+    {
+        if (counted_) --open_files;
+        counted_ = false;
+    }
     fs::File f_;
+    bool counted_ = true;
 };
 
 } // namespace
@@ -131,6 +162,19 @@ bool card_ready() { return sd_begin(); }
 File open(const char* path, const char* mode)
 {
     fs::File f = sd_fs().open(path, mode);
+    if (!f && open_files == 0) {
+        // A card pulled and put back (the code review m7) leaves the mount
+        // dead until a rescan: when nothing of the game's is open and even the
+        // card's root won't open, mounted again once and the file tried again.
+        // (A file that just isn't there: the root opens - nothing else done.)
+        fs::File root = sd_fs().open("/");
+        const bool card_there = static_cast<bool>(root);
+        if (root) root.close();
+        if (!card_there) {
+            sd_lost();
+            if (sd_begin()) f = sd_fs().open(path, mode);
+        }
+    }
     if (!f) return File();
     return File(std::make_shared<SdFile>(f));
 }

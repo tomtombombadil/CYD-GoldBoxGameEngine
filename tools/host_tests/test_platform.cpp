@@ -6,6 +6,8 @@
 #include "game/tidy.h"
 #include "host.h"
 #include "platform/file.h"
+#include <sys/stat.h>
+#include <unistd.h>
 #include "platform/memlog.h"
 #include "platform/platform.h"
 
@@ -189,6 +191,26 @@ int main()
         CHECK(r.files == 14 + 16 + 4 && r.left == 1 && r.failed == 0);
         CHECK(!there("Pools of Darkness/DOSBOX") && !there("The Dark Queen of Krynn/DOSBOX") && !there("Launcher/fonts"));
         CHECK(there("The Dark Queen of Krynn/GAME/DKK/SAVE") && there("The Dark Queen of Krynn/GAME/DQK/DISK1"));
+        // a link inside a game's folder to a folder elsewhere (the code review M5): never gone into - its files stay
+        {
+            const std::string outside = pc::card_root() + "/../tidy_outside";
+            ::mkdir(outside.c_str(), 0755);
+            FILE* f = fopen((outside + "/notes.txt").c_str(), "w");
+            if (f) { fputs("mine", f); fclose(f); }
+            const std::string link = pc::card_root() + "/Pools of Darkness/linked";
+            CHECK(symlink(outside.c_str(), link.c_str()) == 0);
+            CHECK(plat::is_link("/GOLDBOX/Pools of Darkness/linked"));
+            CHECK(!plat::is_link("/GOLDBOX/Pools of Darkness"));
+            tidy::Report lr;
+            tidy::clean_game("Pools of Darkness", "Pools of Darkness", true, lr);
+            struct stat st;
+            CHECK(stat((outside + "/notes.txt").c_str(), &st) == 0);       // (the file behind the link kept)
+            CHECK(lstat(link.c_str(), &st) == 0);                          // (and the link itself)
+            CHECK(lr.left >= 1 && lr.failed == 0);
+            unlink(link.c_str());
+            unlink((outside + "/notes.txt").c_str());
+            ::rmdir(outside.c_str());
+        }
         // the verdicts on their own
         CHECK(tidy::verdict("GAME/CURSE/COPYCURS.EXE", "GAME/CURSE") == tidy::Verdict::Remove);
         CHECK(tidy::verdict("GAME/CURSE/START.EXE", "GAME/CURSE") == tidy::Verdict::Keep);
@@ -203,6 +225,26 @@ int main()
         const std::string rm = "rm -rf '" + std::string(root) + "/Pools of Darkness' '" + std::string(root) +
                                "/The Dark Queen of Krynn' '" + std::string(root) + "/Launcher'";
         CHECK(system(rm.c_str()) == 0);
+    }
+    // A write whose last bytes can't reach the card (the code review m6): a file linked to /dev/full takes the
+    // write into its buffer, and the close's flush fails - close_checked says so; an ordinary file's says ok
+    {
+        const std::string full = pc::card_root() + "/full.bin";
+        if (symlink("/dev/full", full.c_str()) == 0) {
+            plat::File f = plat::open("/GOLDBOX/full.bin", "w");
+            CHECK(static_cast<bool>(f));
+            const uint8_t b[64] = {1, 2, 3};
+            CHECK(f.write(b, sizeof b) == sizeof b);
+            CHECK(!f.close_checked());
+            unlink(full.c_str());
+        }
+        plat::File g = plat::open("/GOLDBOX/fine.bin", "w");
+        const uint8_t b[8] = {9};
+        CHECK(g.write(b, sizeof b) == sizeof b);
+        CHECK(g.close_checked());
+        plat::remove("/GOLDBOX/fine.bin");
+        plat::File none;
+        CHECK(none.close_checked());                                       // (nothing open: nothing lost)
     }
     // Where a folder's game is (game/game_find.h, the boards' and the
     // port's scan): GOG, Steam's GAME/<SHORT>, the Dark Queen's DISK1-3,

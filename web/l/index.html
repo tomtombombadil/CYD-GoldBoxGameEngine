@@ -193,9 +193,9 @@ document.getElementById("save").addEventListener("click", () => {
 
 // From the QR code: everything after #
 async function fromHash() {
-  const data = decodeURIComponent(location.hash.slice(1));
-  if (!data) return;
+  if (location.hash.length < 2) return;
   try {
+    const data = decodeURIComponent(location.hash.slice(1));   // (a damaged link throws here too)
     const bytes = base43(data);
     if (bytes[0] !== 1) throw new Error("unknown format " + bytes[0]);
     show(await inflate(bytes.slice(1)));

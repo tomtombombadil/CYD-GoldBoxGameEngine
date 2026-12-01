@@ -860,6 +860,10 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   bytes changed, through the PDF / PNG / JPEG / DAX / HLIB readers under ASan + UBSan) and `fuzz_saves.sh` (damaged
   saves, or WHAT=files damaged game files, played by a sanitizer build of sweep). Run them after a change to a
   reader of the player's files; the review's findings are in `docs/CODE_REVIEW_TODO.md`.
+  From its fixes (v0.258.1): a file the engine writes is closed with `close_checked()` (a failed last flush counts);
+  a word read from a game's program is joined with `strlcat(..., sizeof buf)`, never `strcat`; a name the player
+  types into a path is cleaned as `guy_base` cleans one; a save's renames go through its `SAVGAMx.NEW` list
+  (`save_commit` / `finish_commits`); `plat::is_link` (weak `false`) before walking into a folder.
 - **DOSBox here** (2026-10-12): the ORIGINAL games run on Claude's side -
   `apt-get install dosbox xdotool x11-apps imagemagick`, a virtual display
   (`Xvfb :5`), `DISPLAY=:5 SDL_AUDIODRIVER=dummy dosbox -conf <conf>`

@@ -631,6 +631,9 @@ bool music_on = true;                           // (Settings' Music)
 bool title_music = false;                       // the game has songs (music_make.h songs()): song 1 at the title
 bool title_music_due = false;                   // song 1 to start at the next tick (the title's first screen up)
 music::Stream* mus = nullptr;
+// What the sound task's fillers read: set once the song is ready, cleared before
+// it is freed (music_stop) - so a filler that's running holds a live song
+std::atomic<music::Stream*> mus_live{nullptr};
 std::atomic<bool> mus_rendering{false};
 int mus_song = 0;
 uint32_t mus_hook_at = 0, mus_hooked = 0;        // (music_busy's last fill, its fills this song)
@@ -643,7 +646,7 @@ constexpr uint32_t kMusicRing8 = 16384, kMusicRing16 = 65536;
 bool music_fill(uint8_t* buf, int n, void*)
 {
     mus_rendering.store(true);
-    music::Stream* m = mus;
+    music::Stream* m = mus_live.load();
     const bool more = m && m->render8(buf, n, snd_volume);
     mus_rendering.store(false);
     return more;
@@ -652,7 +655,7 @@ bool music_fill(uint8_t* buf, int n, void*)
 bool music_fill16(int16_t* buf, int n, void*)
 {
     mus_rendering.store(true);
-    music::Stream* m = mus;
+    music::Stream* m = mus_live.load();
     const bool more = m && m->render16(buf, n, snd_volume);
     mus_rendering.store(false);
     return more;
@@ -681,6 +684,9 @@ void music_stop()
     plat::log("[music] song %d stopped (%u fills inside card reads)\n", mus_song, static_cast<unsigned>(mus_hooked));
     mus_hooked = 0;
     audio_stop();                               // (the output was the music's: it ends with it)
+    // Taken from the fillers first, then freed once none is inside it (a sound
+    // task still alive after audio_stop's limit sees null from here on)
+    mus_live.store(nullptr);
     while (mus_rendering.load()) {}
     delete mus;
     mus = nullptr;
@@ -782,6 +788,7 @@ __attribute__((noinline)) void music_start(int n)
     mus_end = music::kWavHeader + (len < size - music::kWavHeader ? len : size - music::kWavHeader);
     music_pump();
     plat::busy_hook = music_busy;
+    mus_live.store(mus);
     if (wide) audio_play16(music_fill16, nullptr);
     else audio_play(music_fill, nullptr);
     plat::log("[music] song %d\n", n);
@@ -2739,7 +2746,7 @@ int pm_row0()
 // Where a tap picks party menu line `line` (the playsim's and sweep's taps;
 // Dark Queen: its button)
 void q_pm_button_box(int i, int* x0, int* y0, int* x1, int* y1);
-void pm_line_point(int line, int* x, int* y)
+[[maybe_unused]] void pm_line_point(int line, int* x, int* y)   // (the playsim / sweep tap through it)
 {
     if (hl() && line >= 0 && line < pm_lines) {
         int x0, y0, x1, y1;
@@ -2884,8 +2891,10 @@ void save_path(const char* name, char* out, size_t cap) { snprintf(out, cap, "%s
 void save_file_name(char slot, char* out, size_t cap);
 bool darkness_files();
 
+void finish_commits();
 void find_saves()
 {
+    finish_commits();                           // (a save a power cut stopped: finished first)
     int n = 0;
     for (char s = savegame::kFirst; s <= savegame::kLast; ++s) {
         char name[24], path[160];
@@ -3225,6 +3234,7 @@ bool load_game(char slot)
 {
     load_problem = nullptr;
     kr_town = false;
+    finish_commits();                       // (a save a power cut stopped: finished before it is read)
     cheat_drop();                           // (from the Trainer's party menu: the cheat is over)
     vault_loaded(slot);                     // (Darkness, Gateway: the slot's own vault)
     char name[24];
@@ -5311,8 +5321,8 @@ bool write_file(const char* dir, const char* name, const uint8_t* p, size_t n)
     }
     plat::File f = plat::open(tmp, "w");
     if (!f) return false;
-    const bool ok = f.write(p, n) == n;
-    f.close();
+    bool ok = f.write(p, n) == n;
+    ok = f.close_checked() && ok;           // (the last bytes' flush can fail too - a full card)
     if (!ok) {
         plat::remove(tmp);
         return false;
@@ -5320,36 +5330,149 @@ bool write_file(const char* dir, const char* name, const uint8_t* p, size_t n)
     return save_staging || plat::rename(tmp, path);
 }
 
-// Every file of save `slot` (header h, its main file at main_path): ended
-// as stage_end says - the members' files first, the main file last
-bool save_commit(char slot, const savegame::Header& h, const char* main_path, bool commit)
+// The renames of a commit, listed on the card before the first is made (the code review M3, 2026-12-01: power
+// lost between them left the slot's files half new, half old - the boards' rename is a remove, then a rename).
+// SAVGAMx.NEW in the save folder: a line a file - 'R' + its path (its temporary file becomes it) or 'D' + its
+// path (no temporary file: it goes); deleted when the commit is done. A marker found at a load or a listing of the
+// slots: the commit finished from it (finish_commits). Without one a left-over temporary file is a save that never
+// finished writing - not taken.
+void commit_marker(char slot, char* out, size_t cap)
 {
-    bool ok = true;
+    char nm[16];
+    snprintf(nm, sizeof nm, "SAVGAM%c.NEW", slot);
+    snprintf(out, cap, "%s/%s", d->save_dir, nm);
+}
+
+// Each file of save `slot`'s commit, in the order it is made: the members' files, the journal list, the vault, the
+// main file last (fn(path))
+template <class Fn>
+void commit_paths(char slot, const savegame::Header& h, const char* main_path, Fn fn)
+{
     char path[200];
     for (int i = 0; i < h.count; ++i) {
-        char fn[48], fi[48], ff[48], wz[48];
-        snprintf(fn, sizeof fn, "%s%s", h.names[i], ext_member());
+        char fn_[48], fi[48], ff[48], wz[48];
+        snprintf(fn_, sizeof fn_, "%s%s", h.names[i], ext_member());
         snprintf(fi, sizeof fi, "%s%s", h.names[i], ext_items());
         snprintf(ff, sizeof ff, "%s%s", h.names[i], ext_fx());
-        const char* each[4] = {fn, fi, ff, nullptr};
+        const char* each[4] = {fn_, fi, ff, nullptr};
         if (dkk()) {
-            dkk_wiz_name(fn, wz, sizeof wz);
+            dkk_wiz_name(fn_, wz, sizeof wz);
             each[3] = wz;
         }
         for (const char* nm : each) {
             if (!nm) continue;
             snprintf(path, sizeof path, "%s/%s", d->save_dir, nm);
-            ok = stage_end(path, commit) && ok;
+            fn(path);
         }
     }
     if (d->cache_dir[0]) {
         char nm[24];
         snprintf(nm, sizeof nm, "SAVGAM%c.JNL", slot);
         snprintf(path, sizeof path, "%s/%s", d->cache_dir, nm);
-        ok = stage_end(path, commit) && ok;
+        fn(path);
     }
+    const auto& v = d->prof->vault;
+    if (v.slot_file) {
+        char nm[16];
+        snprintf(nm, sizeof nm, v.slot_file, slot);
+        save_path(nm, path, sizeof path);
+        char tmp[204];
+        temp_name(path, tmp, sizeof tmp);
+        if (plat::exists(tmp)) fn(path);        // (the vault: renamed only when staged - vault_commit)
+    }
+    fn(main_path);
+}
+
+// The marker for a commit about to start (false: it couldn't be written - the commit goes ahead unguarded)
+bool commit_marker_write(char slot, const savegame::Header& h, const char* main_path)
+{
+    char mk_path[200];
+    commit_marker(slot, mk_path, sizeof mk_path);
+    plat::File f = plat::open(mk_path, "w");
+    if (!f) return false;
+    bool ok = true;
+    commit_paths(slot, h, main_path, [&](const char* path) {
+        char tmp[204], line[208];
+        temp_name(path, tmp, sizeof tmp);
+        const int n = snprintf(line, sizeof line, "%c%s\n", plat::exists(tmp) ? 'R' : 'D', path);
+        if (n <= 0 || n >= static_cast<int>(sizeof line) || f.write(reinterpret_cast<const uint8_t*>(line), n) != static_cast<size_t>(n))
+            ok = false;
+    });
+    f.close();
+    if (!ok) plat::remove(mk_path);
+    return ok;
+}
+
+// A commit a power cut stopped: finished from its marker (every slot's; quick when there is none - a look a slot)
+void finish_commits()
+{
+    if (!d || !d->save_dir[0]) return;
+    for (char slot = savegame::kFirst; slot <= savegame::kLast; ++slot) {
+        char mk_path[200];
+        commit_marker(slot, mk_path, sizeof mk_path);
+        if (!plat::exists(mk_path)) continue;
+        plat::File f = plat::open(mk_path, "r");
+        if (!f) continue;
+        int done = 0;
+        char line[208];
+        size_t n = 0;
+        uint8_t ch;
+        auto act = [&]() {
+            line[n] = 0;
+            if (n > 1) {
+                char tmp[212];
+                temp_name(line + 1, tmp, sizeof tmp);
+                if (line[0] == 'R' && plat::exists(tmp)) done += plat::rename(tmp, line + 1) ? 1 : 0;
+                else if (line[0] == 'D' && plat::exists(line + 1)) done += plat::remove(line + 1) ? 1 : 0;
+            }
+            n = 0;
+        };
+        while (f.read(&ch, 1) == 1) {
+            if (ch == '\n') act();
+            else if (n + 1 < sizeof line) line[n++] = static_cast<char>(ch);
+        }
+        if (n) act();
+        f.close();
+        plat::remove(mk_path);
+        char note[96];
+        snprintf(note, sizeof note, "saved game %c: an interrupted save finished (%d files)", slot, done);
+        memlog::note(note);
+        plat::log("[play] %s\n", note);
+    }
+}
+
+// Every file of save `slot` (header h, its main file at main_path): ended
+// as stage_end says - the members' files first, the main file last; a
+// commit is listed on the card first (commit_marker_write) and the list
+// deleted when it is done
+bool save_commit(char slot, const savegame::Header& h, const char* main_path, bool commit)
+{
+    const bool marked = commit && commit_marker_write(slot, h, main_path);
+    bool ok = true;
+#ifdef CYD_TEST_HOOKS
+    // (tests: SAVECUT=n - the power "lost" after n of the commit's renames: the marker and the rest left as they are)
+    int cut = getenv("SAVECUT") ? atoi(getenv("SAVECUT")) : -1;
+#endif
+    bool stopped = false;
+    commit_paths(slot, h, main_path, [&](const char* path) {
+        if (path == main_path || stopped) return;   // (the main file after the vault - below)
+#ifdef CYD_TEST_HOOKS
+        if (commit && cut >= 0 && cut-- == 0) {
+            stopped = true;
+            return;
+        }
+#endif
+        ok = stage_end(path, commit) && ok;
+    });
+    if (stopped) return false;
     vault_commit(slot, commit);
-    return stage_end(main_path, commit) && ok;
+    ok = stage_end(main_path, commit) && ok;
+    if (marked) {
+        char mk_path[200];
+        commit_marker(slot, mk_path, sizeof mk_path);
+        plat::remove(mk_path);
+    }
+    return ok;
 }
 
 bool save_game_now(char slot);
@@ -5365,6 +5488,7 @@ bool save_game(char slot)
 }
 bool save_game_now(char slot)
 {
+    finish_commits();                       // (an older save's commit a power cut stopped: done before this one)
     if (!vault_saved(slot)) {
         vault_commit(slot, false);
         plat::log("[play] saved game %c: FAILED (the vault)\n", slot);
@@ -5448,7 +5572,7 @@ bool save_game_now(char slot)
             ok = savegame::write(sink, d->gs, h, !pool_files(), !short_saves());
         }
     }
-    f.close();
+    ok = f.close_checked() && ok;           // (the last bytes' flush can fail too - a full card)
     for (int i = 0; ok && i < pt->count; ++i) {
         const party::Character& ch = pt->m[i];
         char fn[48];
@@ -5498,9 +5622,15 @@ bool snapshot_now(const char* dir)
             plat::File out = plat::open(to, "w");
             uint8_t buf[256];
             int n;
-            while (out && (n = in.read(buf, sizeof buf)) > 0) out.write(buf, static_cast<size_t>(n));
-            if (out) out.close();
+            bool copied = static_cast<bool>(out);
+            while (copied && (n = in.read(buf, sizeof buf)) > 0)
+                copied = out.write(buf, static_cast<size_t>(n)) == static_cast<size_t>(n);
+            if (out) copied = out.close_checked() && copied;
             in.close();
+            if (!copied) {
+                plat::log("[play] snapshot: the vault's copy %s couldn't be written\n", to);
+                return false;
+            }
         }
     }
     snprintf(d->save_dir, sizeof d->save_dir, "%s", dir);
@@ -13294,14 +13424,14 @@ void draw_speed(pic::Canvas& c, bool keep = false)
     } else {
         if (speed > 0) {
             aw(profile::kFaster, w1, sizeof w1);
-            strcat(words, w1);
+            strlcat(words, w1, sizeof words);
         }
         if (speed < 9) {
             aw(profile::kSlower, w1, sizeof w1);
-            strcat(words, w1);
+            strlcat(words, w1, sizeof words);
         }
         aw(profile::kSpeedExit, w1, sizeof w1);
-        strcat(words, w1);
+        strlcat(words, w1, sizeof words);
     }
     const char* k = words;
     while (*k == ' ' && !gateway()) ++k;          // (Gateway's " Faster" keeps its space - DOSBox)
@@ -14906,11 +15036,11 @@ __attribute__((noinline)) void load_party_text(dax::ByteSource& exe, const exepa
             d->item_on[d->items] = true;
             ++d->items;
         }
-    if (pp.items && pp.count <= Data::kItems && pp.stride >= 41) {
+    if (pp.items && pp.count <= Data::kItems && pp.stride >= 42) {   // e[41] is read
         uint8_t* buf = static_cast<uint8_t*>(malloc(static_cast<size_t>(pp.count) * pp.stride));
         if (buf && exepack::read(exe, info, pp.items, buf, static_cast<size_t>(pp.count) * pp.stride) ==
                        exepack::Status::Ok) {
-            for (int i = 0; i < pp.count; ++i) {
+            for (int i = 0; i < pp.count && d->items < Data::kItems; ++i) {
                 const uint8_t* e = buf + i * pp.stride;
                 size_t n = e[0];
                 if (n == 0 || n > 40) continue;
@@ -22657,10 +22787,25 @@ void input_key(char k, pic::Canvas& c)
         }
         if (engine_ask == EngineAsk::FileName) {
             engine_ask = EngineAsk::Name;
+            // (only what a DOS file name may hold - the typed name is a path's part: "../" or ":" would write
+            // outside the save folder or a name the card refuses; the code review, 2026-12-01. The front ends'
+            // keyboards differ - the PortMaster / Android ones pass any character)
             size_t n = 0;
-            for (; input_buf[n] && n + 1 < sizeof new_base; ++n)
-                new_base[n] = static_cast<char>(toupper(static_cast<unsigned char>(input_buf[n])));
+            for (size_t i = 0; input_buf[i] && n + 1 < sizeof new_base; ++i) {
+                const unsigned char ch = static_cast<unsigned char>(input_buf[i]);
+                if (ch <= ' ' || ch > 'z' || strchr(".*,?/\\:;|<>\"+=[]", ch)) continue;
+                new_base[n++] = static_cast<char>(toupper(ch));
+            }
             new_base[n] = 0;
+            if (!n) {                                   // (nothing usable: the question again, as for an empty one)
+                input_engine = true;
+                engine_ask = EngineAsk::FileName;
+                input_mode = Input::Text;
+                input_len = 0;
+                input_buf[0] = 0;
+                draw_input(c);
+                return;
+            }
             if (name_for_new && mk) save_new(c, false);     // (that one there too: "Overwrite" again)
             else remove_character(c, false);
             return;

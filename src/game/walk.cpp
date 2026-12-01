@@ -382,7 +382,7 @@ const char* open(const char* data_dir, games::Game g)
         // wall sets and BACK; its GAME.FON's letters (the engine's own without it)
         d->hl = true;
         d->col.reset();
-        memset(&d->font, 0, sizeof d->font);
+        d->font = font::Font{};
         plat::File ff;
         if (open_hl("GAME.FON", ff)) {
             plat::FileSource fs(ff);

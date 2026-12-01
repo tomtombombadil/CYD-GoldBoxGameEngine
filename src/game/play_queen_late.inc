@@ -244,8 +244,20 @@ __attribute__((noinline)) bool q_save(char slot, const savegame::Header& h, cons
     }
     out.close();
     if (in) in.close();
-    // (the slot's file: the whole new one, or the old one as it was)
+    // (the slot's file: the whole new one, or the old one as it was - its rename listed first, as save_commit's)
+    char mk_path[200];
+    commit_marker(slot, mk_path, sizeof mk_path);
+    bool marked = false;
+    if (ok) {
+        plat::File m = plat::open(mk_path, "w");
+        char line[208];
+        const int n = snprintf(line, sizeof line, "R%s\n", path);
+        marked = m && n > 0 && n < static_cast<int>(sizeof line) &&
+                 m.write(reinterpret_cast<const uint8_t*>(line), n) == static_cast<size_t>(n);
+        if (m) m.close();
+    }
     ok = ok && plat::rename(tmp, path);
+    if (marked) plat::remove(mk_path);
     if (!ok) plat::remove(tmp);
     if (ok) d->q_src = slot;
     if (ok) q_bundles_write(slot);

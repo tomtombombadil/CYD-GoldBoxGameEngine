@@ -1,3 +1,4 @@
+#include <atomic>
 #include "ui.h"
 
 #include <cstring>
@@ -121,16 +122,21 @@ struct Event {
 };
 constexpr int kQueue = 32;
 Event         queue[kQueue];
-volatile int  head = 0, tail = 0;      // (one writer - the task; one reader - the loop)
+// (one writer - the task - moves head; one reader - the loop - moves tail;
+// the release / acquire pair makes an event's bytes seen before its index)
+std::atomic<int> head{0}, tail{0};
 TaskHandle_t  task = nullptr;
 
 void push(Ev ev, int x, int y)
 {
-    const int next = (head + 1) % kQueue;
-    if (next == tail) return;                               // full: dropped
-    if (ev == Ev::Move && (head - tail + kQueue) % kQueue > kQueue - 8) return;   // (moves give way)
-    queue[head] = {ev, static_cast<int16_t>(x), static_cast<int16_t>(y)};
-    head = next;
+    const int h = head.load(std::memory_order_relaxed);
+    const int next = (h + 1) % kQueue;
+    const int used = (h - tail.load(std::memory_order_acquire) + kQueue) % kQueue;
+    if (used >= kQueue - 1) return;                         // full: dropped
+    if (ev == Ev::Move && used > kQueue - 8) return;        // (moves give way)
+    if (ev == Ev::Down && used > kQueue - 3) return;        // (a press only with room for its lift)
+    queue[h] = {ev, static_cast<int16_t>(x), static_cast<int16_t>(y)};
+    head.store(next, std::memory_order_release);
 }
 
 void sampler(void*)
@@ -191,9 +197,11 @@ void start()
 void pump()
 {
     cap::start();
-    while (!pending_press && !pending_tap && cap::tail != cap::head) {
-        const cap::Event e = cap::queue[cap::tail];
-        cap::tail = (cap::tail + 1) % cap::kQueue;
+    while (!pending_press && !pending_tap &&
+           cap::tail.load(std::memory_order_relaxed) != cap::head.load(std::memory_order_acquire)) {
+        const int at = cap::tail.load(std::memory_order_relaxed);
+        const cap::Event e = cap::queue[at];
+        cap::tail.store((at + 1) % cap::kQueue, std::memory_order_release);
         switch (e.ev) {
         case cap::Ev::Down:
             down = true;

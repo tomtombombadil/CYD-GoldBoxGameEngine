@@ -8,6 +8,9 @@
 
 #include "platform/file.h"
 
+// (a platform without links - the boards' FAT cards: none; the PC and the ports say - platform/file.h)
+__attribute__((weak)) bool plat::is_link(const char*) { return false; }
+
 namespace tidy {
 namespace {
 
@@ -190,6 +193,12 @@ bool walk(Walk& w, const std::string& card, const std::string& rel, int depth)
     for (const std::string& sub : dirs) {
         const std::string r = rel.empty() ? sub : rel + "/" + sub;
         const std::string path = card + "/" + sub;
+        if (plat::is_link(path.c_str())) {         // (a link: its files live elsewhere - never touched)
+            ++left;
+            ++w.r->left;
+            w.line("Left alone (a link to another folder): %s", path.c_str() + strlen(games::kRootDir) + 1);
+            continue;
+        }
         const bool empty = depth < 8 && walk(w, path, r, depth + 1);
         // (a folder kept even when empty: a save folder, the engine's own,
         // the data folder and the folders on its way)

@@ -1542,6 +1542,14 @@ struct RollLog {
     int      n = 0;                     // (full: later rolls aren't written down)
     uint32_t taken = 0;                 // (the front end's: bit i - roll i is on a page already)
 };
+// A monster's change that needed a record of its own when memory was short (the code review, 2026-12-01): the
+// front end's g_need_room is asked to make room first (nullptr: not asked); a change still lost is counted in
+// g_lost_writes for the front end to report
+extern bool (*g_need_room)(unsigned kb);
+extern uint32_t g_lost_writes;
+#ifdef CYD_TEST_HOOKS
+extern int g_fail_whole;
+#endif
 extern RollLog* g_rolls;                // nullptr: nothing written down
 // Pool's holds at a fighter's turn start (its effect group 15): a stirge
 // sucks 1d4 blood from its victim ("Sucks some Blood"; full - its effect's

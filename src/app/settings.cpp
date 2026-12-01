@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "hal/storage.h"
+#include "platform/memlog.h"
 
 // A board whose usual way up is the engine's Rotate 180 (Tom, 2026-10-31:
 // the 5.0" board, its USB port the other way round otherwise) - the
@@ -73,7 +74,11 @@ void settings_save(const Settings& s)
     memcpy(d, &kMagic2, 4);
     memcpy(d + 4, &s, sizeof s);
     File f = storage_open(kPath, "w");
-    if (!f) return;
-    f.write(d, sizeof d);
+    if (!f) {
+        memlog::note("Settings: couldn't open the settings file to save it");
+        return;
+    }
+    const bool ok = f.write(d, sizeof d) == sizeof d;
     f.close();
+    if (!ok) memlog::note("Settings: the settings file couldn't be written (card full or locked?)");
 }

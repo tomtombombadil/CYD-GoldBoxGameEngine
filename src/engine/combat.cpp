@@ -42,12 +42,25 @@ void Monster::set(int off, uint8_t v)
         ch_val[n_ch++] = v;
         return;
     }
-    if (uint8_t* r = whole()) r[off] = v;
+    uint8_t* r = whole();
+    if (!r && g_need_room && g_need_room(1)) r = whole();      // (a record of its own: room made first)
+    if (r) r[off] = v;
+    else ++g_lost_writes;                       // (reported by the front end - never a silent loss)
 }
+
+#ifdef CYD_TEST_HOOKS
+int g_fail_whole = 0;                   // (tests: the next n records of their own fail, as if memory had run out)
+#endif
 
 uint8_t* Monster::whole()
 {
     if (own) return own;
+#ifdef CYD_TEST_HOOKS
+    if (g_fail_whole > 0) {
+        --g_fail_whole;
+        return nullptr;
+    }
+#endif
     own = static_cast<uint8_t*>(malloc(party::kRecordSize));
     if (!own) return nullptr;
     if (base) memcpy(own, base, party::kRecordSize);
@@ -1131,6 +1144,8 @@ int fighter_no(const Fighter& f)
 }
 } // namespace
 
+bool (*g_need_room)(unsigned kb) = nullptr;
+uint32_t g_lost_writes = 0;
 RollLog* g_rolls = nullptr;
 
 void set_actor(const Battle& b, int i)

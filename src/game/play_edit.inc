@@ -22,6 +22,11 @@ struct EdState {
     int      cat_n = 0;
     uint16_t* view = nullptr;           // the list shown: places in the file
     int      view_n = 0;
+    // (the file's rows read a page at a time - a list's names came one open of the file each; the code review M6)
+    static constexpr int kPageRows = 32;
+    uint8_t  page[kPageRows * 17] = {};
+    int      page_at = -1;              // the first row in page (-1: none)
+    int      page_n = 0;
 };
 EdState* ed = nullptr;
 void ed_end_session(bool keep);
@@ -812,18 +817,24 @@ bool ed_cat_make()
 // The catalogue's item `place` as a whole record
 bool ed_cat_read(int place, uint8_t* r)
 {
-    char path[200];
-    if (!ed_cat_path(path, sizeof path)) return false;
-    plat::File f = plat::open(path, "r");
-    if (!f) return false;
+    static_assert(sizeof(EdState::page) == EdState::kPageRows * kCatRow, "the page: rows of the catalogue's size");
+    if (!ed || place < 0) return false;
     memset(r, 0, items::kRecordSize);
-    bool ok;
-    {
-        plat::FileSource src(f);
-        ok = src.read_at(kCatHead + static_cast<uint32_t>(place) * kCatRow, r + kCatAt, kCatRow) == kCatRow;
+    if (ed->page_at < 0 || place < ed->page_at || place >= ed->page_at + ed->page_n) {
+        char path[200];
+        if (!ed_cat_path(path, sizeof path)) return false;
+        plat::File f = plat::open(path, "r");
+        if (!f) return false;
+        const int first = place - place % EdState::kPageRows;
+        int got = 0;
+        if (f.seek(kCatHead + static_cast<uint32_t>(first) * kCatRow)) got = f.read(ed->page, sizeof ed->page);
+        f.close();
+        ed->page_n = got > 0 ? got / kCatRow : 0;
+        ed->page_at = ed->page_n ? first : -1;
+        if (place >= first + ed->page_n) return false;
     }
-    f.close();
-    return ok;
+    memcpy(r + kCatAt, ed->page + (place - ed->page_at) * kCatRow, kCatRow);
+    return true;
 }
 
 int ed_cat_open(bool magic_only)
@@ -837,6 +848,7 @@ int ed_cat_open(bool magic_only)
         plat::FileSource src(f);
         uint8_t head[kCatHead];
         ed->cat_n = src.read_at(0, head, kCatHead) == kCatHead && !memcmp(head, "ICT2", 4) ? head[4] | head[5] << 8 : 0;
+        ed->page_at = -1;
         free(ed->view);
         ed->view = static_cast<uint16_t*>(malloc(sizeof(uint16_t) * static_cast<size_t>(ed->cat_n ? ed->cat_n : 1)));
         ed->view_n = 0;
@@ -864,14 +876,22 @@ int ed_cat_find(char letter)
 {
     if (!ed || !ed->view) return -1;
     if (letter >= 'a' && letter <= 'z') letter = static_cast<char>(letter - 32);
-    for (int k = 0; k < ed->view_n; ++k) {
+    // (the list is in name order - ed_cat_make: a bisection for the first name at or past the letter; a name read
+    // costs a page of the file at most, not a pass down the list)
+    auto first_of = [&](int k) {
         char nm[48];
-        if (!ed_cat_name(k, nm, sizeof nm)) continue;
+        if (!ed_cat_name(k, nm, sizeof nm)) return static_cast<char>(0);
         char c = ed_cat_words(nm)[0];
         if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 32);
-        if (c >= letter) return c == letter ? k : -1;
+        return c;
+    };
+    int lo = 0, hi = ed->view_n;
+    while (lo < hi) {
+        const int mid = (lo + hi) / 2;
+        if (first_of(mid) < letter) lo = mid + 1;
+        else hi = mid;
     }
-    return -1;
+    return lo < ed->view_n && first_of(lo) == letter ? lo : -1;
 }
 
 bool ed_cat_add(int m, int k, char* why, size_t cap)

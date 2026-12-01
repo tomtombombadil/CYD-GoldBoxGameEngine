@@ -1,6 +1,7 @@
 #include "platform/audio.h"
 
 #include <Arduino.h>
+#include <atomic>
 
 #include "boards/board_select.h"
 #include "platform/memlog.h"
@@ -27,9 +28,25 @@ volatile bool dac_failed = false;       // noted in the memory log by the next a
 volatile bool held = false;             // a fight: the task and DAC stay between sounds (audio_hold)
 // (v0.86.1: Tom's 4.0" memory log showed sounds needing ~7 KB each time,
 // mid-fight with 8 KB free: they failed without a word)
-AudioFill fill_fn = nullptr;
-AudioFill16 fill16_fn = nullptr;        // (set: the filler gives 16-bit samples - audio_play16)
-void* fill_ctx = nullptr;
+// The filler, its 16-bit form and its context change together (code review
+// m4): the main task writes the next of four slots and then publishes its
+// number; the sound task reads the number, then copies that slot - a filler
+// never meets another's context. (Changes come seconds apart, never four
+// inside one copy.)
+struct Fill {
+    AudioFill fn = nullptr;
+    AudioFill16 fn16 = nullptr;         // (set: the filler gives 16-bit samples - audio_play16)
+    void* ctx = nullptr;
+};
+Fill fills[4];
+std::atomic<unsigned> fill_at{0};
+void set_fill(AudioFill fn, AudioFill16 fn16, void* ctx)
+{
+    const unsigned n = fill_at.load(std::memory_order_relaxed) + 1;
+    fills[n & 3] = Fill{fn, fn16, ctx};
+    fill_at.store(n, std::memory_order_release);
+}
+Fill cur_fill() { return fills[fill_at.load(std::memory_order_acquire) & 3]; }
 
 void amp(bool on)
 {
@@ -54,7 +71,7 @@ constexpr int kTail = 1;                // silent buffers before the output stop
 dac_continuous_handle_t h = nullptr;
 
 constexpr bool kWide = false;
-bool out_fill16() { return false; }
+bool out_fill16(const Fill&) { return false; }
 bool out_open()
 {
     dac_continuous_config_t cfg = {};
@@ -210,9 +227,9 @@ void out_write(const uint8_t* buf, int n)
     i2s_channel_write(h, wide, n * sizeof(int16_t), &done, portMAX_DELAY);
 }
 // A 16-bit filler's samples straight out (the music, 2026-11-14)
-bool out_fill16()
+bool out_fill16(const Fill& f)
 {
-    const bool more = fill16_fn(wide, kBuf, fill_ctx);
+    const bool more = f.fn16(wide, kBuf, f.ctx);
 #if defined(BOARD_AUDIO_PDM)
     for (int i = 0; i < kBuf; ++i) wide[i] = static_cast<int16_t>(wide[i] / 4);   // (out_write's quarter)
 #endif
@@ -309,7 +326,7 @@ bool out_open() { return false; }
 bool out_enable() { return false; }
 void out_write(const uint8_t*, int) {}
 constexpr bool kWide = false;
-bool out_fill16() { return false; }
+bool out_fill16(const Fill&) { return false; }
 void out_disable() {}
 void out_close() {}
 
@@ -338,10 +355,11 @@ void audio_task(void*)
         for (;;) {
             while (!stop_wanted && quiet < 4) {
                 bool more;
-                if (kWide && fill16_fn) {
-                    more = out_fill16();
+                const Fill f = cur_fill();
+                if (kWide && f.fn16) {
+                    more = out_fill16(f);
                 } else {
-                    more = fill_fn(buf, kBuf, fill_ctx);
+                    more = f.fn(buf, kBuf, f.ctx);
                     out_write(buf, kBuf);
                 }
                 quiet = more ? 0 : quiet + 1;
@@ -350,10 +368,11 @@ void audio_task(void*)
             // saw this task still going): keep going with it
             if (!held) ending = true;
             if (stop_wanted) break;
-            if (kWide && fill16_fn) {
-                if (!out_fill16()) break;
+            const Fill f = cur_fill();
+            if (kWide && f.fn16) {
+                if (!out_fill16(f)) break;
             } else {
-                if (!fill_fn(buf, kBuf, fill_ctx)) break;
+                if (!f.fn(buf, kBuf, f.ctx)) break;
                 out_write(buf, kBuf);
             }
             ending = false;
@@ -431,9 +450,7 @@ void audio_play(AudioFill fill, void* ctx)
     }
     if (!fill) return;
     if (task && held) {                 // (held: wake it - it picks the sound up)
-        fill16_fn = nullptr;
-        fill_fn = fill;
-        fill_ctx = ctx;
+        set_fill(fill, nullptr, ctx);
         xTaskNotifyGive(task);
         return;
     }
@@ -441,9 +458,7 @@ void audio_play(AudioFill fill, void* ctx)
         for (int i = 0; i < 100 && task; ++i) delay(2);     // (ending: start again after it)
     if (task) return;
     if (music_mode) lrck_switch(false);
-    fill16_fn = nullptr;
-    fill_fn = fill;
-    fill_ctx = ctx;
+    set_fill(fill, nullptr, ctx);
     start_task();
 }
 
@@ -489,9 +504,7 @@ void audio_play16(AudioFill16 fill, void* ctx)
         for (int i = 0; i < 100 && task; ++i) delay(2);
     if (task) return;                   // (the caller stops what plays first)
     lrck_switch(true);
-    fill_fn = no_fill;
-    fill16_fn = fill;
-    fill_ctx = ctx;
+    set_fill(no_fill, fill, ctx);
     start_task();
 }
 
@@ -511,9 +524,7 @@ void audio_hold(bool on, AudioFill fill, void* ctx)
     if (!fill) return;
     if (task && ending)
         for (int i = 0; i < 100 && task; ++i) delay(2);
-    fill16_fn = nullptr;
-    fill_fn = fill;
-    fill_ctx = ctx;
+    set_fill(fill, nullptr, ctx);
     held = true;
     if (!task && !start_task()) held = false;
 }
