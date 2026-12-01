@@ -856,6 +856,10 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   in `rules::kFixes` / `kAdnd` short of where the code acts),
   `toggles_host.sh` (the same on the host tests). A new switch needs a
   check that fails with it held off, in each game it lists.
+- **Fuzzers** (the code review of 2026-12-01; `tools/devkit/fuzz/`): `fuzz_decoders` (build.sh there; a seed file's
+  bytes changed, through the PDF / PNG / JPEG / DAX / HLIB readers under ASan + UBSan) and `fuzz_saves.sh` (damaged
+  saves, or WHAT=files damaged game files, played by a sanitizer build of sweep). Run them after a change to a
+  reader of the player's files; the review's findings are in `docs/CODE_REVIEW_TODO.md`.
 - **DOSBox here** (2026-10-12): the ORIGINAL games run on Claude's side -
   `apt-get install dosbox xdotool x11-apps imagemagick`, a virtual display
   (`Xvfb :5`), `DISPLAY=:5 SDL_AUDIODRIVER=dummy dosbox -conf <conf>`

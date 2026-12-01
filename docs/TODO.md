@@ -1,5 +1,8 @@
 # Open tasks (Tom and Claude)
 
+- [ ] **Tom: the code review's findings** (Tom, 2026-12-01: a strict review, report only - "Do NOT fix anything yet"):
+      `docs/CODE_REVIEW_TODO.md` - 1 critical (the fight menus' word buffers overflow with a changed game file), 7
+      major, 16 minor, each with its place, why and a fix. Say which to fix (all, or by number).
 - [ ] v0.222.0 **Tom: the overland's movement pad** (Tom, 2026-11-27: "We should be able to use the Combat movement
       button layout"): on PoolRad's wilderness and Champions' / Death Knights' / the Dark Queen's overlands the
       fight's 8-way pad - 480x320 the 3 x 3 pad (no Select in its middle), 320x240 / 5.0" the fight's row (7 8 9 4
