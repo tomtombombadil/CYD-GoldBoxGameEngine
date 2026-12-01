@@ -1366,8 +1366,11 @@ static void sweep_saveload()
     pt->m[0].rec[0x103] = 77;
     pt->m[1].rec[0x1A4] = 5;
     // (Death Knights works a character's derived figures out after a load -
-    // the encumbrance with the steel too)
-    if (d->prof->variant.dkk) rules::recalc(pt->m[0], *names, d->facts);
+    // the encumbrance with the steel too - and so do Darkness and Treasures
+    // (play.cpp character_read, as Treasures' own Load in DOSBox): the coins
+    // changed above weigh, so the weight is worked out before the save as the
+    // load will - else the saved word is the stale one and the load "differs")
+    if (d->prof->variant.dkk || darkness_files()) rules::recalc(pt->m[0], *names, d->facts);
     // (Pool's area 3 entry script sets 0x4C05 itself - and 0x7F79 / 0x7F7D,
     // a random number and a counter - every time it starts: another word)
     const bool pool = d->prof->variant.pool_files;

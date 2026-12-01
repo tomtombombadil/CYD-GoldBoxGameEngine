@@ -1089,9 +1089,12 @@ the Project as claude/TODO.md.
 
 ## Claude
 
-- [ ] **Darkness's save round trip changes member 0's record byte 187** (found 2026-12-01 checking the code review's
-      fixes; the same at v0.258.0): sweep's `saveload` from save A - 192 saved, 69 loaded, so CHRDATC1 / CHRDATD1
-      differ. Find which field 0xBB is in Darkness's record and whether the save or the load is wrong.
+- [x] 2026-12-01 **Darkness's save round trip "changed member 0's record 0x187"** - not the engine: offset 0x187
+      (printed in hex) is the carried weight; sweep's `saveload` sets member 0's platinum to 77 by hand without
+      working the weight out, and Darkness / Treasures work it out at every load (their originals' Load does -
+      play.cpp `character_read`), so the stale 960 saved came back 837 (items 760 + 77 coins - save A, the
+      original's own, holds 760 + 200 = 960). The test now recalculates after its edit as it did for Death
+      Knights; `saveload` 0 problems in all nine games.
 - [x] v0.243.0 **Darkness's saves loaded by the original** (found by the Character Editor's DOSBox check): every
       engine save stopped the original at "Unable to load 1 from 8x8d0" - the .PTY's word after the look (DS 0xA9FA)
       was written 1, the original's own saves 0 (bisected byte by byte in DOSBox). Fixed in load_look; Gateway,

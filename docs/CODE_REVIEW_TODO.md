@@ -92,9 +92,10 @@ and the 4.0" S3 (the C5's toolchain crashed here in Arduino's own library - CI b
 `saveload` round trip in the Dark Queen, the decoder fuzzer (JPEG 2,000, DAX 1,500), the damaged-save fuzzer and
 `long_words.sh` on the final code.
 
-**Found while checking, not from this change:** sweep's `saveload` in Darkness - member 0's record byte 187 is
-192 saved and 69 loaded, so CHRDATC1 / CHRDATD1 differ after a round trip. The same before these fixes (built from
-v0.258.0). In docs/TODO.md.
+**Found while checking, not from this change:** sweep's `saveload` in Darkness reported member 0's record 0x187
+differing after a round trip. Looked into the same day: the test's own fault (it edits a coin count without the
+weight, and Darkness-type games work the weight out at load, as their originals do) - the test fixed, the engine
+unchanged; `saveload` clean in all nine games.
 
 ## Still open
 
