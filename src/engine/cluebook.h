@@ -81,7 +81,7 @@ const Layout* layout(games::Game game, uint8_t geo, uint8_t block);
 // The game square (x, y)'s place on the book's grid; false: not drawn there
 bool laid(const Layout& l, int x, int y, int* u, int* v);
 
-// The maps' keys (Tom, 2026-11-29: the cluebook's numbered entries in the Crystal Ball): for an edition, which maps
+// The maps' keys (Tom, 2026-11-29: the cluebook's numbered entries in the Enhanced Map/Party Display): for an edition, which maps
 // each key section is for, and where each entry's words are printed (cluebook_keys.cpp, made by tools/cluebook/
 // keys.py - positions only; the words are read from the player's PDF at the scan)
 struct KeyMap {

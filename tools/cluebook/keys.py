@@ -1,4 +1,4 @@
-"""The cluebooks' map keys (Tom, 2026-11-29: each map's numbered entries in the Crystal Ball): legend2.py's sections
+"""The cluebooks' map keys (Tom, 2026-11-29: each map's numbered entries in the Enhanced Map/Party Display): legend2.py's sections
 joined to the maps they key, and src/engine/cluebook_keys.cpp written from them - positions only (the pages and the
 boxes each entry's words are in); the device reads the words inside the boxes from the player's own PDF.
 

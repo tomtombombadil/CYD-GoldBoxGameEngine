@@ -11,13 +11,14 @@ https://tomtombombadil.github.io/CYD-GoldBoxGameEngine/
 Reference repo: `tomtombombadil/CYD-Classic-Games` (Tom's, MIT) - board files,
 HAL, CI, flasher and UI rules come from there; copy from it freely.
 
-## Crystal Ball Features (Tom, 2026-11-28)
-- **The engine's map / party / battle panel is "the Crystal Ball"** (the boards' Companion Views are "Crystal Ball",
-  the 5.0" strip the "Crystal Ball Strip"; the PortMaster port's and the Android app's panel the same) and its
-  features **"Crystal Ball Features"** - never "Companion" in a menu, a help text or a new document line: the Gold Box
-  Companion (GBC - Steam's `GBC` folder, its Game.dat journals, its icons) is someone else's program and keeps its
-  name. Older entries here and in SPEC say "the Companion" for both; code names (`companion.*`, `CYD_COMPANION_VIEWS`,
-  `panel_*`) stay.
+## The Map / Party panel (Tom, 2026-11-28; renamed 2026-11-30)
+- **The engine's map / party / battle panel: "Map / Party" on screen** (a menu, a key, a help text - the boards'
+  Companion Views key "Map / Party", the 5.0" strip "Map / Party Strip"; the PortMaster port's and the Android app's
+  panel the same), **"the Enhanced Map/Party Display" in documents** (Tom, 2026-11-30 17:15: "The docs might need
+  more explicit name"; it was "Crystal Ball" 2026-11-28 - 11-30 - every old mention rewritten, history included).
+  Never "Companion" in a menu, a help text or a new document line: the Gold Box Companion (GBC - Steam's `GBC`
+  folder, its Game.dat journals, its icons) is someone else's program and keeps its name. Older entries here and in
+  SPEC say "the Companion" for both; code names (`companion.*`, `CYD_COMPANION_VIEWS`, `panel_*`) stay.
 
 ## The developer
 - Tom works on **Windows** with VS Code + PlatformIO. Never give Linux/bash
@@ -105,7 +106,7 @@ HAL, CI, flasher and UI rules come from there; copy from it freely.
 - Later: Krynn, Savage Frontier and FRUA in this repo, after the four games.
   Keep game-specific code behind a per-game profile so they fit.
 - 480x320: the game screen stays 1:1 (never scaled for play) with a Gold Box
-  Crystal Ball panel (auto-map, party HP, spells) to its right; controls below.
+  Enhanced Map/Party Display panel (auto-map, party HP, spells) to its right; controls below.
 - Build order: Curse of the Azure Bonds first, then Pool of Radiance, Silver
   Blades, Pools of Darkness.
 - Journal (Tom, 2026-10-09; replaces the browser converter of v0.10.0,
@@ -164,7 +165,7 @@ HAL, CI, flasher and UI rules come from there; copy from it freely.
 - Cursor keys (Tom, 2026-10-10; SPEC section 4): the games' menus are small
   for a stylus, so 480x320 has a cursor pad (up / left / Select / right /
   down) beside a 3 x 2 movement pad (Turn Around between the side-steps),
-  and Game / Look under the Crystal Ball map - NO Esc key in the Play Test on
+  and Game / Look under the Enhanced Map/Party Display map - NO Esc key in the Play Test on
   either size (Tom, 2026-10-12: a stray tap left the game; Exit Game is
   in the Game menu only) - (no big "Map" heading; the
   area / script / map lines small). Up / Down: a list's highlight (Left /
@@ -458,7 +459,7 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   same less the game-only ones (Journal, Quick Actions, Exit Game; Cheats
   shows only Max Hit Points). Display: Brightness, Right Handed / Left
   Handed, Rotate 180, Invert Colors, Swap Red/Blue, Recalibrate Touch,
-  Crystal Ball Strip (5.0"). Audio: the old Sounds page (Game Sound, AdLib
+  Enhanced Map/Party Display Strip (5.0"). Audio: the old Sounds page (Game Sound, AdLib
   Music, Volume, the effects to hear - in a game). Game Play: Original Games
   (on: every Enhancement / 1E Rule / Game Fix / Max Hit Points off, the
   player's set kept and given back when it goes off; any switch can still be
@@ -521,8 +522,8 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   (Curse: the 3D view's frame tiles, cols 26-38 rows 1-13); where the game
   has a portrait (Pool) it comes first, a tap swaps; Pool's own portrait
   on View is the original's (from the party menu).
-- Crystal Ball Views (Tom, 2026-11-01; `CYD_COMPANION_VIEWS`, Settings key,
-  `comforts_off2`; SPEC 4 / 11): 480x320 - a tap on the Crystal Ball panel
+- Enhanced Map/Party Display Views (Tom, 2026-11-01; `CYD_COMPANION_VIEWS`, Settings key,
+  `comforts_off2`; SPEC 4 / 11): 480x320 - a tap on the Enhanced Map/Party Display panel
   cycles Map -> Party -> Battle (fights only; a fight starts on Battle,
   the player's view comes back after). 320x240 / 5.0" - the Map key in a
   fight shows Battle over the game screen (the fight's key row has Map
@@ -605,7 +606,7 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   `plat::file_time`, a weak stand-in on the boards; the place from
   `engine/places.*`, our own block -> name table, Tom OK'd; square, clock,
   "N party members"), Companion-style cards with icons right; with a
-  Crystal Ball panel beside the game (`play::set_side_panel`, 480x320 / a wide
+  Enhanced Map/Party Display panel beside the game (`play::set_side_panel`, 480x320 / a wide
   handheld) the panel's Party view shows them (`play::saves_shown`). v0.208.0
   (Tom, 2026-11-17, from the port's 16:9 / 1:1 panels): with a side panel
   `play::map()` / `pos_x` / `pos_y` / `dir` are the highlighted save's
@@ -975,7 +976,7 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   use only standard C / C++ library calls plus strlcpy / strlcat (the port
   supplies those two for old glibc).
 - Game screens (Walk Test, Play Test now, the games later): canvas 1:1 at the top left
-  (`frame::set_left`), controls below it, on 480x320 the Crystal Ball strip on
+  (`frame::set_left`), controls below it, on 480x320 the Enhanced Map/Party Display strip on
   the right (SPEC section 4). Which map / walls an area uses comes from its
   ECL script (`ecl::find_map_load`), never from tables in the repo.
 - Portability (SPEC section 11): game logic takes key events like the

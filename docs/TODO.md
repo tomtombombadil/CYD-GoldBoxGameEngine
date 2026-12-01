@@ -171,7 +171,7 @@
       (saves prison0 / sanction0 / sanc_guild) played again on Quick with the rule checker (FIGHTCHECK): every
       one won, 0 rule breaks - the Prison Lord's (9 evil fighters, 2 thaumaturgists) in 7 rounds, the green
       dragons' in 3.
-- [x] v0.214.2 (Tom, 2026-11-22: keep the S on every walk-through wall, option 1) **Tom: secret doors on the Crystal Ball map** (Tom, 2026-11-22: the kobold caves' marks weren't secret
+- [x] v0.214.2 (Tom, 2026-11-22: keep the S on every walk-through wall, option 1) **Tom: secret doors on the Enhanced Map/Party Display map** (Tom, 2026-11-22: the kobold caves' marks weren't secret
       doors; then: "Don't mark secret doors only after they're found"): each passable side drawn as the area's plain
       wall has its square's step script run dry as a step that way (`ecl::Vm::probe`, the state put back - the
       playsim's SECRETCHECK: unchanged in all nine games, ASan clean); refused = a wall, else the S, shown in
@@ -277,7 +277,7 @@
       (0x3D) of the areas played before v0.221.21 - random encounters only, no event hangs on them (scripts 14, 15,
       34, 46, 52 and the shared rest code 9F21 checked), not replayed.
 - [ ] Turef: Skomp's boar square 9,4 answers only a step east from 8,4 - a side the playsim's MAPPATH (and
-      `map_secret`'s plain-wall rule) takes for wall. Check what the Crystal Ball map draws there.
+      `map_secret`'s plain-wall rule) takes for wall. Check what the Enhanced Map/Party Display map draws there.
 - [x] v0.214.10 (the PortMaster session's Treasures play-through, 2026-11-23): **a shop's goods came up in the next
       fight's treasure** - SHOP n put them on the item list and nothing took them off when the shop was left (Ruathym:
       a 34-item treasure showed 64, the list's cap). The original (DOSBox, the same save: the shop at 8,11, Exit, the
@@ -303,7 +303,7 @@
       `fight_colours_apply`; every game's fights, every way back to the game screen). Checked: the board builds;
       the emulator's random encounter didn't come - try it on the board. The PortMaster port keeps its menu as an
       overlay (no palette reset): not affected.
-- [ ] (its size: v0.222.0's item above) v0.213.0 **Tom: try the Crystal Ball map on PoolRad's wilderness** (Tom, 2026-11-22: "Build it for PoolRad
+- [ ] (its size: v0.222.0's item above) v0.213.0 **Tom: try the Enhanced Map/Party Display map on PoolRad's wilderness** (Tom, 2026-11-22: "Build it for PoolRad
       first and I'll test it"; SPEC 4): walk the wilderness - walls where a step is refused (sea, coast, the
       stinking river until the land is healed, the north edge), orange squares where the scripts have a place, the
       arrow where the party is; the window (16 of the area's 36 rows) holds while the party walks in it and centres
@@ -815,8 +815,8 @@ the Project as claude/TODO.md.
       again (your set comes back), a Game Fix / 1E rule switched off by itself.
       (The plan as decided:) Every page up to 8 keys (2 x 4), Back in one bottom corner (Back to Game on the top
       page), < > in the other. Top (in game, the Game key): Display (Brightness, Right Handed / Left Handed,
-      Rotate 180, Invert, Swap Red/Blue, Recalibrate Touch, Crystal Ball Strip), Audio (today's sounds page as
-      is), Game Play (Original Games; Enhancements: Game Font, Show Rolls, Crystal Ball Views, Savegame Info,
+      Rotate 180, Invert, Swap Red/Blue, Recalibrate Touch, Enhanced Map/Party Display Strip), Audio (today's sounds page as
+      is), Game Play (Original Games; Enhancements: Game Font, Show Rolls, Enhanced Map/Party Display Views, Savegame Info,
       Auto Join Items, Keep Memorizing, Camp Fix, More Characters, Icon Portrait, Icon Gallery, Large Icon;
       AD&D 1E Rules: Magic Missile, Multi-Class HP, Thrown Weapons, Magic Items, Coin Exchange, Age with
       Time, Power Word Kill, Protection from Evil; Game Fixes by game: Every Game, PoolRad ... Queen),
@@ -972,7 +972,7 @@ the Project as claude/TODO.md.
       originals (playsim: Curse's test fight 116 s -> 11 s, Pool's 181 ->
       9 s). A new game starts at 4 (Pool 1), a saved game at its own.
 - [x] Spell lists open on the first spell with Memorize lit, the highlight stays after Memorize, "Memorize these spells?" on Yes, Pool's rest menu lit by whole words, a menu left by Exit starts on its first word (the shop's Buy) - Tom, 2026-10-31 (v0.161.2)
-- [ ] Crystal Ball Views (2026-11-01, Settings, on by default): 480x320 -
+- [ ] Enhanced Map/Party Display Views (2026-11-01, Settings, on by default): 480x320 -
       tap the map beside the game: Party (icons, HP bars, effects), then
       in a fight Battle (the whole field: green party, red foes, grey
       walls, blinking asleep / held / down, the screen's part outlined
@@ -1555,11 +1555,11 @@ the Project as claude/TODO.md.
 - [x] Fights and Readable Messages (Tom, 2026-11-10): fights' pace is the
       Speed option's - Readable Messages stays out of fights.
 
-- [x] 5.0" Crystal Ball Strip (Tom, 2026-11-10; v0.192.0): Settings switch
+- [x] 5.0" Enhanced Map/Party Display Strip (Tom, 2026-11-10; v0.192.0): Settings switch
       (on by default), the game against the left edge, the strip 1:1 -
       Party y 0-218, map / battle y 220-377 (map lines and legend cut on
       every board, battle's round line gone, legend at the bottom).
-- [ ] Crystal Ball buttons for the 5.0" strip's y 381-479 (Tom: to design);
+- [ ] Enhanced Map/Party Display buttons for the 5.0" strip's y 381-479 (Tom: to design);
       what the 5.0"'s Map key does with the strip on; taps on the strip
       (dropped for now). Tom: try the strip on the 5.0" (both Rotate 180
       settings - the strip stays at the right as you look at it).
@@ -2130,7 +2130,7 @@ the Project as claude/TODO.md.
 - [x] The 320x240 Map page (Tom, 2026-11-14, from the mockups; v0.200.8): the
       map at 11 px a square in the corner, its legend under it ("Locked" red,
       "Secret" cyan - no "Red:" / "S:", Tom), the Party view beside it (icons,
-      the panel's own rows; Crystal Ball Views on).
+      the panel's own rows; Enhanced Map/Party Display Views on).
 - [x] Checks 2026-11-15 (v0.200.6): fight budgets after the day's merges
       (BUDGET=150, 153,600 bytes): Curse 134,203, PoolRad 136,043, Darkness
       150,601, Champions 136,599, Knights 136,420, Queen 143,726, Treasures
@@ -2369,7 +2369,7 @@ the Project as claude/TODO.md.
         Cheats pages when they move their pin past 0.256.0 (their own chats).
   - [ ] Waiting on the other chats' maps: **fog of war** (a cheat), **map notes**, the **stitched world maps**.
   - [ ] Low priority: a random name maker.
-  - [x] XP bar on the Crystal Ball's party card, the classes / state line moved under the name, both bars at the
+  - [x] XP bar on the Enhanced Map/Party Display's party card, the classes / state line moved under the name, both bars at the
         foot (Tom picked it from mockups, 2026-11-30) - v0.255.0.
   - Not picked yet: the scripts' event numbers on the map, a map saved as a picture, store / restore memorized
     spells, auto-ammo, levels without a hall, save tools, PoolRad paladins / rangers / monks, monster manual.
@@ -3868,7 +3868,7 @@ the Project as claude/TODO.md.
       (no reachable case); Curse's DOSBox starts with "start STING
       STING" (no title, no code wheel).
 - [ ] Tom (2026-11-06): the 480x320 Game / Look keys are too large - that
-      space under the Crystal Ball panel was meant for Companion features once
+      space under the Enhanced Map/Party Display panel was meant for Companion features once
       the games run well; revisit then.
 - [x] Tom: the party list beside a menu line (exploring, camp, Magic,
       Alter) shows the chosen member in white letters, as the originals do;
@@ -4046,7 +4046,7 @@ the Project as claude/TODO.md.
       passed, a menu's first answer - the Citadel's "THERE IS A STAIRWAY HERE. DO YOU WISH TO GO UP?") that sets the
       party's square; its words (up / down / stair) and NEWECL after it (an exit). Found: the Citadel 14 now (more as
       the story opens the towers), Teshwave 56 (29 of them to 0,0 - the engine's step goes there too; to check in
-      DOSBox). Next: (1) the Crystal Ball's symbols for stairs / portals / exits (mock-up to Tom first); (2) these
+      DOSBox). Next: (1) the Enhanced Map/Party Display's symbols for stairs / portals / exits (mock-up to Tom first); (2) these
       maps' cluebook pictures from their pieces - each region between portals matched on its page (Teshwave's square
       ~17 px at 100 dpi, not 20; one region 0.91, the rest weak - the page's curve: per-region search with the warp);
       the Citadel's 17 tower levels are alike boxes - placed by the stairs' chain (level n's up -> n + 1), the Main
