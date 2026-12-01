@@ -55,6 +55,8 @@ struct Settings {
     uint8_t saved_auto_identify = 0;
     uint8_t weak_enemies = 0;     // the Weak Enemies cheat (CYD_WEAK_ENEMIES; Tom, 2026-11-30): off unless turned on
     uint8_t saved_weak_enemies = 0;
+    uint8_t stacked_ac = 0;       // the Stacked AC Bonuses cheat (CYD_STACKED_AC; Tom, 2026-11-30): off unless turned on
+    uint8_t saved_stacked_ac = 0;
 };
 
 // The Volume key (Tom, 2026-10-24): 0-100% in 5% steps, kept in the 0-255

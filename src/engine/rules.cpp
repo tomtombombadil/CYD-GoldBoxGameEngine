@@ -421,6 +421,13 @@ int knock_member(const party::Party& p, int knock_spell)
     return -1;
 }
 
+namespace {
+bool g_auto_id = false;
+bool g_stack_ac = false;
+}
+void set_stacked_ac(bool on) { g_stack_ac = on; }
+bool stacked_ac() { return g_stack_ac; }
+
 void recalc(party::Character& c, const items::Names& names, const ItemFacts& f)
 {
     stats(c, f);
@@ -559,12 +566,14 @@ void recalc_values(party::Character& c, const items::Names& names, const ItemFac
             if (t.slot == 1) {
                 bonus[1] = it.plus() + v;
             } else if (v == 0) {
+                // (Stacked AC Bonuses - a cheat: every ring's plus, every cloak's and slot 5's, added together)
                 if (t.slot == 9) {
-                    if (it.plus() > bonus[3]) bonus[3] = it.plus();
+                    if (g_stack_ac) bonus[3] += it.plus();
+                    else if (it.plus() > bonus[3]) bonus[3] = it.plus();
                 } else if (f.cloak_slot && t.slot == f.cloak_slot) {
-                    cloak = it.plus();          // (the last one readied, not a sum)
+                    cloak = g_stack_ac ? cloak + it.plus() : it.plus();   // (the last one readied, not a sum)
                 } else if (f.belt_slot && t.slot == f.belt_slot) {
-                    belt = it.plus();
+                    belt = g_stack_ac ? belt + it.plus() : it.plus();
                 } else {
                     bonus[2] += it.plus();
                 }
@@ -575,7 +584,7 @@ void recalc_values(party::Character& c, const items::Names& names, const ItemFac
             }
         }
     }
-    if (magic_armour) {
+    if (magic_armour && !g_stack_ac) {
         // (rings of protection - and Darkness's / Treasures' cloaks, Treasures'
         // slot 5 - give nothing with magic armour on: only a plus is dropped,
         // a cursed one's minus stays - "cmp ...,0 / jng" in each routine)
@@ -846,9 +855,7 @@ bool too_heavy(party::Character& c, const uint8_t* item, const items::Names& nam
     return u16(c.rec, kWeight) + carried_weight(item) > max_encumbrance(c) + 1500;
 }
 
-namespace {
-bool g_auto_id = false;
-}
+
 void set_auto_identify(bool on) { g_auto_id = on; }
 bool auto_identify() { return g_auto_id; }
 

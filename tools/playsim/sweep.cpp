@@ -394,6 +394,8 @@ static bool boot(char slot = 0)
     folder = host.substr(s + 1);
     // GAME=n: another game (games::Game's number: 1 Pool of Radiance)
     const games::Game game = getenv("GAME") ? (games::Game)atoi(getenv("GAME")) : games::Game::CurseOfTheAzureBonds;
+    if (getenv("PREPARE") && getenv("CACHE"))       // PREPARE=1: the card scan's step for the game's files first (the editor's catalogue)
+        play::prepare_game(folder.c_str(), game, getenv("CACHE"));
     const char* e = play::open(folder.c_str(), game, C, getenv("CACHE"));
     if (e) {
         printf("open: %s\n", e);

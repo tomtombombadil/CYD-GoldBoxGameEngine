@@ -596,6 +596,12 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   `weaken_foe`; experience and treasure the game's). The Cheats page: the game's screens + the Character Editor
   on its first screen, the switches (Max Hit Points, No Race Limits, Auto-Identify, Weak Enemies) on a second,
   page arrows bottom right; at Home the switches alone. Checks: `behave features` K10 / K11.
+  **Stacked AC Bonuses** (Tom, 2026-11-30: "all armor, shield, and ring of protection ... would add together, none
+  overlapping"; `CYD_STACKED_AC`, `Settings::stacked_ac`, `Options::stacked_ac`, OFF by default, off under Original
+  Games; the fifth switch on the Cheats page's second screen): `rules::recalc` keeps a ring's / cloak's / slot 5's
+  plus over magic armour and adds every ring's (the originals and DMG p.130: none over magic armour, the better
+  ring only). Armour against bracers stays the better (both are base AC); no game has an amulet of protection.
+  Check: `behave features` K12 (PREPARE=1 - it uses the editor's catalogue).
 - Auto Join (Tom, 2026-11-16; `CYD_AUTO_JOIN`, Settings key, `comforts_off2`
   bit 32, on by default; SPEC 11): an item taken from a treasure joins a pile
   of the same its taker carries (Join's own test), needing no slot.

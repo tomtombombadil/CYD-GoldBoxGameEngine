@@ -20221,6 +20221,9 @@ void set_options(const Options& o)
     opts = o;
     create::set_race_limits(!(CYD_NO_RACE_LIMITS && opts.no_race_limits));
     rules::set_auto_identify(CYD_AUTO_IDENTIFY && opts.auto_identify);
+    static int stacked_was = -1;
+    const bool stacked_now = CYD_STACKED_AC && opts.stacked_ac;
+    rules::set_stacked_ac(stacked_now);
     if (!d) return;
     // The items the originals got wrong: as now wanted, the party's too (mid-game)
     items::set_flame_fix(&d->prof->items.flame, CYD_ADND_RULES && (opts.adnd & rules::kAdndItems));
@@ -20231,8 +20234,11 @@ void set_options(const Options& o)
     rules::set_adnd(adnd_now);
     for (int i = 0; pt && i < pt->count; ++i)
         // (Thrown Weapons changes the record's to-hit: worked out again when it changes)
-        if ((rules::fix_items(pt->m[i]) || adnd_now != adnd_was) && names) rules::recalc(pt->m[i], *names, d->facts);
+        // (Stacked AC Bonuses too: the party's armour class as the switch now says)
+        if ((rules::fix_items(pt->m[i]) || adnd_now != adnd_was || int(stacked_now) != stacked_was) && names)
+            rules::recalc(pt->m[i], *names, d->facts);
     adnd_was = adnd_now;
+    if (pt) stacked_was = stacked_now;
     const int letters = font_wanted();
     if (d->font.letters == letters) return;
     // Mid-game (Tom, 2026-10-11): the text on the screen changes font too -

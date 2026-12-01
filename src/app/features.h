@@ -270,6 +270,20 @@
 #define CYD_WEAK_ENEMIES 1
 #endif
 
+// Stacked AC Bonuses (Tom, 2026-11-30: "all armor, shield, and ring of
+// protection ... would add together, none overlapping"): a cheat, OFF by
+// default (Options::stacked_ac; the Cheats page's key). On: a ring of
+// protection's plus counts over magic armour (the originals and DMG p.130 drop
+// it), so do Darkness's / Treasures' / the Dark Queen's cloaks of protection
+// and Treasures' slot-5 items, and two rings' pluses add (the originals take
+// the better one). Armour against bracers stays the better of the two (both
+// are the wearer's base armour class). No game has an amulet of protection.
+// 0: no such switch. Where: engine/rules.* (recalc), play.cpp (set_options),
+// viewer.cpp.
+#ifndef CYD_STACKED_AC
+#define CYD_STACKED_AC 1
+#endif
+
 // The Character Editor (Tom, 2026-11-29; the Cheats page, where the other
 // cheats open): a member's stats, hit points, experience, levels, coins,
 // age, condition and name; their items (ready / unready, remove, identify,

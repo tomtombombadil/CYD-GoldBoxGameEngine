@@ -412,7 +412,7 @@ stay in the session's scratch space, never in the repo.
   - Journal: the entries met so far; Whole Journal (the book).
   - Cheats: Healer, Merchant, Sanctuary, Trainer, Character Editor; a
     second screen (page arrows) of switches - Max Hit Points, No Race
-    Limits, Auto-Identify, Weak Enemies (Tom, 2026-11-30).
+    Limits, Auto-Identify, Weak Enemies, Stacked AC Bonuses (Tom, 2026-11-30).
   - Quick Actions: its page, On / Off at the top (off: dimmed, the
     originals' Quick).
   - System: Rescan Card (in a game: leaves it first), Clean Up Game Files
@@ -3135,6 +3135,16 @@ a PC, PortMaster handhelds):
     x factor + base) and treasure as the game gives them; breath that does
     the breather's hit points does 1. The party's side is left alone.
     Check: `behave features` K11.
+  - `CYD_STACKED_AC` (Tom, 2026-11-30): **Stacked AC Bonuses**, a cheat, off
+    by default and under Original Games: every armour class bonus adds up -
+    a ring of protection's plus counts over magic armour (the originals drop
+    it there, as DMG p.130), so do Darkness's / Treasures' / the Dark Queen's
+    cloaks of protection and Treasures' slot-5 items, and two rings' pluses
+    both count (the originals take the better). Armour against bracers stays
+    the better of the two. No game has an amulet of protection (every game's
+    item list looked through). Gateway's "Ring Of Prot. +2" of type 69 gives
+    no armour class in its game's table - with the cheat or without.
+    Check: `behave features` K12.
   - `CYD_MAX_HP` (Tom, 2026-11-06): **Max Hit Points**, a cheat the
     player opts into - the Settings key (with its help) and the same
     switch on the Cheats tab (both show and change `Settings::max_hp`; OFF

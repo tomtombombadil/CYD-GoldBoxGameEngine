@@ -172,6 +172,12 @@ bool add_item(party::Character& c, const uint8_t* item);
 // in identified (its hidden name words shown, as the shops' Id)
 void set_auto_identify(bool on);
 bool auto_identify();
+// The Stacked AC Bonuses cheat (Tom, 2026-11-30; CYD_STACKED_AC, off unless
+// set): recalc adds every armour class bonus together - a ring of protection's
+// (and Darkness's / Treasures' / the Dark Queen's cloak's, Treasures' slot 5's)
+// plus over magic armour too, and two rings' pluses both
+void set_stacked_ac(bool on);
+bool stacked_ac();
 // Every item of the character made as wanted (items::fix_item; original:
 // the original's bytes, for the files) - a readied one put away and readied
 // again around the change, so its effect comes or goes. True: any changed

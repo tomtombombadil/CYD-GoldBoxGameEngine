@@ -615,11 +615,6 @@ to the bottom with their version, then drop off after a while. Synced to
 the Project as claude/TODO.md.
 
 ## Tom
-- [ ] **Ring of Protection over magic armour** (Tom, 2026-11-30: "Its bonuses should stack with magic armor and
-      magic shield"): it already adds with a magic shield and with ordinary armour; over MAGIC armour PoolRad's
-      original gives nothing (seen in DOSBox) - as the DMG p.130 says ("does not add to armor value if magical
-      armor is worn, although it does add to saving throw die rolls"). Stacking it there too would be a change of
-      ours: an Enhancement switch (off by default, all games)? Or keep the original's / the book's rule?
 - [x] v0.252.2 **Character Editor's No Limits** (Tom, 2026-11-30, after the limits tests - docs/character_editor.md):
       No Limits = stats 3-25 (18/xx 0-100), levels to the game's last, experience 2,000,000,000, age ten years under the race's
       greatest (else 60,000), hit points 225 and coins 60,000 - a buffer under the byte / word so the game's own
@@ -2646,6 +2641,9 @@ the Project as claude/TODO.md.
       credits and maps should look like the original's.
 
 ## Done
+- [x] v0.258.0 **Stacked AC Bonuses** (Tom, 2026-11-30: his answer to the ring question - "Make it a cheat called
+      'Stacked AC Bonuses' ... all armor, shield, and ring of protection (and amulet of protection ...) would add
+      together, none overlapping"): the Cheats page's fifth switch; `behave features` K12 passes in all nine games.
 - [x] v0.257.1 (Tom, 2026-11-30, the port's Character Editor): **the most hit points' game limit** was Modify
       Character's new-character bound (PoolRad: Constitution once - a 5th-level fighter with 18 held to 54); now
       every level's die at its highest with the Constitution bonus each (`create::hp_trained_most`: 70). Playsim

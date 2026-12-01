@@ -3535,7 +3535,7 @@ void tap_sounds(const ui::Tap& t)
 // One set for all games (settings.h comforts_off), on the one Settings
 // screen (below); a comfort compiled out (app/features.h) isn't listed.
 enum Comfort { kCFont, kCGallery, kCBigIcon, kCMoreGuys, kCPortrait, kCRolls, kCCampFix, kCCompanion, kCMaxHp, kCQuick,
-               kCJoin, kCSaveInfo, kCKeepMem, kCCoins, kCOil, kCAddInfo, kCNoRaceLimits, kCThrownStr, kCBundles, kCAutoId, kCWeak, kComforts };
+               kCJoin, kCSaveInfo, kCKeepMem, kCCoins, kCOil, kCAddInfo, kCNoRaceLimits, kCThrownStr, kCBundles, kCAutoId, kCWeak, kCStackAc, kComforts };
 
 bool comfort_built(int c)
 {
@@ -3552,6 +3552,7 @@ bool comfort_built(int c)
     case kCNoRaceLimits: return CYD_NO_RACE_LIMITS;
     case kCAutoId: return CYD_AUTO_IDENTIFY;
     case kCWeak: return CYD_WEAK_ENEMIES;
+    case kCStackAc: return CYD_STACKED_AC;
     case kCQuick: return CYD_QUICK_ACTIONS;
     case kCJoin: return CYD_AUTO_JOIN;
     case kCSaveInfo: return CYD_SAVE_INFO;
@@ -3572,7 +3573,7 @@ uint32_t comfort_bit(int c)
                                               kOff2AutoJoin << 8, kOff2SaveInfo << 8, kOff2KeepMem << 8, kOffCoins,
                                               kOffOil, static_cast<uint32_t>(kOff3AddInfo) << 16, 0,
                                               static_cast<uint32_t>(kOff3ThrownStr) << 16,
-                                              static_cast<uint32_t>(kOff3Bundles) << 16, 0, 0};
+                                              static_cast<uint32_t>(kOff3Bundles) << 16, 0, 0, 0};
     return kBits[c];
 }
 uint32_t comforts_off()
@@ -3593,6 +3594,7 @@ bool comfort_on(int c)
     if (c == kCNoRaceLimits) return cfg->no_race_limits != 0;                // (a cheat: off unless chosen - Tom)
     if (c == kCAutoId) return cfg->auto_identify != 0;
     if (c == kCWeak) return cfg->weak_enemies != 0;
+    if (c == kCStackAc) return cfg->stacked_ac != 0;
     if (c == kCMaxHp) return cfg->max_hp != 0;                             // (a cheat: off unless chosen - Tom)
     return !(comforts_off() & comfort_bit(c));
 }
@@ -3618,6 +3620,7 @@ void apply_options()
     o.no_race_limits = comfort_on(kCNoRaceLimits);
     o.auto_identify = comfort_on(kCAutoId);
     o.weak_enemies = comfort_on(kCWeak);
+    o.stacked_ac = comfort_on(kCStackAc);
     o.quick_acts = comfort_on(kCQuick);
     o.read_time = CYD_READ_TIME;                // (Tom, 2026-11-17: no switch - always)
     o.auto_join = comfort_on(kCJoin);
@@ -3738,6 +3741,10 @@ const char* comfort_help_text(int c)
         return "A cheat: every foe in a fight, and any that joins it, has 1 hit point - a blow that lands fells "
                "it. Experience and treasure as the game gives; breath that does the breather's hit points does "
                "1. The party's own side is left alone. Off (the default): as the original.";
+    case kCStackAc:
+        return "A cheat: every armour class bonus adds up - a ring of protection counts over magic armour too, "
+               "so do cloaks of protection, and two rings both count. Armour or bracers: the better one, as the "
+               "game. Off (the default): as the original - no ring or cloak over magic armour.";
     case kCMaxHp:
         return "A cheat: a new character's hit points and each level gained by training (a training hall "
                "or the Cheats tab's Trainer) get the most their hit dice can give - 10 a fighter, 8 a "
@@ -3909,6 +3916,8 @@ void toggle_comfort(int c)
         cfg->auto_identify = !cfg->auto_identify;
     } else if (c == kCWeak) {
         cfg->weak_enemies = !cfg->weak_enemies;
+    } else if (c == kCStackAc) {
+        cfg->stacked_ac = !cfg->stacked_ac;
     } else {
         set_comforts_off(comforts_off() ^ comfort_bit(c));
     }
@@ -3947,6 +3956,7 @@ void toggle_original()
         cfg->saved_no_race_limits = cfg->no_race_limits;
         cfg->saved_auto_identify = cfg->auto_identify;
         cfg->saved_weak_enemies = cfg->weak_enemies;
+        cfg->saved_stacked_ac = cfg->stacked_ac;
         cfg->saved_game_font = cfg->game_font;
         cfg->saved_large_icons = cfg->large_icons;
         uint32_t all = 0;
@@ -3958,6 +3968,7 @@ void toggle_original()
         cfg->no_race_limits = 0;
         cfg->auto_identify = 0;
         cfg->weak_enemies = 0;
+        cfg->stacked_ac = 0;
         cfg->game_font = kFontGame;
         cfg->large_icons = 0;
         cfg->original = 1;
@@ -3972,6 +3983,7 @@ void toggle_original()
         cfg->no_race_limits = cfg->saved_no_race_limits;
         cfg->auto_identify = cfg->saved_auto_identify;
         cfg->weak_enemies = cfg->saved_weak_enemies;
+        cfg->stacked_ac = cfg->saved_stacked_ac;
         cfg->game_font = cfg->saved_game_font;
         cfg->large_icons = cfg->saved_large_icons;
         cfg->original = 0;
@@ -4017,6 +4029,7 @@ constexpr CheatSwitch kCheatSwitches[] = {
     {kCNoRaceLimits, "No Race Limits", "On: levels"},
     {kCAutoId, "Auto-Identify", "On: items known"},
     {kCWeak, "Weak Enemies", "On: foes 1 HP"},
+    {kCStackAc, "Stacked AC Bonuses", "On: all add"},
 };
 ui::Rect pg_arrow(int i);
 int cheat_pg = 0;

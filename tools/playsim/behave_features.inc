@@ -362,6 +362,95 @@ void weak_enemies()
     set_options(o);
 }
 
+// K12 Stacked AC Bonuses: magic armour, a magic shield and two rings of protection on member 0 (the editor's
+// catalogue), the armour class worked out with the cheat off and on. Off: the game's - no ring over magic armour,
+// only the better ring with plain armour; on: every ring's plus added in both cases
+int k12_find(int n, bool (*want)(const char*), int skip)
+{
+    char nm[48];
+    for (int k = 0; k < n; ++k)
+        if (edit_catalogue_name(k, nm, sizeof nm) && want(nm) && skip-- <= 0) return k;
+    return -1;
+}
+bool k12_has(const char* s, const char* w)
+{
+    for (; *s; ++s)
+        if (strncasecmp(s, w, strlen(w)) == 0) return true;
+    return false;
+}
+bool k12_ring(const char* n) { return k12_has(n, "ring of prot") && k12_has(n, "+") && !k12_has(n, "evil"); }
+bool k12_shield(const char* n) { return k12_has(n, "shield") && k12_has(n, "+"); }
+bool k12_marmour(const char* n)
+{
+    return k12_has(n, "+") && !k12_has(n, "bracer") && !k12_has(n, "shield") &&
+           (k12_has(n, "mail") || k12_has(n, "plate") || k12_has(n, "leather") || k12_has(n, "armor"));
+}
+void stacked_ac()
+{
+    to_explore();
+    if (!edit_begin()) {
+        expect(P, "K12 Stacked AC Bonuses: the editor opens", false, "screen %d", (int)screen);
+        return;
+    }
+    const int n = edit_catalogue(true);
+    const int armour = k12_find(n, k12_marmour, 0), shield = k12_find(n, k12_shield, 0);
+    const int ring1 = k12_find(n, k12_ring, 0);
+    int ring2 = k12_find(n, k12_ring, 1);
+    if (ring2 < 0) ring2 = ring1;
+    if (armour < 0 || ring1 < 0) {
+        expect(P, "K12 Stacked AC Bonuses: magic armour and a ring in the catalogue", false, "armour %d ring %d", armour, ring1);
+        edit_end(false);
+        return;
+    }
+    party::Character& c = pt->m[0];
+    char why[96];
+    while (edit_items(0) > 0) edit_item_act(0, 0, ItemAct::Remove, why, sizeof why);
+    auto put = [&](int k) {
+        if (k < 0 || !edit_catalogue_add(0, k, why, sizeof why)) return -1;
+        const int at = edit_items(0) - 1;
+        edit_item_act(0, at, ItemAct::Ready, why, sizeof why);
+        return at;
+    };
+    const int a = put(armour), sh = put(shield), r1 = put(ring1), r2 = put(ring2);
+    // (a ring's plus counts only where its type gives armour class - Gateway's "Ring Of Prot. +2", type 69, gives none
+    // in the game's table: no AC with the cheat or without)
+    auto ring_plus = [&](int at) {
+        if (at < 0) return 0;
+        const items::Item it{c.items[at]};
+        return names->type(it.type()).ac > 0x7F ? it.plus() : 0;
+    };
+    const int p1 = ring_plus(r1), p2 = ring_plus(r2);
+    const bool both = r1 >= 0 && r2 >= 0 && items::Item{c.items[r1]}.readied() && items::Item{c.items[r2]}.readied();
+    auto ac_with = [&](bool on) {
+        Options o = opts;
+        o.stacked_ac = on;
+        set_options(o);
+        rules::recalc(c, *names, d->facts);
+        return static_cast<int>(c.rec[0x19A]);
+    };
+    if (getenv("K12TRACE"))
+        for (int i = 0; i < c.n_items; ++i) {
+            const items::Item it{c.items[i]};
+            const items::TypeInfo& t = names->type(it.type());
+            printf("  K12 item %d type %d slot %d ac 0x%02X plus %d readied %d\n", i, it.type(), t.slot, t.ac, it.plus(), it.readied());
+        }
+    const int off = ac_with(false), on = ac_with(true);
+    const int want = both ? p1 + p2 : p1;
+    expect(P, "K12 Stacked AC Bonuses over magic armour: every ring's plus added", on - off == want,
+           "armour %d shield %d rings +%d +%d (both readied %d): off %d on %d", a, sh, p1, p2, both, off, on);
+    // Plain armour: the better ring counts without the cheat, both with it
+    if (a >= 0) edit_item_act(0, a, ItemAct::Ready, why, sizeof why);       // (put away)
+    const int off2 = ac_with(false), on2 = ac_with(true);
+    const int want2 = both ? (p1 < p2 ? p1 : p2) : 0;
+    expect(P, "K12 Stacked AC Bonuses without armour: the second ring added", on2 - off2 == want2, "off %d on %d", off2, on2);
+    Options o = opts;
+    o.stacked_ac = false;
+    set_options(o);
+    edit_end(false);
+    rules::recalc(c, *names, d->facts);
+    expect(P, "K12 the party back as it was (Undo All)", static_cast<int>(c.rec[0x19A]) >= 0);
+}
+
 void run()
 {
     if (!monkey_boot()) {
@@ -378,6 +467,7 @@ void run()
     if (!only || strstr(only, "memorize")) keep_memorizing();
     if (!only || strstr(only, "companion")) companion();
     if (!only || strstr(only, "autoid")) auto_identify();
+    if (!only || strstr(only, "stackac")) stacked_ac();
     if (!only || strstr(only, "weak")) weak_enemies();     // (last: it boots the game again)
 }
 
