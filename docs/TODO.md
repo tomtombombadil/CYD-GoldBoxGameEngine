@@ -1,5 +1,21 @@
 # Open tasks (Tom and Claude)
 
+- [ ] **Tom: the Gold Box Companion's music packs** (looked into 2026-12-04): GBC_Audio plays the PLAYER's own files
+      (MP3, OGG, WAV, AIFF, XM / IT / S3M / MOD / MTM / UMX) from `GBC/Music/{World,Combat,Victory,Town,Dungeon}` by
+      a text file a game (`Music/NN. <Game>.txt`: a subfolder, the world / combat / victory folders, `area_NNN` =
+      the script block - the engine's `places` numbers, checked in Curse and PoolRad). GOG's GBC has the folders
+      empty, Steam's GBC hasn't the music version at all; the author's packs (gbc.zorbus.net: gbc_music.zip 40 MB,
+      19 tracks; gbc_music_2.zip 430 MB, 72) are MP3 / OGG only, free-licence game music (Radakan, Scott Buckley,
+      Alexander Nakarada, freesound) - none SSI's, none ours to ship. Proposed: an Enhancement, `/GOLDBOX/GBC/Music`
+      read as the Companion reads it; the card scan turns each track into the engine's own music WAV (as the
+      games' own songs - nothing decoded in play, so no memory on the classic boards); played at the Companion's
+      moments (overland, a fight, after it, an area's folder). Tom to decide: (1) the games that have music of
+      their own (Darkness, Gateway, Treasures, Knights, Champions, Queen) - the pack replaces it, fills only the
+      silences, or the player's choice; (2) a sound effect stops the games' music (the originals') - a pack's
+      track would stop at every step: resume it after the effect?; (3) OGG on the classic boards (its decoder
+      needs more memory than they have, even at the scan - unmeasured): S3 / C5 / ports only, or MP3 only;
+      (4) the 430 MB pack is some 3 - 4 hours of music - 500 MB+ of WAV on the card and a long first scan
+      (estimates, not measured): fine, or a cap?
 - [ ] **Tom: the code review's open three** (v0.258.1 fixed the rest - Tom, 2026-12-01: "fix the issues, testing
       each one"; `docs/CODE_REVIEW_TODO.md` "The fixes" says how each was checked): **M7** (play.cpp's size - five
       steps proposed there, no behaviour change, a version each: say when), **m13** (with M7), **m14** (the switches
