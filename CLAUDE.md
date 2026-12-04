@@ -1121,6 +1121,12 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   PortMaster port; DAC boards 8-bit); only the AdLib versions (Tom); a sound effect stops
   the music (the originals'). Every renderer has a Unicorn oracle and a
   DOSBox check (tools/devkit/music). SPEC 5b; the Project's claude/music_facts.md.
+- **The Gold Box Companion's music packs** (Tom, 2026-12-04): the PortMaster and Android builds ONLY - never the
+  CYD boards. The player's own `GBC/Music` folder (the Companion's mood folders + its text file a game, `area_NNN`
+  = the script block), played as GBC_Audio plays it (World / Combat / Victory / an area's folder). Settings' Music
+  becomes a choice of three there: None, AdLib (the games' own songs, as now), GBC Music. The engine's part is
+  small and platform-free: what is happening for the music (`dev_where`'s area / block, `fighting()`, the overland,
+  a fight won); decoding, mixing and the menu are the front end's (PM repo, which the Android app builds).
 - Toolchain: pioarduino platform 55.03.312-1 (Arduino-ESP32 3.3.x), LovyanGFX
   1.2.x, huge_app.csv (no OTA - the web flasher is the update path).
 - The boards compile C++ as gnu++2b: an aggregate's initializer is all
