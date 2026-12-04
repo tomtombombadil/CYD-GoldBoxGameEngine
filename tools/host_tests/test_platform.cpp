@@ -215,6 +215,10 @@ int main()
         CHECK(tidy::verdict("GAME/CURSE/COPYCURS.EXE", "GAME/CURSE") == tidy::Verdict::Remove);
         CHECK(tidy::verdict("GAME/CURSE/START.EXE", "GAME/CURSE") == tidy::Verdict::Keep);
         CHECK(tidy::verdict("GAME/PAUSE6K.COM", "GAME/CURSE") == tidy::Verdict::Remove);
+        // (the Companion's music folder inside a Steam game's GBC: its text files and tracks stay - Tom, 2026-12-04)
+        CHECK(tidy::verdict("GBC/Music/02. Curse of the Azure Bonds.txt", "GAME/CURSE") == tidy::Verdict::Keep);
+        CHECK(tidy::verdict("GBC/Music/Combat/x.mp3", "GAME/CURSE") == tidy::Verdict::Keep);
+        CHECK(tidy::verdict("GBC/GBC.exe", "GAME/CURSE") == tidy::Verdict::Remove);
         CHECK(tidy::verdict("GAME/CURSE/SAVE/Notes.txt", "GAME/CURSE") == tidy::Verdict::Keep);
         CHECK(tidy::verdict("POOLRAD/CHRDATA1.ITM", "POOLRAD") == tidy::Verdict::Keep);
         CHECK(tidy::verdict("codewheel.exe", "POOLRAD") == tidy::Verdict::Remove);

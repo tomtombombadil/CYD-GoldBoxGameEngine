@@ -80,6 +80,9 @@ Verdict verdict(const char* rel, const char* data)
     if (strcasecmp(ext, "PDF") == 0 || keeping_folder(rel) || save_file(name)) return Verdict::Keep;
     if (starts(name, "goggame-") && (strcasecmp(ext, "ICO") == 0 || strcasecmp(ext, "DLL") == 0)) return Verdict::Keep;
     if (strcasecmp(name, "game.ico") == 0) return Verdict::Keep;
+    // (the Companion's music folder - its text files and the player's tracks: the PortMaster / Android music
+    // packs, Tom 2026-12-04)
+    if (starts(rel, "GBC/Music/")) return Verdict::Keep;
     if (starts(rel, "GBC/Games/") && (strcasecmp(name, "Game.dat") == 0 ||
                                       (starts(name, "JE_") && strcasecmp(ext, "JPG") == 0)))
         return Verdict::Keep;

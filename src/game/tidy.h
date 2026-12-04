@@ -12,6 +12,7 @@
 //     .CHA .QCH .QSV .WHO .STF .SFX .ITM .SPC .GAM .JNK .WIZ .EFF .THG .EFX
 //     .PTY .SAV); the game's icon (goggame-*.ico / .dll, Steam's game.ico);
 //     the Gold Box Companion's journal (GBC/Games/<game>/Game.dat, JE_*.jpg);
+//     the Companion's music folder (GBC/Music/ - its text files, the player's tracks);
 //   in the game's own data folder (where its DAX / TLB / GLB files are) -
 //     removed: DOS drivers and tools (.COM .BAT .DRV .SMS .VOC, every .EXE
 //     but the game's program START.EXE / GAME.EXE / DQK.EXE), the Dark
