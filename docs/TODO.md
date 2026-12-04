@@ -2663,6 +2663,15 @@ the Project as claude/TODO.md.
       credits and maps should look like the original's.
 
 ## Done
+- [x] v0.259.2 (Tom, 2026-12-04, a player's report: "NOT IN GAME" casting Champions' god spells - the engine's "Not
+      in the engine yet."): **the gods' special spells 101-107** had no entries in Champions' tables (Death Knights'
+      lacked 101). The original's handler table (GAME.OVR, far pointers 4 x spell) gives each the handler of the
+      spell it copies - Protection from Evil 10' Radius, Silence, Detect Magic, Remove Curse, Bless, Charm Person,
+      Burning Hands - with its own row (range, time). Checked: sweep `spells` (now booting into MAREA / MBLOCK,
+      a cleric casting code-2 spells) - all seven cast by a cleric in a Champions fight, Death Knights' 101 too;
+      `campspells` - 101, 103, 104, 105 in camp (101's time from its own row: 2 a level, the base spell's 10).
+      Not checked: Bless's "not on those engaged" for 105 (the engine keeps it for spell 1 only, as for the Dark
+      Queen's and Death Knights' Bless specials); Sirrion's Burning Hands in DOSBox.
 - [x] v0.258.0 **Stacked AC Bonuses** (Tom, 2026-11-30: his answer to the ring question - "Make it a cheat called
       'Stacked AC Bonuses' ... all armor, shield, and ring of protection (and amulet of protection ...) would add
       together, none overlapping"): the Cheats page's fifth switch; `behave features` K12 passes in all nine games.

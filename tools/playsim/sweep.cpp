@@ -478,19 +478,23 @@ static int cast_spell_menu()
     const int kind = mrules->tables.spell_class(sweep_spell);
     const party::Character& ch = pt->m[f.member];
     if ((kind == 0 && ch.level(classes::Cleric) == 0) || (kind == 2 && ch.level(classes::MagicUser) == 0)) return 0;
+    // (Champions' / Death Knights' gods' specials, code 2: a cleric's)
+    if (mrules->tables.lay.krynn && mrules->tables.spell_code(sweep_spell) == 2 && ch.level(classes::Cleric) == 0) return 0;
     spell_cast = true;
-    printf("  %s casts %02X\n", "member", sweep_spell);
+    { char nm[20]; ch.name(nm, sizeof nm); printf("  %s (cleric %d, power %d) casts %02X\n", nm, ch.level(classes::Cleric), combat::power_of(f, mrules->tables, sweep_spell), sweep_spell); }
     f.rec[magic::kListAt] = static_cast<uint8_t>(sweep_spell);
     fight_spell_chosen(sweep_spell, C);
     return 1;
 }
 
+static bool monkey_boot();
 static void sweep_spells()
 {
     for (int sp = 1; sp <= 0x7F; ++sp) {             // (Secret's go to 118)
         if (getenv("ONLY") && sp != static_cast<int>(strtol(getenv("ONLY"), nullptr, 16))) continue;
         bool known = false;
-        if (!boot()) {
+        // (MAREA / MBLOCK: into that block first, as the fuzzer - Champions' save A has no LOAD MONSTER of its own)
+        if (!(getenv("MAREA") ? monkey_boot() : boot())) {
             problem("boot");
             return;
         }

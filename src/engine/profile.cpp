@@ -405,6 +405,18 @@ constexpr combat::FightSpell kChampionsFight[] = {
     {0x60, SpellDoes::Affect, 0, 0, 0, 0, 0, 0},            // ... from paralysis
     {0x61, SpellDoes::Affect, 0, 0, 0, 0, 0, 0},            // invisibility
     {0x62, SpellDoes::Defoliate, 6, 6, 0, 0, 0, 0},         // defoliation: 6d6, a cone of 3
+    // The gods' special spells 101-107 (class code 2, level 0; the gifts of champions_facts.md 3): each its own
+    // row (range, time, aim) but the handler of the spell it copies - the original's handler table (GAME.OVR's
+    // far pointers, entry 4 x spell) gives 101 Protection from Evil 10' Radius's, 102 Silence's, 103 Detect
+    // Magic's, 104 Remove Curse's, 105 Bless's, 106 Charm Person's and 107 Burning Hands' (checked 2026-12-04:
+    // a player's "Not in the engine yet." on casting them)
+    {0x65, SpellDoes::Affect, 0, 0, 0, 0, 0, 0x2FC3C},      // Protection From Evil 10' Radius: "is protected"
+    {0x66, SpellDoes::Affect, 0, 0, 0, 0, 0, 0x1128E},      // Silence 15' radius: "is silenced"
+    {0x67, SpellDoes::Affect, 0, 0, 0, 0, 0, 0x1373B},      // Detect Magic: "is affected"
+    {0x68, SpellDoes::RemoveCurse, 0, 0, 0, 0, 0, 0x311DD, 0x35459, 0x311EA},   // Remove Curse
+    {0x69, SpellDoes::Ours, 0, 0, 0, 0, 0, 0x2FAFB},        // Bless: "is Blessed"
+    {0x6A, SpellDoes::Charm, 0, 0, 0, 0, 0, 0x2FCF8, 0x1323F},  // Charm Person: "is charmed" / "is unaffected"
+    {0x6B, SpellDoes::Damage, 0, 0, 0, 1, 9, 0},            // Burning Hands: the caster's level
 };
 constexpr spells::CampSpell kChampionsCamp[] = {
     {0x01, Does::Affect, 0, 0, 0, 0x2FAFB},        // Bless: "is Blessed"
@@ -460,6 +472,11 @@ constexpr spells::CampSpell kChampionsCamp[] = {
     {0x60, Does::Affect, 0, 0, 0, 0},              // ... from paralysis
     {0x61, Does::Affect, 0, 0, 0, 0},              // invisibility
     {0x59, Does::RemoveCurse, 0, 0, 0, 0},
+    // The gods' special spells (camp: the rows' 101, 103, 104, 105 - the others are fights' only)
+    {0x65, Does::Affect, 0, 0, 0, 0x2FC3C},        // Protection From Evil 10' Radius: "is protected"
+    {0x67, Does::Affect, 0, 0, 0, 0x1373B},        // Detect Magic: "is affected"
+    {0x68, Does::RemoveCurse, 0, 0, 0, 0},         // Remove Curse
+    {0x69, Does::Affect, 0, 0, 0, 0x2FAFB},        // Bless: "is Blessed"
 };
 // Secret of the Silver Blades: Curse's spells 1-100 (the same numbers),
 // what each does as Curse's; its words where Secret's GAME.OVR has the same
@@ -2228,6 +2245,7 @@ constexpr combat::FightSpell kDeathKnightsFight[] = {
     {0x36, SpellDoes::Affect, 0, 0, 0, 0, 0, kP | 0xDA19},
     {0x3A, SpellDoes::Heal, 2, 8, 1, 0, 0, 0},              // Cure Serious Wounds
     {0x45, SpellDoes::Affect, 0, 0, 0, 0, 0, kP | 0xDA19},
+    {0x65, SpellDoes::Affect, 0, 0, 0, 0, 0, kP | 0xDA19},  // (101: Protection From Evil 10' Radius's handler)
     {0x47, SpellDoes::Heal, 3, 8, 3, 0, 0, 0},              // Cure Critical Wounds
     {0x4A, SpellDoes::Damage, 6, 8, 0, 0, 9, 0},            // Flame Strike
     {0x58, SpellDoes::Affect, 0, 0, 0, 0, 0, kP | 0xDA19},  // Minor Globe: "is protected"
@@ -2824,6 +2842,7 @@ constexpr spells::CampSpell kDeathKnightsCamp[] = {
     {0x42, Does::Unstone, 0, 0, 0, kP | 0xDE9B},           // Stone to Flesh: "is no longer a status"
     {0x43, Does::Neutralize, 0, 0, 0, 0, kP | 0xD9EF},     // Neutralize Poison: "is unpoisoned" / "is unaffected"
     {0x45, Does::Affect, 0, 0, 0, kP | 0xDA19},
+    {0x65, Does::Affect, 0, 0, 0, kP | 0xDA19},            // (101)
     {0x47, Does::Heal, 3, 8, 3, 0},                        // Cure Critical Wounds
     {0x4B, Does::Raise, 0, 0, 0, 0},                       // Raise Dead: "is raised"
     {0x4D, Does::Affect, 0, 0, 0, kP | 0xDA04},
