@@ -10724,7 +10724,7 @@ static void test_cluebook()
         }
         pdf += "trailer\n<</Size 35/Root 1 0 R>>\nstartxref\n" + std::to_string(xref) + "\n%%EOF\n";
         struct Pics : cluebook::Sink {
-            int n = 0, black = 0, names = 0;
+            int n = 0, black = 0, names = 0, pages = 0, keys = 0;
             bool picture(const cluebook::Map&, int sq, int w, int h, const uint8_t* rgb) override
             {
                 ++n;
@@ -10733,10 +10733,12 @@ static void test_cluebook()
                 return true;
             }
             void name(const cluebook::Map&, const char* t) override { names += t[0] != 0; }
+            void key_page(uint8_t, uint8_t, const uint8_t*, int page) override { pages += page >= 1 && page <= 31; }
+            void key(uint8_t, uint8_t, const uint8_t*, const char*, const char*) override { ++keys; }
         } sink;
         dax::MemorySource ms(reinterpret_cast<const uint8_t*>(pdf.data()), pdf.size());
         CHECK(cluebook::make(ms, games::Game::GatewayToTheSavageFrontier, sink) == 20 && sink.n == 20 &&
-              sink.black == 20 && sink.names == 20);
+              sink.black == 20 && sink.names == 20 && sink.pages == 20 && sink.keys == 0);
     }
     {
         const cluebook::Layout* t = cluebook::layout(games::Game::CurseOfTheAzureBonds, 6, 69);

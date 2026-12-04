@@ -1110,6 +1110,22 @@ void read_keys(games::Game game, int n_pages, dax::ByteSource& src, pdf::Doc& do
     free(part);
 }
 
+// A book with no text: each key section's first page, as the edition it shares its places with prints it, moved to
+// this book's pages
+void key_pages(const Book& book, int n_pages, Sink& out)
+{
+    const KeyBook* kb = nullptr;
+    for (int i = 0; i < kKeyBookCount; ++i)
+        if (kKeyBooks[i].game == book.game && kKeyBooks[i].pages == book.keys_from) kb = &kKeyBooks[i];
+    if (!kb) return;
+    for (int m = 0; m < kb->nmaps; ++m) {
+        int page = 0;
+        for (int k = 0; k < kb->nkeys && !page; ++k)
+            if (kb->keys[k].section == kb->maps[m].section) page = kb->keys[k].page + book.key_shift;
+        if (page >= 1 && page <= n_pages) out.key_page(kb->maps[m].geo, kb->maps[m].block, kb->maps[m].rect, page);
+    }
+}
+
 // The row's name: its fix, or the words in its name box on its page
 void say_name(const Map& m, dax::ByteSource& src, pdf::Doc& doc, const int* pages, pdf::TextReader& text, Sink& out)
 {
@@ -1233,7 +1249,10 @@ int make(dax::ByteSource& src, games::Game game, Sink& out)
         free(pic);
         free(pg.rgb);
         out.progress(book->n, book->n);
-        if (made > 0 && book->text) read_keys(game, n_pages, src, *doc, pages, *text, out);
+        if (made > 0) {
+            if (book->text) read_keys(game, n_pages, src, *doc, pages, *text, out);
+            else key_pages(*book, n_pages, out);
+        }
     }
 done:
     free(more);

@@ -507,8 +507,8 @@ const Book kBooks[] = {
     {games::Game::GatewayToTheSavageFrontier, 33, 1.1919f, kMaps6, 20, 1},
     {games::Game::TreasuresOfTheSavageFrontier, 40, 1.2962f, kMaps7, 28, 0},
     {games::Game::DarkQueenOfKrynn, 32, 1.2951f, kMapsQueen, 74, 0},
-    {games::Game::SecretOfTheSilverBlades, 33, 1.3333f, kMapsGogSecret, 21, 0, false},
-    {games::Game::GatewayToTheSavageFrontier, 31, 1.2995f, kMapsGogGateway, 20, 0, false},
+    {games::Game::SecretOfTheSilverBlades, 33, 1.3333f, kMapsGogSecret, 21, 0, false, 33, 0},
+    {games::Game::GatewayToTheSavageFrontier, 31, 1.2995f, kMapsGogGateway, 20, 0, false, 33, -1},
 };
 const int kBookCount = 11;
 

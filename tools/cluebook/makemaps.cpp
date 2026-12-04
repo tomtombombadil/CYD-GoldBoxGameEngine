@@ -60,6 +60,10 @@ struct Out : cluebook::Sink {
     {
         printf("  key GEO%d:%d [%d %d %d %d] %s: %s\n", geo, block, r[0], r[1], r[2], r[3], label, text);
     }
+    void key_page(uint8_t geo, uint8_t block, const uint8_t r[4], int page) override
+    {
+        printf("  key page GEO%d:%d [%d %d %d %d] %d\n", geo, block, r[0], r[1], r[2], r[3], page);
+    }
     void name(const cluebook::Map& m, const char* text) override
     {
         printf("  name %s (%d,%d - %d,%d)\n", text, m.x0, m.y0, m.x1, m.y1);

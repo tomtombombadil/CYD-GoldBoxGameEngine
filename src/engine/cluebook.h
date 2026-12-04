@@ -60,6 +60,11 @@ struct Book {
     // The book has a text layer: names (nullptr fix) and keys read from it. False: a scan without one (GOG Secret's
     // and GOG Gateway's books - Tom, 2026-12-04): each row's own name, no keys
     bool        text = true;
+    // A book with no text: the edition whose key places it shares (its page count - the Steam book's) and how far
+    // its pages are from that one's (GOG Gateway's: one less) - each map's key page (Sink::key_page), for the
+    // player's own book to open there (Tom, 2026-12-04: "open the cluebook to the right page")
+    uint16_t    keys_from = 0;
+    int8_t      key_shift = 0;
 };
 
 extern const Book kBooks[];
@@ -143,6 +148,14 @@ struct Sink {
         (void)rect;
         (void)label;
         (void)text;
+    }
+    // A book with no text layer (Book::text false): the page its key for these squares of the map starts on (from 1)
+    virtual void key_page(uint8_t geo, uint8_t block, const uint8_t rect[4], int page)
+    {
+        (void)geo;
+        (void)block;
+        (void)rect;
+        (void)page;
     }
     // The game's own map (GEO<geo>.DAX block; kGlb: GEO.GLB's map of that id - the squares a book leaves blank drawn
     // from it); false: not to be had

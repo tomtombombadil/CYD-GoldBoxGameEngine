@@ -4028,8 +4028,12 @@ the Project as claude/TODO.md.
 - [x] v0.260.0 (Tom, 2026-12-04, his RG DS: "That should have been done long before I announced the Android release
       on Reddit!"): GOG Secret's and GOG Gateway's books - their own tables (Book::text false), the Steam rows carried
       onto their pages (tools/cluebook/gog.py), the 1-bit pictures read (pdf::Image::bpc / invert); every map named.
-- [ ] GOG Secret / GOG Gateway map keys: no text layer to read the entries' words from - for Tom (proposal: the
-      Map Markers button opening the player's own cluebook at the key's page).
+- [x] v0.260.1 (Tom, 2026-12-04: "open the cluebook to the right page instead of trying to OCR the contents"): GOG
+      Secret / GOG Gateway map keys - Sink::key_page, each map's key page from the Steam book's key places
+      (Book::keys_from / key_shift); the Android app opens the player's own book there.
+- [ ] Secret's 13 book maps of its big areas (Tom, 2026-12-04: "I count 32"): the Mines' 10 levels, the Ruins of Old
+      Verdigris, the Western / Eastern Crevasses - the game builds them as big scrolling areas (the Crevasses' events
+      at [x,y] up to 248, "x wraps at 99") from a few 16 x 16 blocks; the party's place there isn't known to the engine.
 - [ ] Cluebook gaps: Gateway's Steam pages are pieced from several pictures (strips) - put together;
       Curse's other 9 maps,
       PoolRad's 12, Darkness's quarters, Knights' 5, the Dark Queen's (HLIB) maps.
