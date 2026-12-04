@@ -336,6 +336,12 @@ stay in the session's scratch space, never in the repo.
   same song isn't restarted, any sound effect stops it, leaving the title
   stops it (Darkness's GAME.EXE 5A0:0000 / 5A0:0031 / 0x1BC). Settings'
   **Music** key (On / Off, `Settings::music_off`).
+  **The Gold Box Companion's music packs** (Tom, 2026-12-04; the PortMaster / Android front ends only, never
+  the boards): `play::music_now()` - Titles (the title, or no party yet), Fight, Overland (PoolRad's
+  wilderness, Darkness's / Krynn's / the Dark Queen's map screens, Gateway's wilderness, Treasures' overland),
+  else Explore, with the area, the script block (the Companion's `area_NNN`) and a count of the fights won
+  (a Victory track); `play::set_music_volume` - the songs' volume apart from the effects' (not called on the
+  boards: one slider for both, as before). The playsim's MUSICLOG=1 prints music_now()'s changes.
   **The Dark Queen** (v0.199.0): its eight AdLib songs (DISK1's
   ADDQ1-3.XMI) played by Miles' AIL 2 driver (DISK1/ADLIB.ADV) with its
   timbres (DISK1/INSTR.AD), the driver run in the interpreter through the

@@ -6431,6 +6431,7 @@ void end_fight(pic::Canvas& c)
                 if (b.f[i].status() == party::Okay) b.f[i].rec[0x195] = party::Running;
     }
 #endif
+    if (r == combat::Won && !in_demo) ++fights_won;          // (music_now() - a Victory track)
     if (d->prof->variant.tr || hl() || (darkness_files() && !dkk())) {   // (hl(): the Dark Queen's profile has no
         // darkness_files - until v0.221.1 its flags were never set, every win taken for a flight: Naulidis's dragons at
         // 1,22 put the party back a square each time)

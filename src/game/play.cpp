@@ -581,6 +581,11 @@ sound::Player* snd = nullptr;
 // the card as it sounds (profile clips)
 sound::ClipPlayer* clips = nullptr;
 uint8_t snd_mode = 1, snd_volume = 230;     // (Settings: 1 Tandy, 2 PC speaker, 3 Off, 4 recorded)
+// The songs' volume (Tom, 2026-12-04: the PortMaster / Android menus have Music and Sound Effects volumes apart):
+// the effects' volume until a front end sets its own (set_music_volume) - the boards' one slider does both
+uint8_t mus_volume = 230;
+bool mus_volume_own = false;
+uint32_t fights_won = 0;                        // (music_now(): the Gold Box Companion's Victory folder)
 
 // The older games' effects as a later game's recordings (Tom, 2026-10-24:
 // Settings' Game Sound Darkness / Gateway / Treasures - snd_mode 4): an
@@ -647,7 +652,7 @@ bool music_fill(uint8_t* buf, int n, void*)
 {
     mus_rendering.store(true);
     music::Stream* m = mus_live.load();
-    const bool more = m && m->render8(buf, n, snd_volume);
+    const bool more = m && m->render8(buf, n, mus_volume);
     mus_rendering.store(false);
     return more;
 }
@@ -656,7 +661,7 @@ bool music_fill16(int16_t* buf, int n, void*)
 {
     mus_rendering.store(true);
     music::Stream* m = mus_live.load();
-    const bool more = m && m->render16(buf, n, snd_volume);
+    const bool more = m && m->render16(buf, n, mus_volume);
     mus_rendering.store(false);
     return more;
 }
@@ -751,7 +756,7 @@ void music_busy()
 // Song n as the game asks for it (a script's SOUND 0x80 + n, the title's 1)
 __attribute__((noinline)) void music_start(int n)
 {
-    if (!music_on || !d || !d->cache_dir[0] || snd_volume == 0) return;
+    if (!music_on || !d || !d->cache_dir[0] || mus_volume == 0) return;
     if (mus && mus_song == n && !mus->done()) return;   // (the same song goes on - 5A0:0031)
     music_stop();
     char path[200];
@@ -20478,6 +20483,7 @@ void set_sound(uint8_t mode, uint8_t volume, const char* rec_dir, games::Game re
     const bool lent_changed = mode != snd_mode || rec != lent_game || strcmp(rec_dir ? rec_dir : "", lent_dir) != 0;
     snd_mode = mode;
     snd_volume = volume;
+    if (!mus_volume_own) mus_volume = volume;
     strncpy(lent_dir, rec_dir ? rec_dir : "", sizeof lent_dir - 1);
     lent_dir[sizeof lent_dir - 1] = 0;
     lent_game = rec;
@@ -20491,6 +20497,27 @@ void set_music(bool on)
 {
     music_on = on;
     if (!on) music_stop();
+}
+
+void set_music_volume(uint8_t volume)
+{
+    mus_volume_own = true;
+    mus_volume = volume;
+    if (volume == 0) music_stop();
+}
+
+MusicNow music_now()
+{
+    MusicNow m{};
+    m.fights_won = fights_won;
+    if (!d) return m;
+    m.area = d->gs.game_area;
+    m.block = d->gs.script;
+    if (screen == Screen::Title || !pt || pt->count == 0) m.scene = MusicScene::Titles;   // (no party yet: the start)
+    else if (fighting()) m.scene = MusicScene::Fight;
+    else if (pool_overland() || marker_screen() || gw_wild() || tr_overland()) m.scene = MusicScene::Overland;
+    else m.scene = MusicScene::Explore;
+    return m;
 }
 
 void sound_test(int id, bool game) { sfx(id, game); }

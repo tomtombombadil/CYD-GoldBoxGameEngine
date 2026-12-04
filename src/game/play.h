@@ -370,6 +370,23 @@ void set_sound(uint8_t mode, uint8_t volume, const char* rec_dir = nullptr,
 // Settings' Music (Tom, 2026-11-14): the songs the scan rendered, played
 // where the game plays them (off: none)
 void set_music(bool on);
+// The songs' volume apart from the effects' (0-255; Tom, 2026-12-04 - the PortMaster / Android menus): never
+// called, the songs keep set_sound's volume as before (the CYD boards' one slider)
+void set_music_volume(uint8_t volume);
+// What music a front end of its own should play now (Tom, 2026-12-04: the Gold Box Companion's music packs - the
+// PortMaster and Android builds only): no game open (None), the title screens and a party menu with no party
+// yet (Titles), a fight, an overland (PoolRad's
+// wilderness, Darkness's / the Krynn games' / the Dark Queen's map, Gateway's wilderness, Treasures' overland),
+// else exploring; area = the script file's area, block = the script block (the Companion's "area_NNN");
+// fights_won counts the party's won fights (a change = play the Victory folder's track). No sound of the engine's
+// own changes with it - the front end turns the engine's songs off (set_music(false)) while it plays its own.
+enum class MusicScene : uint8_t { None, Titles, Explore, Overland, Fight };
+struct MusicNow {
+    MusicScene scene = MusicScene::None;
+    int area = 0, block = 0;
+    uint32_t fights_won = 0;
+};
+MusicNow music_now();
 uint8_t sound_mode();
 // (game: the game's own number - Darkness's SOUND v)
 void sound_test(int id, bool game = false);

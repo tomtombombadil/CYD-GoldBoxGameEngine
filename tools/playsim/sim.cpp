@@ -68,6 +68,23 @@ static std::vector<uint8_t> px(getenv("CANVAS8") ? 320 * 200 : 320 * 200 / 2);  
 // PSRAM, a byte a pixel with the game's palette - play::canvas_depth)
 static pic::Canvas C{px.data(), 320, 200, static_cast<uint8_t>(getenv("CANVAS8") ? 8 : 4)};
 static int shot_n = 0;
+// MUSICLOG=1: play::music_now() printed whenever it changes (the Gold Box Companion's music packs - what a
+// front end would play: the scene, the script block, a won fight)
+static void music_watch()
+{
+    static bool on = getenv("MUSICLOG") != nullptr;
+    static play::MusicNow last{};
+    static bool first = true;
+    if (!on) return;
+    const play::MusicNow m = play::music_now();
+    if (!first && m.scene == last.scene && m.area == last.area && m.block == last.block && m.fights_won == last.fights_won)
+        return;
+    static const char* kScene[] = {"none", "titles", "explore", "overland", "fight"};
+    printf("  [music] %s area %d block %d won %u\n", kScene[static_cast<int>(m.scene)], m.area, m.block,
+           static_cast<unsigned>(m.fights_won));
+    last = m;
+    first = false;
+}
 #ifdef CYD_TEST_HOOKS
 // Dice told what to roll (the side-by-side play test: the original's
 // random encounters made the same in the engine): DIEFIX=n:v,... - every
@@ -288,7 +305,7 @@ static void item_ops(const char* ops)
         else if (*q == '@') { ++q; play::tap(16, (4 + (*q - '0')) * 8 + 2, C); }
         else if (*q >= '0' && *q <= '9') { int n = *q - '0'; while (q[1] >= '0' && q[1] <= '9') n = n * 10 + (*++q - '0'); play::plist.index = n; }   // (a list line: 1 or 2 digits)
         else { tap_word(*q); printf("  after %c: screen %d menu [%s%s]\n", *q, (int)play::screen, play::menu.prompt, play::menu.s); }
-        g_now += 5000; play::tick(g_now, C);
+        g_now += 5000; play::tick(g_now, C); music_watch();
     }
     shot("item_ops");
 }
@@ -340,7 +357,7 @@ static void run_ops(const char* q)
             for (int i = 0; i < play::pt->count; ++i) { memset(play::pt->m[i].rec + 0x1E, 0, 84); play::pt->m[i].rec[0x72] = 0; }
             printf("  memorized spells cleared\n"); }
         else if (*q == '!') { for (int i = 0; i < play::pt->count; ++i) { const party::Character& ch = play::pt->m[i]; char nm[20]; ch.name(nm, 20); printf("  %s HP %d/%d st %d fx:", nm, ch.hp(), ch.hp_max(), ch.health()); for (int k = 0; k < ch.n_affects; ++k) printf(" %02X/%d/%d", ch.affects[k][0], ch.affects[k][1] | ch.affects[k][2] << 8, ch.affects[k][3]); printf("\n"); } }
-        else if (*q == '~') { for (int k = 0; k < 600; ++k) { g_now += 100; play::tick(g_now, C); } }
+        else if (*q == '~') { for (int k = 0; k < 600; ++k) { g_now += 100; play::tick(g_now, C); music_watch(); } }
         // (the Quick tab's model: '|' quick_begin and each row's switches, ','
         // toggles row 0's next column - the tab itself is the engine's Game menu)
         else if (*q == '|' || *q == ',') {
@@ -363,7 +380,7 @@ static void run_ops(const char* q)
         else if (*q == '@' && q[1]) tap_word(*++q);     // (@X: the word X, digits too)
         else tap_word(*q);
         // (CAMPTICK=ms: the time between the ops - short: a message on the menu line still up)
-        g_now += getenv("CAMPTICK") ? atoi(getenv("CAMPTICK")) : 5000; play::tick(g_now, C);
+        g_now += getenv("CAMPTICK") ? atoi(getenv("CAMPTICK")) : 5000; play::tick(g_now, C); music_watch();
     }
 }
 static std::string last_text;
@@ -390,7 +407,7 @@ static void settle(int choice = 0, int max_ms = 60000)
 {
     for (int t = 0; t < max_ms; t += 20) {
         g_now += 20;
-        play::tick(g_now, C);
+        play::tick(g_now, C); music_watch();
         win_fight();
         // MONSTATE=1: each fighter's square, status and HP as each round starts (and as the fight ends)
         static const bool monstate = getenv("MONSTATE") != nullptr;
@@ -477,7 +494,7 @@ static void settle(int choice = 0, int max_ms = 60000)
         if (wt == ecl::Wait::Pause && getenv("PAUSESHOT")) { static int last = -1; if (last != (int)play::vm->pc()) { last = play::vm->pc(); shot("pause"); } }
         if (page_prompt) { shot("page"); play::tap(10, 10, C); continue; }
         if (wt == ecl::Wait::Menu) {
-            for (int k = 0; k < 20; ++k) { g_now += 20; play::tick(g_now, C); }
+            for (int k = 0; k < 20; ++k) { g_now += 20; play::tick(g_now, C); music_watch(); }
             if (play::anim_block >= 0 && getenv("ANIMSHOTS")) for (int k = 0; k < play::d->anim.frames; ++k) { play::anim_draw(k); char t[16]; snprintf(t, 16, "frame%d", k); shot(t); }
             printf("  [anim block=%d frames=%d frame=%d] ", play::anim_block, play::d->anim.frames, play::anim_frame); printf("  [cursor wanted=%d on=%d bigpic=%d cities=%d city=%d]\n", (int)play::cursor_wanted(), (int)play::cursor_on, play::bigpic, play::d->cities, play::vm->get(0x4CA1));
             printf("  MENU prompt=%s:", vm->prompt());
@@ -656,7 +673,7 @@ static void run_fight()
             const uint32_t ftick = getenv("FTICK") ? (uint32_t)atoi(getenv("FTICK")) : 50;     // (FTICK=ms: the fight's tick)
             for (int k = 0; k < 200000 && (play::screen == play::Screen::Fight || play::screen == play::Screen::SpellList || play::screen == play::Screen::Items || (play::fg && play::screen == play::Screen::View)); ++k) {
                 g_now += ftick;
-                play::tick(g_now, C);
+                play::tick(g_now, C); music_watch();
                 if (!play::fg) continue;
                 static int marked_round = -1;
                 if (play::fg->b.round != marked_round && play::fg->b.round % 3 == 2) {
@@ -874,7 +891,7 @@ static void shop_run(const char* ops)
         else if (*q == '=') { ++q; while (*q && *q != ';') play::input_key(*q++, C); play::input_key('\n', C); }
         else if (*q >= '0' && *q <= '9') play::plist.index = *q - '0';
         else tap_word(*q);
-        g_now += 5000; play::tick(g_now, C);
+        g_now += 5000; play::tick(g_now, C); music_watch();
     }
 }
 
@@ -1007,7 +1024,7 @@ int main(int argc, char** argv)
         int t = 0, next = 0;
         for (; t < 200000 && play::screen == play::Screen::Movie; t += 10) {
             g_now += 10;
-            play::tick(g_now, C);
+            play::tick(g_now, C); music_watch();
             if (every && t >= next) { char nm[32]; snprintf(nm, sizeof nm, "intro_%06d", t); shot(nm); next += every; }
         }
         printf("intro: %d ms, then screen %d\n", t, (int)play::screen);
@@ -1017,7 +1034,7 @@ int main(int argc, char** argv)
     for (int guard = 0; (play::screen == play::Screen::Title || play::screen == play::Screen::Movie) && guard < 20; ++guard) {
         if (play::screen == play::Screen::Movie) {          // (Darkness's intro: a tap, held until its keys count)
             play::tap(2, 2, C);
-            for (int t = 0; t < 120000 && play::screen == play::Screen::Movie; t += 50) { g_now += 50; play::tick(g_now, C); }
+            for (int t = 0; t < 120000 && play::screen == play::Screen::Movie; t += 50) { g_now += 50; play::tick(g_now, C); music_watch(); }
             continue;
         }
         if (play::title_run && play::title_run->prompt) {
@@ -1032,7 +1049,7 @@ int main(int argc, char** argv)
                 int last_screen = -1, last_pc = -1;
                 for (int t = 0; t < 600000 && play::screen != play::Screen::Title; t += 20) {
                     g_now += 20;
-                    play::tick(g_now, C);
+                    play::tick(g_now, C); music_watch();
                     if ((int)play::screen != last_screen) {
                         last_screen = (int)play::screen;
                         printf("  demo t=%d screen %d party %d\n", t, last_screen, play::pt->count);
@@ -1320,7 +1337,7 @@ int main(int argc, char** argv)
             printf("  ask [%s] [%s]\n", play::menu.prompt, play::menu.s);
             tap_word('N');
             shot("not_dropped");
-            g_now += 5000; play::tick(g_now, C);
+            g_now += 5000; play::tick(g_now, C); music_watch();
         }
         if (getenv("ADDGUY")) {
             // ADDGUY=NAME: the selected member (the first) removed, NAME (a made
@@ -1608,7 +1625,7 @@ int main(int argc, char** argv)
                     if (*q == '+') { ++q; play::tap(3 * 8, (2 + *q - '0') * 8 + 2, C); continue; }
                     if (*q >= '0' && *q <= '7') play::tap(16, (4 + *q - '0') * 8 + 2, C);
                     else vtap(*q);
-                    for (int t = 0; t < 40; ++t) { g_now += 50; play::tick(g_now, C); }
+                    for (int t = 0; t < 40; ++t) { g_now += 50; play::tick(g_now, C); music_watch(); }
                     printf("  [viewop %c: screen %d menu %s%s]\n", *q, (int)play::screen, play::menu.prompt, play::menu.s);
                 }
             }
@@ -2115,7 +2132,7 @@ int main(int argc, char** argv)
             int n = 0;
             for (int t = 0; t < 120000 && play::screen == play::Screen::Won; t += 20) {
                 g_now += 20;
-                play::tick(g_now, C);
+                play::tick(g_now, C); music_watch();
                 if (t % 2000 == 1980) {
                     char nm[24];
                     snprintf(nm, sizeof nm, "won_%d", n++);
@@ -2133,7 +2150,7 @@ int main(int argc, char** argv)
         for (int k = 0; getenv("TAPS") && k < atoi(getenv("TAPS")); ++k) {
             play::tap(100, 100, C);
             g_now += 3000;
-            play::tick(g_now, C);
+            play::tick(g_now, C); music_watch();
         }
         if ((play::screen == play::Screen::Shop || play::screen == play::Screen::PartyMenu) && getenv("SHOPRUN")) {
             shop_run(getenv("SHOPRUN"));
@@ -2142,13 +2159,13 @@ int main(int argc, char** argv)
             auto tap_word = [](char k) { for (int i = 0; i < play::menu.count; ++i) if (text::key(play::menu, i) == k) { int cx, cy; text::item_cell(play::menu, i, &cx, &cy); play::tap(cx * 8 + 2, cy * 8 + 2, C); return true; } return false; };
             tap_word('B');
             shot("buy_list");
-            if (getenv("BUY")) for (const char* q = getenv("BUY"); *q; ) { int n = atoi(q); play::plist.index = n; tap_word('B'); g_now += 5000; play::tick(g_now, C); while (*q && *q != ',') ++q; if (*q) ++q; }
+            if (getenv("BUY")) for (const char* q = getenv("BUY"); *q; ) { int n = atoi(q); play::plist.index = n; tap_word('B'); g_now += 5000; play::tick(g_now, C); music_watch(); while (*q && *q != ',') ++q; if (*q) ++q; }
             shot("bought");
             tap_word('E');
             tap_word('V');
             shot("view");
             if (tap_word('I')) {
-                if (getenv("READY")) for (const char* q = getenv("READY"); *q; ) { play::plist.index = atoi(q); tap_word('R'); g_now += 5000; play::tick(g_now, C); while (*q && *q != ',') ++q; if (*q) ++q; }
+                if (getenv("READY")) for (const char* q = getenv("READY"); *q; ) { play::plist.index = atoi(q); tap_word('R'); g_now += 5000; play::tick(g_now, C); music_watch(); while (*q && *q != ',') ++q; if (*q) ++q; }
                 shot("items");
                 if (getenv("SHOPOPS")) item_ops(getenv("SHOPOPS"));
                 tap_word('E');
@@ -2389,7 +2406,7 @@ int main(int argc, char** argv)
                 out = true;
             }
             if (out)
-                for (int t = 0; t < 100; ++t) { g_now += 20; play::tick(g_now, C); }
+                for (int t = 0; t < 100; ++t) { g_now += 20; play::tick(g_now, C); music_watch(); }
             else
                 settle(getenv("EDITCHOICE") ? atoi(getenv("EDITCHOICE")) : 0, 3000);
         }
@@ -2679,7 +2696,7 @@ int main(int argc, char** argv)
         if (*m == '_') {                // "_": a second of ticks, a snapshot
             for (int t = 0; t < 50; ++t) {
                 g_now += 20;
-                play::tick(g_now, C);
+                play::tick(g_now, C); music_watch();
                 // (ALLTEXT: the texts the ticks bring too - a rest's interruption and its camp script, 2026-11-27)
                 static std::string tick_text;
                 if (getenv("ALLTEXT") && play::vm && play::vm->wait() == ecl::Wait::Print && tick_text != play::vm->text()) {
@@ -2762,7 +2779,7 @@ int main(int argc, char** argv)
             // WALKTICKS: ticks (20 ms each) while the step finishes quietly (the map can stay up)
             int k = 0;
             const bool pend = play::walk_pending();
-            while (play::walk_pending() && k < 500) { g_now += 20; play::tick(g_now, C); ++k; }
+            while (play::walk_pending() && k < 500) { g_now += 20; play::tick(g_now, C); music_watch(); ++k; }
             printf("   pending %d after the step\n", (int)pend);
             printf("   walking %d after %d ticks (then %d waiting %d screen %d)\n", (int)play::walking(), k, (int)play::then,
                    (int)play::waiting, (int)play::screen);
@@ -2908,7 +2925,7 @@ int main(int argc, char** argv)
             } else if (n == "loadmagic") ok = play::load_magic();     // (the magic tables kept, as after a cast)
             else if (n == "merchant") ok = play::cheat_open(1, C);
             else if (n == "healer") ok = play::cheat_open(0, C);
-            for (int t = 0; t < 40; ++t) { g_now += 50; play::tick(g_now, C); }
+            for (int t = 0; t < 40; ++t) { g_now += 50; play::tick(g_now, C); music_watch(); }
             size_t now1, hi1, big1;
             heapprof_window(&now1, &hi1, &big1);
             printf("  screenmem %-8s %s: before %6.1f KB, highest %6.1f KB, biggest block %5.1f KB, open %6.1f KB; screen %d [%s%s]%s\n",
@@ -2917,7 +2934,7 @@ int main(int argc, char** argv)
             for (int k = 0; k < 8 && play::screen != play::Screen::Game; ++k) {
                 if (play::screen == play::Screen::PartyMenu && play::cheat != play::Cheat::None) play::cheat_end(C);
                 else play::back(C);
-                for (int t = 0; t < 20; ++t) { g_now += 50; play::tick(g_now, C); }
+                for (int t = 0; t < 20; ++t) { g_now += 50; play::tick(g_now, C); music_watch(); }
             }
             size_t now2;
             heapprof_window(&now2, &hi, &big);
@@ -3306,7 +3323,7 @@ int main(int argc, char** argv)
         if (q) ++q;
     }
     // ENDWAIT=ms: the game left waiting that long before the last snapshot (10 ms ticks: Gateway's VGA water)
-    for (int k = 0; getenv("ENDWAIT") && k < atoi(getenv("ENDWAIT")) / 10; ++k) { g_now += 10; play::tick(g_now, C); }
+    for (int k = 0; getenv("ENDWAIT") && k < atoi(getenv("ENDWAIT")) / 10; ++k) { g_now += 10; play::tick(g_now, C); music_watch(); }
     shot("end");
     save_wav();
     play::close();

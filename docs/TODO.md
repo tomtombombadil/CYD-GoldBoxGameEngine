@@ -1,10 +1,11 @@
 # Open tasks (Tom and Claude)
 
-- [ ] **The Gold Box Companion's music packs - the engine's part** (Tom, 2026-12-04: PortMaster and Android only,
-      never the CYDs; Settings' Music there = None / AdLib / GBC Music): one `play::` call telling the front end
-      what the music should follow - an overland, a fight, a fight just won, the script block (`dev_where` has it)
-      - and the overlands named per game (PoolRad's wilderness, Curse's travel menu, the Krynn / Darkness maps,
-      the Savage Frontier's). The rest is the PM repo's (its TODO).
+- [x] v0.259.0 **The Gold Box Companion's music packs - the engine's part** (Tom, 2026-12-04: PortMaster and
+      Android only): `play::music_now()` (Titles / Explore / Overland / Fight, the area and script block, fights
+      won) and `play::set_music_volume` (the songs' volume apart - Tom: the menu gets Music and Sound Effects
+      volumes); the playsim's MUSICLOG=1. Checked in Curse (Tilverton = block 1, a won fight counted), Champions
+      (its overland, a town), Darkness (a lost fight not counted; titles before the party), PoolRad, Gateway,
+      Treasures, the Dark Queen (their save A's scenes). The front end's part: the PM repo.
 - [ ] **Tom: the code review's open three** (v0.258.1 fixed the rest - Tom, 2026-12-01: "fix the issues, testing
       each one"; `docs/CODE_REVIEW_TODO.md` "The fixes" says how each was checked): **M7** (play.cpp's size - five
       steps proposed there, no behaviour change, a version each: say when), **m13** (with M7), **m14** (the switches
