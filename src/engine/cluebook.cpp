@@ -126,14 +126,49 @@ struct Out : inflate::Output {
         return ++i < n;
     }
 };
+// One bit a pixel (GOG Gateway's cluebook - Tom, 2026-12-04): 0 black unless /Decode [1 0] turns it round; each row
+// a whole number of bytes
+struct BitOut : inflate::Output {
+    Page* p;
+    size_t i = 0, n;
+    int x = 0;
+    uint8_t zero = 0, one = 255;
+    bool put(uint8_t b) override
+    {
+        for (int k = 7; k >= 0 && x < p->w; --k, ++x) {
+            if (i >= n) return false;
+            uint8_t* d = p->rgb + i++ * 3;
+            d[0] = d[1] = d[2] = (b >> k & 1) ? one : zero;
+        }
+        if (x >= p->w) x = 0;
+        return i < n;
+    }
+};
 bool decode_grey(dax::ByteSource& src, const pdf::Image& img, Page& pg)
 {
     uint8_t* window = static_cast<uint8_t*>(malloc(inflate::kWindow));
     if (!window) return false;
     In in(src, img.data_at + 2, img.data_at + img.data_len);       // (past the zlib header)
+    const size_t n = static_cast<size_t>(pg.w) * pg.h;
+    if (img.bpc == 1) {
+        BitOut out;
+        out.p = &pg;
+        out.n = n;
+        if (img.invert) {
+            out.zero = 255;
+            out.one = 0;
+        }
+        inflate::raw(in, out, window);
+        free(window);
+        return out.i == out.n;
+    }
+    if (img.bpc != 8) {
+        free(window);
+        return false;
+    }
     Out out;
     out.p = &pg;
-    out.n = static_cast<size_t>(pg.w) * pg.h;
+    out.n = n;
     inflate::raw(in, out, window);
     free(window);
     return out.i == out.n;
@@ -1198,7 +1233,7 @@ int make(dax::ByteSource& src, games::Game game, Sink& out)
         free(pic);
         free(pg.rgb);
         out.progress(book->n, book->n);
-        if (made > 0) read_keys(game, n_pages, src, *doc, pages, *text, out);
+        if (made > 0 && book->text) read_keys(game, n_pages, src, *doc, pages, *text, out);
     }
 done:
     free(more);

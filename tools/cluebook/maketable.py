@@ -285,16 +285,17 @@ def main():
     L.append(f'const int kLayoutCount = {len(LT)};')
     L.append('')
     L.append('}  // namespace cluebook')
-    # (the Dark Queen's rows are queen.py's: kept as they were)
+    # (the Dark Queen's rows are queen.py's, the GOG Secret / Gateway books' gog.py's: kept as they were)
     import os
     old = open(out).read() if os.path.exists(out) else ''
-    q = re.search(r'const Map kMapsQueen\[\] = \{\n.*?\n\};\n', old, flags=re.S)
-    qb = re.search(r'    \{games::Game::DarkQueenOfKrynn,.*\n', old)
     text = '\n'.join(L) + '\n'
-    if q and qb:
-        text = text.replace('}  // namespace\n\nconst Book kBooks[]', q.group(0) + '}  // namespace\n\nconst Book kBooks[]')
-        text = text.replace('};\nconst int kBookCount', qb.group(0) + '};\nconst int kBookCount')
-        text = re.sub(r'const int kBookCount = (\d+);', lambda mm: f'const int kBookCount = {int(mm.group(1)) + 1};', text)
+    for name in ['kMapsQueen'] + sorted(set(re.findall(r'const Map (kMapsGog\w+)\[\]', old))):
+        q = re.search(r'const Map ' + name + r'\[\] = \{\n.*?\n\};\n', old, flags=re.S)
+        qb = re.search(r'    \{games::Game::\w+, \d+, [\d.]+f, ' + name + r',.*\n', old)
+        if q and qb:
+            text = text.replace('}  // namespace\n\nconst Book kBooks[]', q.group(0) + '}  // namespace\n\nconst Book kBooks[]')
+            text = text.replace('};\nconst int kBookCount', qb.group(0) + '};\nconst int kBookCount')
+            text = re.sub(r'const int kBookCount = (\d+);', lambda mm: f'const int kBookCount = {int(mm.group(1)) + 1};', text)
     open(out, 'w').write(text)
     for game, n, asp, maps, pdf, lg in books:
         print(game, n, len(maps), 'maps,', sum(1 for m in maps if m[5]), 'names:',

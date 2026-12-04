@@ -10680,6 +10680,65 @@ static void test_cluebook()
         CHECK(at(5, 0) && at(5, 0)->page == 0);
     }
     {
+        // (GOG Secret's and GOG Gateway's books - Tom, 2026-12-04: their own scans, no text layer - told apart from
+        // the Steam books by their pages' shape and count; every row names its map, no keys read)
+        const cluebook::Book* steam = cluebook::find(games::Game::SecretOfTheSilverBlades, 33, 1.2903f);
+        const cluebook::Book* gog = cluebook::find(games::Game::SecretOfTheSilverBlades, 33, 1.3333f);
+        CHECK(steam && gog && steam != gog && steam->text && !gog->text && gog->n == steam->n);
+        const cluebook::Book* gw = cluebook::find(games::Game::GatewayToTheSavageFrontier, 31, 1.30f);
+        CHECK(gw && !gw->text && gw->picture == 0 && gw->n == 20);
+        for (const cluebook::Book* b : {gog, gw})
+            for (int i = 0; b && i < b->n; ++i) CHECK(b->maps[i].fix != nullptr);
+        CHECK(gw && strcmp(gw->maps[0].fix, "Yartar") == 0);
+        // A 31-page book of 1-bit pictures, /Decode [1 0], each row padded to a byte (130 x 100: 17 bytes a row), all
+        // ones - GOG Gateway's: its maps made, black where the picture is
+        std::string pdf = "%PDF-1.4\n";
+        std::vector<size_t> off(40, 0);
+        auto obj = [&](int n, const std::string& body) {
+            off[n] = pdf.size();
+            pdf += std::to_string(n) + " 0 obj\n" + body + "\nendobj\n";
+        };
+        obj(1, "<</Type/Catalog/Pages 2 0 R>>");
+        std::string kids;
+        for (int k = 0; k < 31; ++k) kids += std::to_string(3 + k) + " 0 R ";
+        obj(2, "<</Type/Pages/Kids[" + kids + "]/Count 31>>");
+        for (int k = 0; k < 31; ++k)
+            obj(3 + k, "<</Type/Page/Parent 2 0 R/MediaBox[0 0 130 100]/Resources<</XObject<</Im1 34 0 R>>>>>>");
+        std::string z = "\x78\x01\x01";             // (zlib, one stored block: its length, its complement)
+        const int len = 17 * 100;
+        z += static_cast<char>(len & 0xFF);
+        z += static_cast<char>(len >> 8);
+        z += static_cast<char>(~len & 0xFF);
+        z += static_cast<char>((~len >> 8) & 0xFF);
+        z += std::string(len, '\xFF');
+        z += std::string("\x00\x00\x00\x00", 4);
+        off[34] = pdf.size();
+        pdf += "34 0 obj\n<</Type/XObject/Subtype/Image/Width 130/Height 100/BitsPerComponent 1/ColorSpace/DeviceGray"
+               "/Decode[1 0]/Filter/FlateDecode/Length " + std::to_string(z.size()) + ">>stream\n" + z + "\nendstream\nendobj\n";
+        const size_t xref = pdf.size();
+        pdf += "xref\n0 35\n0000000000 65535 f \n";
+        for (int n = 1; n <= 34; ++n) {
+            char e[24];
+            snprintf(e, sizeof e, "%010zu 00000 n \n", off[n]);
+            pdf += e;
+        }
+        pdf += "trailer\n<</Size 35/Root 1 0 R>>\nstartxref\n" + std::to_string(xref) + "\n%%EOF\n";
+        struct Pics : cluebook::Sink {
+            int n = 0, black = 0, names = 0;
+            bool picture(const cluebook::Map&, int sq, int w, int h, const uint8_t* rgb) override
+            {
+                ++n;
+                const size_t mid = (static_cast<size_t>(h / 2) * w + w / 2) * 3;     // (inside the grid)
+                if (sq > 0 && rgb[mid] < 40) ++black;
+                return true;
+            }
+            void name(const cluebook::Map&, const char* t) override { names += t[0] != 0; }
+        } sink;
+        dax::MemorySource ms(reinterpret_cast<const uint8_t*>(pdf.data()), pdf.size());
+        CHECK(cluebook::make(ms, games::Game::GatewayToTheSavageFrontier, sink) == 20 && sink.n == 20 &&
+              sink.black == 20 && sink.names == 20);
+    }
+    {
         const cluebook::Layout* t = cluebook::layout(games::Game::CurseOfTheAzureBonds, 6, 69);
         int u = -1, v = -1;
         CHECK(t && t->w == 24 && t->h == 15 && cluebook::laid(*t, 6, 10, &u, &v) && u == 2 && v == 14);

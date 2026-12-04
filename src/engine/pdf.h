@@ -43,6 +43,8 @@ struct Doc {
 struct Image {
     int      width = 0, height = 0;
     bool     jpeg = false;                 // /DCTDecode
+    int      bpc = 8;                      // /BitsPerComponent (GOG Gateway's cluebook: 1)
+    bool     invert = false;               // /Decode [1 0]: a 1 bit is black
     uint32_t data_at = 0, data_len = 0;
     bool     no_memory = false;            // page_image failed for want of memory
     int      images = 0;                   // the page's pictures (its /XObject dictionary's)

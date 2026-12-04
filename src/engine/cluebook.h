@@ -57,6 +57,9 @@ struct Book {
     // 0: the map is in the page's whole picture (a scanned page), its grid in fractions of that picture; 1: in the
     // page's largest picture among its type and strips (Steam Gateway), the grid in fractions of that picture
     uint8_t     picture;
+    // The book has a text layer: names (nullptr fix) and keys read from it. False: a scan without one (GOG Secret's
+    // and GOG Gateway's books - Tom, 2026-12-04): each row's own name, no keys
+    bool        text = true;
 };
 
 extern const Book kBooks[];

@@ -850,6 +850,11 @@ bool page_image(dax::ByteSource& src, const Doc& doc, int page_obj, Image& out, 
                         bool dct = name_is(*a, f, "DCTDecode");
                         if (f >= 0 && a->node[f].t == T::Array)
                             for (int k = a->node[f].first; k >= 0; k = a->node[k].next) dct = dct || name_is(*a, k, "DCTDecode");
+                        const int bp = get(*a, a->root, "BitsPerComponent");
+                        out.bpc = bp >= 0 && a->node[bp].t == T::Num ? a->node[bp].v : 8;
+                        const int dc = get(*a, a->root, "Decode");
+                        out.invert = dc >= 0 && a->node[dc].t == T::Array && a->node[dc].first >= 0 &&
+                                     a->node[a->node[dc].first].t == T::Num && a->node[a->node[dc].first].v == 1;
                         out.width = w >= 0 ? a->node[w].v : 0;
                         out.height = h >= 0 ? a->node[h].v : 0;
                         out.jpeg = dct;

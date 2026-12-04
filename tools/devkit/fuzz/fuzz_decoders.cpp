@@ -5,12 +5,14 @@
 //   fuzz_decoders <kind> <seed file> <iterations> [first seed]
 //   kinds: pdf (open, pages, pictures), book (the PDF's text - journal::make_book), png (an .ico / .dll's icon),
 //          jthumb (a progressive JPEG at a quarter), jpeg (TJpgDec through engine/jpeg), dax (index + every
-//          block's picture header and frames), hlib (a .TLB / .GLB: every entry as a part / colours / map)
+//          block's picture header and frames), hlib (a .TLB / .GLB: every entry as a part / colours / map),
+//          cluebook (cluebook::make as each game's book - its maps' pictures cut, names and keys read)
 // Build: tools/devkit/fuzz/build.sh. Seeds are the player's files: scratch only.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <vector>
+#include "engine/cluebook.h"
 #include "engine/dax.h"
 #include "engine/geo.h"
 #include "engine/hlib.h"
@@ -101,6 +103,12 @@ void run(const char* kind, std::vector<uint8_t>& d)
             geo::load(src, idx, e.id, m);
             geo::release(m);
         }
+    } else if (!strcmp(kind, "cluebook")) {
+        struct Quiet : cluebook::Sink {
+            bool picture(const cluebook::Map&, int, int, int, const uint8_t*) override { return true; }
+            void name(const cluebook::Map&, const char*) override {}
+        } sink;
+        for (int g = 1; g <= 9; ++g) cluebook::make(src, static_cast<games::Game>(g), sink);
     } else if (!strcmp(kind, "hlib")) {
         hlib::Library lib;
         if (hlib::open(src, 0, static_cast<uint32_t>(d.size()), lib) != hlib::Status::Ok) return;

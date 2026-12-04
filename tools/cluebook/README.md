@@ -71,3 +71,15 @@ section at each heading, the mines' lettered Common Events, joined by "p<page>#<
 boxes go by the MediaBox). The GOG books are the Steam scans (the same words, the same places) - but GOG Secret and GOG
 Gateway, which have no text layer and no maps yet. keys_<game>.json are the outputs checked by eye: a re-run with
 today's tools differs in a few boxes for the books done first (kept as checked).
+
+GOG Secret's and GOG Gateway's books (Tom, 2026-12-04: not recognised on his RG DS - scans of their own, no text
+layer): the same book printed in the same places, so `gog.py` carries each checked Steam row onto the GOG page -
+`gog_pages.py` the page pictures (scratch), `gog.py rows` the Steam rows, `gog.py carry` (SIFT features near the map,
+a homography, the grid's points carried, then the game's walls snapped to the drawn lines and the degree-3 grid
+fitted again; Gateway's pages found by themselves - `auto`, Steam page n is GOG page n - 1), `gog.py overlay` (each
+map's walls over the GOG page, checked by eye), `gog.py table` (the rows, each with the Steam book's name for it -
+there is no text to read one from). Their Book rows have `text` false: no keys (the words would have to come from
+somewhere other than the player's book). Results: Secret's 21 rows and Gateway's 20 within a few hundredths of
+the Steam fits' wall scores, most above them (the 1-bit / larger scans); the maps the Steam books draw unlike the
+game (Secret's GEO2:66 lower half, GEO3:96) no worse than Steam's.
+

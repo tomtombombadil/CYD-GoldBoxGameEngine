@@ -4025,8 +4025,12 @@ the Project as claude/TODO.md.
 - [x] (v0.223.0; PM 0.20.0, app 0.10.0) The cluebooks' own map pictures, straightened, the party's arrow on them,
       the areas' names (Cluebook Maps). Maps in the tables: PoolRad 17, Curse 7, Darkness 2, Champions 10, Knights 14,
       Treasures 28 (Steam and GOG - the same scans).
-- [ ] Cluebook gaps: Gateway's Steam pages are pieced from several pictures (strips) - put together; GOG Gateway
-      (96 dpi, 1-bit Flate, no text layer) and GOG Secret (two parts here, 300 dpi, no text) their own tables;
+- [x] v0.260.0 (Tom, 2026-12-04, his RG DS: "That should have been done long before I announced the Android release
+      on Reddit!"): GOG Secret's and GOG Gateway's books - their own tables (Book::text false), the Steam rows carried
+      onto their pages (tools/cluebook/gog.py), the 1-bit pictures read (pdf::Image::bpc / invert); every map named.
+- [ ] GOG Secret / GOG Gateway map keys: no text layer to read the entries' words from - for Tom (proposal: the
+      Map Markers button opening the player's own cluebook at the key's page).
+- [ ] Cluebook gaps: Gateway's Steam pages are pieced from several pictures (strips) - put together;
       Curse's other 9 maps,
       PoolRad's 12, Darkness's quarters, Knights' 5, the Dark Queen's (HLIB) maps.
 - [x] (v0.228.0) Maps drawn in pieces (Tom, 2026-11-28 19:15 - before the markers): Curse's Tilverton City and Thieves' Guild
