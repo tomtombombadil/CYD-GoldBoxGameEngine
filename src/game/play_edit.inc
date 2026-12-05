@@ -903,9 +903,10 @@ bool ed_cat_add(int m, int k, char* why, size_t cap)
         if (why) snprintf(why, cap, "No room: %d items already.", party::kMaxItems);
         return false;
     }
-    uint8_t* r = c->items[c->n_items];
-    if (!ed_cat_read(ed->view[k], r)) return false;
-    ++c->n_items;
+    // (through rules::add_item as any item a member gets: Magic Items' Flame Tongue and Auto-Identify apply -
+    // the record copied in raw kept PoolRad's sword the original's with the rule on; 2026-12-05)
+    uint8_t r[items::kRecordSize];
+    if (!ed_cat_read(ed->view[k], r) || !rules::add_item(*c, r)) return false;
     rules::recalc(*c, *names, d->facts);
     return true;
 }

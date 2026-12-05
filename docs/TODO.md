@@ -395,6 +395,11 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 
 ## Done
 
+- [x] v0.264.5 (the PortMaster session, 2026-12-05): **the Character Editor's Add Item through `rules::add_item`** - it
+      copied the catalogue's record in raw, so Magic Items' Flame Tongue (and Auto-Identify) never applied to an item
+      it gave: PoolRad's sword stayed the original's +2 with the rule on. Seen through the port: given by the editor,
+      readied - rule on "Long Sword +1 Flame Tongue", Damage 1d8+2; off "+2", 1d8+3.
+
 - [x] v0.264.4 (the PortMaster session, 2026-12-05): **Restoration with Disable Race Level Limits on** - its own race
       limits (`restore_limited`, the original's routine) held with the cheat on, so a character the cheat had taken
       past its limit, drained, couldn't be restored past it. Now the cheat takes those away too. test_dax: a dwarf
