@@ -3043,7 +3043,12 @@ a PC, PortMaster handhelds):
     for every party member standing - invisible, blinked away); `PanelField::tw / th` (the aimed-at footprint);
     `play::panel_card` - what the game's fight panel tells of a fighter (name, hit points, AC, the readied weapon, the
     status word) and its effects, for the Android app's card. The boards' Battle view draws the footprints. The
-    hit-point boxes, zoom and camera are the PortMaster front end's (its SPEC).
+    hit-point boxes, zoom and camera are the PortMaster front end's (its SPEC). v0.266.1 (Tom: "Check the rules on
+    the spell"): a foe hidden from a plain look (`combat::hidden(b, -1, t)`: invisible, blinked away) is shown when a
+    party member standing sees it - Detect Invisibility puts effect 0x18 (`mon.detect`) on its caster (seen cast in
+    camp: PoolRad, Curse, Secret, Darkness, Champions - 5 rounds a level, AD&D's) - but not when that one is asleep,
+    held, paralysed, stunned or blind. AD&D's range (1" a level) and 1" path aren't kept by the games' own rule
+    either (`hidden` has none). Blink stays hidden (a teleport, not invisibility).
   - `CYD_CAMP_FIX` (Tom, 2026-11-01: "add the Fix menu option to the
     PoolRad encamp menu (and any other game that lacks it)"): of the nine
     games only Pool of Radiance's camp lacks Fix (checked: the camp words

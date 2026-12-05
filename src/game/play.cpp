@@ -20329,15 +20329,22 @@ int panel_square(int x, int y)
 }
 
 namespace {
-// No one of the party standing sees fighter t (combat::hidden for each of them)
+// No one of the party standing sees fighter t (combat::hidden for each of them - Detect Invisibility's effect lets
+// its caster see the invisible: AD&D's "able to clearly see any objects which are invisible"). One asleep, held,
+// paralysed, stunned or blind sees nothing (Tom, 2026-12-05: "Check the rules on the spell") - an invisible foe
+// stays hidden though that one has the spell on.
 bool party_cant_see(int t)
 {
     const combat::Battle& b = fg->b;
+    // (nothing hides it from anyone's eyes - not invisible, not blinked away: seen)
+    if (!combat::hidden(b, -1, t)) return false;
     bool any = false;
     for (int v = 0; v < b.n; ++v) {
         const combat::Fighter& m = b.f[v];
         if (m.gone || m.member < 0 || !m.size || !m.up()) continue;
         any = true;
+        const uint16_t eyes = panel_fx_of([&](uint8_t k) { return m.has(k); });
+        if (eyes & (kPxAsleep | kPxParalysed | kPxHeld | kPxStunned | kPxBlind)) continue;
         if (!combat::hidden(b, v, t)) return false;
     }
     return any;
