@@ -27,6 +27,9 @@ HAL, CI, flasher and UI rules come from there; copy from it freely.
   `python -m pip install`, never bare `pip install`.
 - He does not want to repeat instructions. Anything decided goes in this file,
   `docs/SPEC.md`, or `THIRD_PARTY_NOTICES.md`.
+- **Never wait on a player to report back** (Tom, 2026-12-05: confirmation of a fix is "a VERY rare case"): no
+  TODO line, note or plan that depends on a player confirming a fix or sending another report. Fix from what is in
+  hand; a report that comes in is new work then.
 - **The task list** (Tom, 2026-10-12: "start keeping a list of tasks we
   need to do - both you and me"): `docs/TODO.md` - Tom's and Claude's open
   items. Add anything either of us must do (questions for Tom, checks
