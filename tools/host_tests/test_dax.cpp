@@ -4622,6 +4622,26 @@ static void test_journal_typeset()
           pi.h == 27 && memcmp(out.b.data() + pi.offset, "Tale 2: Wells hide old dens", 27) == 0);
     CHECK(journal::find(js, ji, 'P', 114, &first, &count) && journal::piece(js, ji, first, pi) && pi.text());
     CHECK(journal::find(js, ji, 'J', 4, &first, &count));
+    // A Game.dat entry cut short mid-word: the rest from the book's section of it (Steam Curse 51 - 2026-12-05);
+    // its first words not in the book: the fewer that are (PoolRad 16); none of its words there: as it was
+    auto finished = [&](const char* entry) {
+        const std::string cut = std::string("<journal 3>\r\n") + entry + "\r\n</journal>\r\n";
+        dax::MemorySource cs(reinterpret_cast<const uint8_t*>(cut.data()), cut.size());
+        MemOut oc;
+        if (!journal::make_gbc(cs, pics, "gbc4:1:3", oc, nullptr, nullptr, &extra)) return std::string("(failed)");
+        dax::MemorySource jc(oc.b.data(), oc.b.size());
+        journal::Info ic;
+        int f3 = 0, c3 = 0;
+        journal::PieceInfo p3;
+        if (!journal::read_info(jc, ic) || !journal::find(jc, ic, 'J', 3, &f3, &c3) || c3 != 1 ||
+            !journal::piece(jc, ic, f3, p3))
+            return std::string("(none)");
+        return std::string(reinterpret_cast<const char*>(oc.b.data()) + p3.offset, static_cast<size_t>(p3.h));
+    };
+    CHECK(finished("The book's en-") == "The book's end.\nMore.");
+    CHECK(finished("At the very The book's end") == "At the very The book's end.\nMore.");
+    CHECK(finished("A line the book hasn't got at all") == "A line the book hasn't got at all");
+    CHECK(finished("Ends as a sentence should.") == "Ends as a sentence should.");
     // Without Game.dat: the sections alone
     dax::MemorySource none(nullptr, 0);
     MemOut out2;

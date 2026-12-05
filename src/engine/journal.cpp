@@ -945,6 +945,58 @@ bool gbc_trim(const char* t, size_t* from, size_t* to)
     return *to > *from;
 }
 
+// A Game.dat entry that stops mid-sentence - the Gold Box Companion's own text cut short (Steam Curse 51 "...
+// Fzoul Chembryl has cap-", PoolRad 16, Knights 18; 2026-12-05): the rest from the book's section of the same
+// entry, when the entry's last words are in it. len: t's text; cap: t's room. The new length (len: as it was).
+size_t gbc_finish(ExtraText* extra, int number, char* t, size_t len, size_t cap)
+{
+    size_t e = len;
+    while (e && (t[e - 1] == '\n' || t[e - 1] == ' ')) --e;
+    if (!e || !extra || extra->n <= 0 || strchr(".!?\"')]:", t[e - 1])) return len;
+    const Section* x = nullptr;
+    for (int i = 0; i < extra->n && !x; ++i)
+        if (extra->items[i].kind == 'J' && extra->items[i].number == number && extra->items[i].len > 0) x = &extra->items[i];
+    if (!x) return len;
+    // (its last words - up to 40 letters, from a word's start; a word broken at its end without the '-': the book
+    // has the word whole)
+    size_t k = e;
+    if (k >= 2 && t[k - 1] == '-' && t[k - 2] >= 'a' && t[k - 2] <= 'z') --k;
+    size_t s = k > 40 ? k - 40 : 0;
+    while (s < k && s && t[s - 1] != ' ' && t[s - 1] != '\n') ++s;
+    if (k - s < 12) return len;
+    const size_t bl = x->len < 16383 ? x->len : 16383;
+    char* b = static_cast<char*>(malloc(bl + 1));
+    dax::ByteSource* xs = b ? extra->open() : nullptr;
+    const bool got = xs && xs->read_at(x->at, reinterpret_cast<uint8_t*>(b), bl) == bl;
+    extra->close();
+    size_t n = len;
+    if (got) {
+        b[bl] = 0;
+        const char c = t[k];
+        t[k] = 0;                                   // (the words as a string - their last match in the book's text;
+        const char* hit = nullptr;                  // fewer words when the book words them a little differently:
+        while (!hit && k - s >= 12) {               // PoolRad 16's "caves, when you showed up")
+            for (const char* q = b; (q = strstr(q, t + s)) != nullptr; ++q) hit = q;
+            if (!hit) {
+                while (s < k && t[s] != ' ') ++s;
+                while (s < k && t[s] == ' ') ++s;
+            }
+        }
+        t[k] = c;
+        if (hit) {
+            const char* tail = hit + (k - s);
+            size_t tl = static_cast<size_t>(b + bl - tail);
+            while (tl && (tail[tl - 1] == '\n' || tail[tl - 1] == ' ')) --tl;
+            if (tl && k + tl <= cap) {
+                memcpy(t + k, tail, tl);
+                n = k + tl;
+            }
+        }
+    }
+    free(b);
+    return n;
+}
+
 } // namespace
 
 bool make_gbc(dax::ByteSource& dat, GbcPictures& pics, const char* id, Output& out, Progress progress, void* ctx,
@@ -1073,8 +1125,9 @@ bool make_gbc(dax::ByteSource& dat, GbcPictures& pics, const char* id, Output& o
         put16(er + 2, static_cast<unsigned>(e.number));
         put16(er + 4, static_cast<unsigned>(pi));
         const int first = pi;
-        const size_t len = fix_text(fix, 'J', e.number, text, gbc_text(dat, e, text, 16384), 16383);
+        size_t len = fix_text(fix, 'J', e.number, text, gbc_text(dat, e, text, 16384), 16383);
         size_t ma = 0, mb = 0;
+        if (!plan[i]) len = gbc_finish(extra, e.number, text, len, 16383);
         if (plan[i] && gbc_marker(text, len, &ma, &mb)) {
             size_t f0 = 0, t0 = ma, f1 = mb, t1 = len;
             if (gbc_trim(text, &f0, &t0)) ok = put_text(text + f0, t0 - f0);

@@ -393,8 +393,23 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       clear of each wall, a two-pixel tip in an even room). Built: viewer.cpp draw_map_grid; the port's panel.cpp. Door codes: 2 locked (Bash by strength, Pick Locks, Knock), 3 a harder lock (Bash only at
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
+- [ ] **GOG's Dark Queen journal has no picture table** (the PortMaster session, 2026-12-05, `jlist -check`): its
+      entries are the PDF's OCR text - the map entries 12 (Shards), 25 (Lairs), 64 (Navlidis) show their headings
+      alone, 52's "THE PTO Do' LIST", 68 ends with the next page's "WEAPONS TABLE", the Introduction garbled; the
+      Steam corrections (journal_fixes) are keyed to Steam's Game.dat. The way the other GOG journals go: a table
+      (`make_table.py`, every entry checked by eye).
+
 ## Done
 
+- [x] v0.264.6 (the PortMaster session, 2026-12-05): **a Steam journal entry cut short is finished from the book** -
+      the Gold Box Companion's Game.dat stops mid-sentence in three entries (Curse 51 "... Fzoul Chembryl has cap-",
+      several sentences lost; PoolRad 16 and Death Knights 18 their last words); make_gbc's `gbc_finish` takes the
+      rest from the PDF's own section of the entry when the entry's last words are in it (fewer words when the book
+      words them a little differently - PoolRad's comma). kRevision 3: journals made anew at the next scan. Test:
+      test_dax's typeset part (fails without it). Found with the port's `jlist -check` (every text entry, both
+      releases); nothing else changed. Seen there too, left: GOG's Dark Queen journal is its PDF's OCR text (no
+      picture table): the maps 12 / 25 / 64 are their headings alone, 52 / 68 OCR slips, journal_fixes keyed to
+      Steam's Game.dat only - open below.
 - [x] v0.264.5 (the PortMaster session, 2026-12-05): **the Character Editor's Add Item through `rules::add_item`** - it
       copied the catalogue's record in raw, so Magic Items' Flame Tongue (and Auto-Identify) never applied to an item
       it gave: PoolRad's sword stayed the original's +2 with the rule on. Seen through the port: given by the editor,
