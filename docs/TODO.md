@@ -4016,6 +4016,9 @@ the Project as claude/TODO.md.
       lines. Found by tools/cluebook/tiles.py (each 4 x 4 part of a map searched for over the page: the parts of one
       piece agree on its origin) and psearch.py (a part of a map), checked by pover.py's overlays; the maps' scripts
       read for which loads which map (op 0x21: script 26 -> map 26, 66 -> 66, 65 -> 62 and 63).
+- [x] v0.264.1: 0.264.0's kBookCount was one too many (queen.py counted kLayouts' games::Game lines after the books'
+      list): cluebook::find read past kBooks (CI's sanitizer caught it; app 0.43.0 shipped with it). The count is now
+      the array's own size (sizeof) - maketable.py and queen.py no longer write it.
 - [ ] The Dark Queen's left: Hulderfolk Wood (page 15; script 26 loads map 26, 22 x 22 - its walls drawn as trees,
       found by neither the lines nor the darkness; by the walkable shape a fit at c 15 that doesn't hold square for
       square - the book's maze may differ; the walkthrough's in-game points: start 7,5, the Mother of Trees 13,12,

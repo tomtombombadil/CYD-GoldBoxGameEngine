@@ -289,8 +289,9 @@ def table(pdf, geo, out):
     asp = 1650 / 1274      # (its pages' picture, 1650 x 1274)
     src = src.replace('};\nconst int kBookCount', f'    {{games::Game::DarkQueenOfKrynn, 32, {asp:.4f}f, {name}, {n}, 0}},\n'
                       '};\nconst int kBookCount')
-    k = len(re.findall(r'^    \{games::Game::', src.split('const Book kBooks[]')[1], flags=re.M))
-    src = re.sub(r'const int kBookCount = \d+;', f'const int kBookCount = {k};', src)
+    # (the books' own list only - kLayouts after it has games::Game lines too: 0.264.0 counted them, a book too many)
+    k = len(re.findall(r'^    \{games::Game::', src.split('const Book kBooks[]')[1].split('const int kBookCount')[0], flags=re.M))
+    src = re.sub(r'const int kBookCount = \d+;', f'const int kBookCount = {k};', src)    # (the sizeof form left as it is)
     open(out, 'w').write(src)
     print(f'{n} rows, {len(by)} maps:', ', '.join(f'{m} ({len(pcs)} pieces, {len(bl)} blank)' for m, (pcs, bl) in by.items()))
 

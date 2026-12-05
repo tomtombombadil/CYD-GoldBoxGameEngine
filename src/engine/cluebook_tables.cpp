@@ -548,7 +548,7 @@ const Book kBooks[] = {
     {games::Game::GatewayToTheSavageFrontier, 31, 1.2995f, kMapsGogGateway, 20, 0, false, 33, -1},
     {games::Game::DarkQueenOfKrynn, 32, 1.2951f, kMapsQueen, 87, 0},
 };
-const int kBookCount = 12;
+const int kBookCount = sizeof kBooks / sizeof kBooks[0];      // (its own size - 0.264.0's written count was one too many)
 
 const Layout kLayouts[] = {
     {games::Game::CurseOfTheAzureBonds, 6, 69, 24, 15, kAt_6_69},

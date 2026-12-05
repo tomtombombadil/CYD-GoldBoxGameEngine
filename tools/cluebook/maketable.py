@@ -278,7 +278,7 @@ def main():
     for bi, (game, n, asp, maps, pdf, lg) in enumerate(books):
         L.append(f'    {{games::Game::{game}, {n}, {asp:.4f}f, kMaps{bi}, {len(maps)}, {lg}}},')
     L.append('};')
-    L.append(f'const int kBookCount = {len(books)};')
+    L.append('const int kBookCount = sizeof kBooks / sizeof kBooks[0];      // (its own size - 0.264.0\'s written count was one too many)')
     L.append('')
     L.append('const Layout kLayouts[] = {')
     L += LT
@@ -296,7 +296,6 @@ def main():
         if q and qb:
             text = text.replace('}  // namespace\n\nconst Book kBooks[]', q.group(0) + '}  // namespace\n\nconst Book kBooks[]')
             text = text.replace('};\nconst int kBookCount', qb.group(0) + '};\nconst int kBookCount')
-            text = re.sub(r'const int kBookCount = (\d+);', lambda mm: f'const int kBookCount = {int(mm.group(1)) + 1};', text)
     open(out, 'w').write(text)
     for game, n, asp, maps, pdf, lg in books:
         print(game, n, len(maps), 'maps,', sum(1 for m in maps if m[5]), 'names:',
