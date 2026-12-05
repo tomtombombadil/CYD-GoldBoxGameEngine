@@ -83,6 +83,65 @@ const Table* find_table(uint32_t pdf_size, const char* pdf_id)
     return nullptr;
 }
 
+const Table* recognise(dax::ByteSource& src, const char* title, int* page_at, char* why, size_t cap)
+{
+    if (why && cap) why[0] = 0;
+    for (int p = 0; p < 256; ++p) page_at[p] = 0;
+    pdf::Doc* doc = new (std::nothrow) pdf::Doc;
+    int* pages = new (std::nothrow) int[pdf::kMaxPages];
+    uint32_t* more = nullptr;
+    const Table* found = nullptr;
+    const size_t tl = title ? strlen(title) : 0;
+    int n_pages = 0, tried = 0;
+    if (!doc || !pages || !pdf::open_large(src, *doc, &more)) {
+        if (why && cap) snprintf(why, cap, "it can't be read as a PDF");
+        goto done;
+    }
+    n_pages = pdf::pages(src, *doc, pages, pdf::kMaxPages);
+    for (int s = 0; s < kSigCount && !found; ++s) {
+        const Table* t = find_table(kSigs[s].pdf_id);
+        if (!t || !tl || strncmp(t->name, title, tl) != 0) continue;
+        ++tried;
+        // (each picture the table uses, found on a page here - the same size and bytes - in the table's order)
+        int at[256] = {};
+        int last = 0, have = 0, want = 0;
+        for (int k = 0; k < kSigs[s].n; ++k) {
+            const PageSig& g = kSigs[s].sig[k];
+            ++want;
+            if (at[g.page]) {
+                pdf::Image im;
+                if (pdf::page_image(src, *doc, pages[at[g.page] - 1], im, g.image) && im.width == g.w &&
+                    im.height == g.h && im.data_len == g.len)
+                    ++have;
+                continue;
+            }
+            for (int c = last + 1; c <= n_pages; ++c) {
+                pdf::Image im;
+                if (pdf::page_image(src, *doc, pages[c - 1], im, g.image) && im.width == g.w && im.height == g.h &&
+                    im.data_len == g.len) {
+                    at[g.page] = c;
+                    last = c;
+                    ++have;
+                    break;
+                }
+            }
+        }
+        if (have == want) {
+            found = t;
+            for (int p = 0; p < 256; ++p) page_at[p] = at[p];
+        } else if (why && cap) {
+            const size_t l = strlen(why);
+            snprintf(why + l, cap - l, "%s%s: %d of its %d page pictures found", l ? "; " : "", t->name, have, want);
+        }
+    }
+    if (!found && why && cap && !tried) snprintf(why, cap, "the engine knows no scanned journal of this game");
+done:
+    free(more);
+    delete[] pages;
+    delete doc;
+    return found;
+}
+
 const Table* find_table(const char* pdf_id)
 {
     for (int i = 0; i < kTableCount; ++i)
@@ -438,7 +497,8 @@ bool write_whole(dax::ByteSource& js, void* pool, Output& out, uint32_t at, int*
 bool gbc_picture_ok(GbcPictures& pics, int number, void* pool, int* w, int* h);
 } // namespace
 
-bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, void* ctx, GbcPictures* maps)
+bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, void* ctx, GbcPictures* maps,
+          const int* page_at)
 {
     pdf::Doc* doc = new (std::nothrow) pdf::Doc;
     int* pages = new (std::nothrow) int[pdf::kMaxPages];
@@ -547,8 +607,9 @@ bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, 
 
     for (int u = 0; ok && u < n_used; ++u) {
         const int page = used[u] >> 4, image = used[u] & 15;
+        const int at = page_at ? (page >= 1 && page <= 255 ? page_at[page] : 0) : page;
         pdf::Image img;
-        ok = page >= 1 && page <= n_pages && pdf::page_image(src, *doc, pages[page - 1], img, image) && img.jpeg;
+        ok = at >= 1 && at <= n_pages && pdf::page_image(src, *doc, pages[at - 1], img, image) && img.jpeg;
         if (!ok) break;
         PageWork* w = new (std::nothrow) PageWork;
         ok = w != nullptr;

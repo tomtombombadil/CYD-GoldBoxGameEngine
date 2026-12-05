@@ -73,6 +73,27 @@ struct Table {
 
 // The table for a PDF of this size and /ID, or nullptr.
 const Table* find_table(uint32_t pdf_size, const char* pdf_id);
+
+// A copy of a known scan saved again (Tom, 2026-12-05: "get smarter about reading / processing PDFs that are not
+// recognized immediately" - a new /ID, pages added or taken out): each picture the table cuts from, known by its size
+// and its bytes' length - the same scan picture whatever the file round it (journal_sigs.cpp, made by
+// tools/journal/pagesigs.cpp from Tom's copies: sizes only)
+struct PageSig {
+    uint8_t  page, image;      // (as Piece's)
+    uint16_t w, h;
+    uint32_t len;              // the picture's stream (its JPEG) in bytes
+};
+struct Sigs {
+    const char*    pdf_id;     // the table's
+    const PageSig* sig;
+    int            n;
+};
+extern const Sigs kSigs[];
+extern const int kSigCount;
+// The table whose pictures this PDF holds (each of them, the same size and length, in the table's order): the table,
+// page_at[1 .. 255] set to each table page's page in this PDF (0 elsewhere); nullptr: none - why says (cap bytes) what
+// was tried. title: the game's (games::title) - the tables named for it are tried.
+const Table* recognise(dax::ByteSource& pdf, const char* title, int* page_at, char* why, size_t cap);
 // By the /ID alone (what JOURNAL.DAT keeps), or nullptr
 const Table* find_table(const char* pdf_id);
 // Whether the table marks that entry as a map
@@ -98,8 +119,9 @@ struct GbcPictures;
 // maps (optional): the Gold Box Companion's pictures (JE_NNN.jpg) - an
 // entry the table marks as a map is made from its picture when there is
 // one (the Companion's are often sharper than the PDF's scans).
+// page_at: recognise's pages (nullptr: the table's own)
 bool make(dax::ByteSource& pdf, const Table& t, Output& out, Progress progress, void* ctx,
-          GbcPictures* maps = nullptr);
+          GbcPictures* maps = nullptr, const int* page_at = nullptr);
 // (2: kClean entries made bigger, v0.235.0 - an older JOURNAL.DAT is made again at the next scan; 3: v0.264.6, a
 // Game.dat entry cut short finished from the book - gbc_finish)
 constexpr int kRevision = 3;

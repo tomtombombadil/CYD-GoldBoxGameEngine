@@ -45,6 +45,9 @@ struct Image {
     bool     jpeg = false;                 // /DCTDecode
     int      bpc = 8;                      // /BitsPerComponent (GOG Gateway's cluebook: 1)
     bool     invert = false;               // /Decode [1 0]: a 1 bit is black
+    bool     ink = false;                  // a one-ink colour space (/Separation, /DeviceN): a sample is ink, 0 paper
+    bool     flate = false;                // a JPEG wrapped in Flate (/Filter [/FlateDecode /DCTDecode] - a PDF saved
+                                           // again by a shrinking tool): read it through jpeg_data
     uint32_t data_at = 0, data_len = 0;
     bool     no_memory = false;            // page_image failed for want of memory
     int      images = 0;                   // the page's pictures (its /XObject dictionary's)
@@ -76,6 +79,21 @@ bool page_image(dax::ByteSource& src, const Doc& doc, int page_obj, Image& out, 
 // its left edge (the content stream's last "cm" before its "Do"; 0 when
 // unknown), left to right. Returns how many (at most max; 0: the page
 // couldn't be read). Needs ~8 KB twice and a 32 KB window while it runs.
+// A picture's JPEG to decode (img.jpeg): the file's own bytes (src, at, len), or a Flate-wrapped one inflated into
+// memory (Tom, 2026-12-05: a cluebook saved again by a shrinking tool - "smarter about ... PDFs that are not recognized
+// immediately"). False: not to be had (bad data, no memory).
+struct JpegData {
+    dax::ByteSource* src = nullptr;
+    uint32_t         at = 0, len = 0;
+    uint8_t*         buf = nullptr;
+    dax::ByteSource* mem = nullptr;
+    JpegData() = default;
+    JpegData(const JpegData&) = delete;
+    JpegData& operator=(const JpegData&) = delete;
+    ~JpegData();
+};
+bool jpeg_data(dax::ByteSource& src, const Image& img, JpegData& out);
+
 struct Picture {
     int index = 0, width = 0, height = 0;
     int x = 0;

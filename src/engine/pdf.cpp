@@ -849,12 +849,30 @@ bool page_image(dax::ByteSource& src, const Doc& doc, int page_obj, Image& out, 
                         if (len >= 0 && a->node[len].t == T::Num) length = a->node[len].v;
                         bool dct = name_is(*a, f, "DCTDecode");
                         if (f >= 0 && a->node[f].t == T::Array)
-                            for (int k = a->node[f].first; k >= 0; k = a->node[k].next) dct = dct || name_is(*a, k, "DCTDecode");
+                            for (int k = a->node[f].first; k >= 0; k = a->node[k].next) {
+                                if (name_is(*a, k, "FlateDecode") && !dct) out.flate = true;
+                                dct = dct || name_is(*a, k, "DCTDecode");
+                            }
+                        if (!dct) out.flate = false;
                         const int bp = get(*a, a->root, "BitsPerComponent");
                         out.bpc = bp >= 0 && a->node[bp].t == T::Num ? a->node[bp].v : 8;
                         const int dc = get(*a, a->root, "Decode");
                         out.invert = dc >= 0 && a->node[dc].t == T::Array && a->node[dc].first >= 0 &&
                                      a->node[a->node[dc].first].t == T::Num && a->node[a->node[dc].first].v == 1;
+                        // (a one-ink colour space - /Separation, /DeviceN [/Black]: a sample is how much ink, 0 the
+                        // paper; Steam Gateway's cluebook - its maps came out white on black)
+                        const int cs = get(*a, a->root, "ColorSpace");
+                        if (cs >= 0) {
+                            const Obj* co = a;
+                            int cn = cs;
+                            if (a->node[cs].t == T::Ref && load(src, doc, a->node[cs].v, *b)) {
+                                co = b;
+                                cn = b->root;
+                            }
+                            if (cn >= 0 && co->node[cn].t == T::Array && co->node[cn].first >= 0)
+                                out.ink = name_is(*co, co->node[cn].first, "Separation") ||
+                                          name_is(*co, co->node[cn].first, "DeviceN");
+                        }
                         out.width = w >= 0 ? a->node[w].v : 0;
                         out.height = h >= 0 ? a->node[h].v : 0;
                         out.jpeg = dct;
@@ -1002,6 +1020,90 @@ int page_pictures(dax::ByteSource& src, const Doc& doc, int page_obj, Picture* o
     delete a;
     delete b;
     return got;
+}
+
+
+JpegData::~JpegData()
+{
+    delete mem;
+    free(buf);
+}
+
+namespace {
+struct JIn : inflate::Input {
+    dax::ByteSource& src;
+    uint32_t at, end;
+    uint8_t buf[512];
+    uint32_t b0 = 0, b1 = 0;
+    JIn(dax::ByteSource& s, uint32_t a, uint32_t e) : src(s), at(a), end(e) {}
+    int byte() override
+    {
+        if (b0 == b1) {
+            if (at >= end) return -1;
+            const uint32_t k = end - at < sizeof buf ? end - at : static_cast<uint32_t>(sizeof buf);
+            b1 = static_cast<uint32_t>(src.read_at(at, buf, k));
+            b0 = 0;
+            at += k;
+            if (!b1) return -1;
+        }
+        return buf[b0++];
+    }
+};
+struct JOut : inflate::Output {
+    uint8_t* p = nullptr;
+    uint32_t n = 0, cap = 0;
+    bool failed = false;
+    bool put(uint8_t b) override
+    {
+        if (n == cap) {
+            const uint32_t nc = cap ? cap * 2 : 256 * 1024;
+            if (nc > 64u * 1024 * 1024) {
+                failed = true;
+                return false;
+            }
+            uint8_t* q = static_cast<uint8_t*>(realloc(p, nc));
+            if (!q) {
+                failed = true;
+                return false;
+            }
+            p = q;
+            cap = nc;
+        }
+        p[n++] = b;
+        return true;
+    }
+};
+}  // namespace
+
+bool jpeg_data(dax::ByteSource& src, const Image& img, JpegData& out)
+{
+    if (!img.jpeg) return false;
+    if (!img.flate) {
+        out.src = &src;
+        out.at = img.data_at;
+        out.len = img.data_len;
+        return true;
+    }
+    uint8_t* window = static_cast<uint8_t*>(malloc(inflate::kWindow));
+    if (!window || img.data_len < 2) {
+        free(window);
+        return false;
+    }
+    JIn in(src, img.data_at + 2, img.data_at + img.data_len);      // (past the zlib header)
+    JOut o;
+    inflate::raw(in, o, window);
+    free(window);
+    if (o.failed || o.n < 4 || o.p[0] != 0xFF || o.p[1] != 0xD8) {
+        free(o.p);
+        return false;
+    }
+    out.buf = o.p;
+    out.mem = new (std::nothrow) dax::MemorySource(o.p, o.n);
+    if (!out.mem) return false;
+    out.src = out.mem;
+    out.at = 0;
+    out.len = o.n;
+    return true;
 }
 
 } // namespace pdf

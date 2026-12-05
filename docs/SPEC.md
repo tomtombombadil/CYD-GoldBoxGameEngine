@@ -3793,6 +3793,32 @@ the game's Settings (As Original: all of them).
   v0.247.0: Secret's, Curse's and Gateway's keys - every Steam book keyed (the GOG books the same scans); a page's
   ornament read as marks dropped from an entry's words; a key box by the page's MediaBox (Secret's cropped pages).
   v0.248.0: the Dark Queen's "of petrification" fix after the glued-word split.
+  v0.265.0 (Tom, 2026-12-05: "be smart about selecting the best PDF ... get smarter about reading / processing PDFs
+  that are not recognized immediately"; his OK for the engine's part): **books recognised by their contents** - a
+  cluebook is read from one file or its parts in order (`make(parts, n, ...)`, kMaxParts 4 - GOG Secret's comes in
+  two); its edition by page count and first map page's shape, then CHECKED - two map pages' maps' game walls
+  (`Sink::map`) on the page's drawn lines clearly more than on the pages beside them (`row_score`: the ink under its
+  walls' sides less under its open sides, read on a small darkest-kept grey copy of the page; `page_score` the mean of
+  a page's rows); else each edition's map pages looked for near where it has them (as far off as the page counts
+  differ, and 3 more), a page taken when its score is 0.06 or more, 0.04 and half again above the next best near it,
+  in the book's order; a page found off the move of its found neighbours (which agree) put at their move when its
+  walls lean there, else dropped; a page between two found with one move (at the book's ends: the two found before /
+  after it) put there unless its walls lean away; the edition when half its map pages with walls to check (three at
+  least - Secret's big areas have none) are found by their walls and its pages are its shape (2%: Steam's Secret table
+  on GOG Secret's pages lines up all but a few pixels). Every book tried as every other game's: two to four pages of
+  12 - 28 found at most, none taken. Keys follow each page's move (`Found::at_page`). Every step's outcome to the scan's log
+  (`Sink::note`). Checked on Tom's books: every known one makes the same maps, names and keys as before; copies with
+  a page taken out before, a page added, a map page taken out, Treasures without pages 2 - 3, Steam Gateway without
+  its first page, GOG Gateway with one added, GOG Secret's two parts and a copy of them without page 2, Steam Secret without page 2 - the same maps pixel for pixel (a map whose page
+  is gone missing, said so); Champions' book as Knights', a manual as a cluebook, the parts swapped: not taken.
+  Found with it: Steam Gateway's pages are one-ink pictures (/DeviceN [/Black] - a sample is ink): its maps had come
+  out white on black (`pdf::Image::ink`); a book saved again by a shrinking tool keeps its JPEGs inside Flate
+  (/Filter [/FlateDecode /DCTDecode]) - inflated first (`pdf::jpeg_data`; the Project's compressed Steam Secret book:
+  no maps, now 25).
+  **A journal scan saved again** (the same): each picture its table cuts from known by its size and its stream's
+  length (`journal_sigs.cpp`, tools/journal/pagesigs.cpp from Tom's copies - sizes only), found in the copy in the
+  table's order (`journal::recognise`, `make(..., page_at)`): a copy with a page added, taken out (one no entry is
+  on), saved again - the same JOURNAL.DAT; a used page missing: not taken (its entries would be).
 - **Secret's outdoor fights** (v0.210.0): Secret has no terrain table
   (our facts); the engine read its flags from leftover memory, so its
   outdoor fields varied with what was there before (found by the toggle

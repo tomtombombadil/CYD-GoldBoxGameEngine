@@ -560,6 +560,12 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   Android repos build theirs on the same calls (Tom: their own chats) - docs/character_editor.md is their brief,
   keep it up to date with any change to the calls. Check: tools/devkit/edit_all.sh + a DOSBox load of the saves.
   Its item catalogue is made by the card scan (`play::prepare_game`, Tom OK'd the call) - never on demand.
+- **Books recognised by their contents** (Tom, 2026-12-05 12:54, OK'd from the PortMaster session - a player's GOG
+  Gateway cluebook "not a known edition"): a known journal scan or cluebook whose file differs (pages added or
+  missing, re-saved - a new /ID or size) is recognised by its pages - each page's picture size against the edition's
+  (the tables' `dims`: sizes only, made by the table tools from Tom's copies), the pages lined up, then checked (a
+  cluebook's walls on its grid lines, a journal piece's ink) - and accepted only when that checks out, never guessed.
+  What was tried and why it failed goes to the scan's log (`cluebook::Sink::note`, `journal::why`).
 - **Nothing made or changed on demand** (Tom, 2026-11-29, for the engine and every front end: "a process-once"
   engine - the game files never change): anything made from a game's files, or a change to the player's
   folders the engine needs (GOG Secret's SAVE folder and the saves moved into it), is done by the card scan -

@@ -158,8 +158,11 @@ struct Sink {
         (void)page;
     }
     // The game's own map (GEO<geo>.DAX block; kGlb: GEO.GLB's map of that id - the squares a book leaves blank drawn
-    // from it); false: not to be had
+    // from it, and a book checked by it: its walls on the page's lines); false: not to be had
     virtual bool map(uint8_t geo, uint8_t block, geo::Map& out) { (void)geo; (void)block; (void)out; return false; }
+    // A line for the scan's log: what the book was taken for, what was tried and why it failed (Tom, 2026-12-05: a
+    // player's cluebook "not a known edition" - the log said no more)
+    virtual void note(const char* line) { (void)line; }
 };
 
 // The words of the lines inside a box (x0, y0, x1, y1 points, y from the foot), top to bottom, left to right, a
@@ -168,7 +171,16 @@ void box_text(const pdf::TextLine* lines, int n, const float box[4], const char*
 
 // The maps of the book in src (a PDF). The maps made; -1: not a known edition of that game's cluebook (or not a
 // PDF this reads), -2: no memory.
+// The edition: by its page count and its first map page's shape, checked by the game's own walls on two of its map
+// pages (Sink::map); else (pages added, missing, a copy saved again - Tom, 2026-12-05: "smarter about ... PDFs that
+// are not recognized immediately") each edition's map pages looked for near where it has them, a page taken only
+// when the game's walls lie on its lines there, the edition when half its map pages with walls to check (three at
+// least) are found and its pages are its shape; the pages between found ones placed by their move. Never a guess.
 int make(dax::ByteSource& src, games::Game game, Sink& out);
+// A book in parts (GOG Secret's cluebook comes as two files): parts[0 .. n - 1] read as one, their pages in that
+// order; a key page (Sink::key_page) counts across them
+constexpr int kMaxParts = 4;
+int make(dax::ByteSource* const* parts, int n_parts, games::Game game, Sink& out);
 
 // A name as the Companion shows it: "J. NERAKA CITY & BASE" -> "Neraka City & Base" (into out, cap bytes)
 void tidy_name(const char* in, char* out, size_t cap);

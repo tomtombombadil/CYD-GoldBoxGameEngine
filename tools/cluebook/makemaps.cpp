@@ -1,10 +1,11 @@
 // cluebook::make on the PC: a cluebook PDF's maps as the device makes them - each picture a PPM in <out dir>, the
 // names on stdout. Build: g++ -std=c++17 -O2 -Isrc -o makemaps tools/cluebook/makemaps.cpp src/engine/*.cpp
-// Run: makemaps <cluebook.pdf> <game number (games::Game)> <out dir> [the game's DAX folder - its GEO files, for the
+// Run: makemaps <cluebook.pdf[,part 2.pdf ...]> <game number (games::Game)> <out dir> [the game's DAX folder - its GEO files, for the
 // squares the book leaves blank]. The pictures are the book's: scratch only.
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <vector>
 
 #include "engine/cluebook.h"
 #include "engine/hlib.h"
@@ -64,6 +65,7 @@ struct Out : cluebook::Sink {
     {
         printf("  key page GEO%d:%d [%d %d %d %d] %d\n", geo, block, r[0], r[1], r[2], r[3], page);
     }
+    void note(const char* line) override { printf("  note %s\n", line); }
     void name(const cluebook::Map& m, const char* text) override
     {
         printf("  name %s (%d,%d - %d,%d)\n", text, m.x0, m.y0, m.x1, m.y1);
@@ -73,11 +75,24 @@ struct Out : cluebook::Sink {
 int main(int argc, char** argv)
 {
     if (argc < 4) return 2;
-    FileSrc src(argv[1]);
+    // (a book in parts: its files with commas between, in order)
+    std::vector<FileSrc*> srcs;
+    std::vector<dax::ByteSource*> parts;
+    for (std::string all = argv[1], rest = all;;) {
+        const size_t c = rest.find(',');
+        srcs.push_back(new FileSrc(rest.substr(0, c).c_str()));
+        parts.push_back(srcs.back());
+        if (c == std::string::npos) break;
+        rest = rest.substr(c + 1);
+    }
     Out o;
     o.dir = argv[3];
     if (argc > 4) o.game = argv[4];
-    const int made = cluebook::make(src, static_cast<games::Game>(atoi(argv[2])), o);
+    const int made = cluebook::make(parts.data(), static_cast<int>(parts.size()), static_cast<games::Game>(atoi(argv[2])), o);
     printf("made %d\n", made);
+    for (FileSrc* s : srcs) {
+        if (s->f) fclose(s->f);
+        delete s;
+    }
     return made > 0 ? 0 : 1;
 }
