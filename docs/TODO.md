@@ -404,6 +404,16 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.266.3 (Tom, 2026-12-05, the PortMaster session; his Thor and a second device, app 0.47.0 / 0.48.2: "my
+      devices don't detect the Secret cluebook anymore"): **the real Steam Secret cluebook not recognised** - its file
+      (21,706,872 bytes, Acrobat Paper Capture, pages 3227 x 2501 at 300 dpi) is the book the Steam table was made from,
+      but the Project's copy was one Tom had shrunk to upload (8,192,620 bytes, 1398 x 1084). The check's small grey
+      page kept the DARKEST pixel of each s x s block (s = the picture's long side / 900): s 1 on the shrunk copy, 3
+      on the real one, where the darkest of nine picks up the scan's grain - the page goes grey, the walls stop
+      standing out ("its maps aren't where that edition has them (-0.02)"). Now the block's mean. Checked with
+      tools/cluebook/makemaps.cpp on all 19 cluebooks in hand (both releases of the nine games, GOG Secret's parts,
+      the shrunk copy and the real file): the real file now 25 maps - the shrunk copy's 25 - every other book's lines
+      the same as before, to the pixel size. Host tests all pass.
 
 - [x] v0.265.1 (Tom, 2026-12-05): **GOG's Dark Queen journal has a picture table** (make_table.py queen, every entry
       checked by eye against the scan: 67 entries - the book has no 13 -, the maps 12 Shards / 25 Lairs / 64 Naulidis

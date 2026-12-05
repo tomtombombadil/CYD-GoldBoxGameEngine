@@ -1248,16 +1248,16 @@ struct Grey {
         const bool light_ink = cnt && sum / cnt < 100;
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x) {
-                int m = 255;
+                int sum2 = 0;
                 for (int j = 0; j < s; ++j) {
                     const uint8_t* r = pg.rgb + (static_cast<size_t>(y * s + j) * pg.w + x * s) * 3;
                     for (int i = 0; i < s; ++i, r += 3) {
                         int g = (r[0] * 3 + r[1] * 6 + r[2]) / 10;
                         if (light_ink) g = 255 - g;
-                        if (g < m) m = g;
+                        sum2 += g;
                     }
                 }
-                px[static_cast<size_t>(y) * w + x] = static_cast<uint8_t>(m);
+                px[static_cast<size_t>(y) * w + x] = static_cast<uint8_t>(sum2 / (s * s));
             }
         ok = true;
     }
