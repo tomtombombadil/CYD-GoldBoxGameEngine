@@ -2563,6 +2563,7 @@ int main(int argc, char** argv)
                 q += n;
                 if (*q == ',') ++q;
             }
+        if (getenv("BIGSET")) printf("BIGSET done: 4C05 %X 4C69 %X 4C6B %X\n", play::vm->get(0x4C05), play::vm->get(0x4C69), play::vm->get(0x4C6B));
         int dumped = -1;
         auto dump = [&] {
             if (play::d->map_block == dumped) return;
@@ -2647,7 +2648,7 @@ int main(int argc, char** argv)
                 memcpy(&play::d->gs, snaps[seen[at]].data(), gsz);
                 // (the script machine idle again: an encounter's menu or a text left from the step that reached
                 // this place isn't in the copy)
-                play::vm->init_script();
+                play::vm->init_script(true);     // (the block's own words 0x4C00- kept: the Mines' 0x4C05)
                 play::waiting = false;
                 play::then = play::Then::Idle;      // (a "Press button" the step that reached here left)
                 play::screen = play::Screen::Game;
@@ -2663,7 +2664,7 @@ int main(int argc, char** argv)
                     play::host->load_script(play::d->gs.script, play::d->gs.code, &play::d->gs.code_len);
                     play::d->map = map0;
                     play::d->map_block = block0;
-                    play::vm->init_script();
+                    play::vm->init_script(true);
                     continue;
                 }
                 const auto to = here();
