@@ -4007,10 +4007,24 @@ the Project as claude/TODO.md.
       the dotted grid lines and room numbers fool the first tries.
 - [ ] Pools of Darkness: maps drawn as four quarters (done v0.231.0); the GOG cluebooks (Tom added them).
 - [x] v0.239.0: the Dark Queen's Steam cluebook (tools/cluebook/queen.py, pieces_QUEEN.json): 15 of 20 maps.
-- [ ] The Dark Queen's left: Naulidis (p6), the Passageway / Air Bubble (p7), Hulderfolk Wood (p15), Aldinanachru's
-      Ground / Guest Room Levels (p23), the Tower of Flame Levels 0 / 3 (p25 - 26), the Abyss (p27), Hawkbluff Level
-      Three / Dungeon (p19 - 20); maps 2, 24, 26, 63, 66 unplaced. Blackwater Glade's piece takes in the page's text
-      under its map (its bounding rows).
+- [x] v0.264.0 (Tom, 2026-12-04 22:28: "use the gamebanshee and other online resources" - GameBanshee has no Dark
+      Queen; the Electronic Gamer's walkthrough's notes used): Naulidis - map 14's rows 0 - 6 and 18 - 26 drawn in place,
+      rows 7 - 17 seven squares west (three pieces); the Passageway and Air Bubble (map 14's [0, 27, 7, 39], page 7);
+      Aldinanachru's Guest Room ([0, 0, 13, 11]) and Ground ([0, 12, 13, 28]) levels of map 58; the Tower of Flame's
+      Level 2 ([0, 0, 16, 11] + [0, 11, 12, 15]) and Level 3 ([16, 0, 28, 11]) of map 62; Hawkbluff's Level Three
+      ([14, 0, 22, 8]) and Dungeon ([24, 0, 29, 14]) of maps 46 / 47 - 77 - 100 % of each piece's walls on the page's
+      lines. Found by tools/cluebook/tiles.py (each 4 x 4 part of a map searched for over the page: the parts of one
+      piece agree on its origin) and psearch.py (a part of a map), checked by pover.py's overlays; the maps' scripts
+      read for which loads which map (op 0x21: script 26 -> map 26, 66 -> 66, 65 -> 62 and 63).
+- [ ] The Dark Queen's left: Hulderfolk Wood (page 15; script 26 loads map 26, 22 x 22 - its walls drawn as trees,
+      found by neither the lines nor the darkness; by the walkable shape a fit at c 15 that doesn't hold square for
+      square - the book's maze may differ; the walkthrough's in-game points: start 7,5, the Mother of Trees 13,12,
+      Tasslehoff 1,6 - to register by in game); the Tower of Flame's Level 0 (page 25): map 62's [0, 16, 10, 22] matches
+      it 0.99 - but the same block matches Level 4's drawing on page 26 as well (the floors "line up"; script 65, the
+      tower after the Abyss, loads 62 and 63) - which floor the party is on needs the scripts, as the Mines' level
+      word; the Abyss (page 27): a schematic, not drawn to the map's scale (map 66: the Cage of Fools at 14 - 19, 1 - 5,
+      the Antechamber on the long way at 27 - 31) - left to the drawn map; maps 2 (the start) and 24 (no script loads
+      it) and 63 not in the book. Blackwater Glade's piece takes in the page's text under its map (its bounding rows).
 - [ ] The secret-door rule (play::map_secret: a passable side of a plain wall type, the step script asked) against
       the cluebooks' S-hooks. Found 2026-11-27: the map data can't tell a secret door from a door (both door code 1,
       the same both ways); the look is the wall type's picture. The cluebooks' symbols (Tom, 2026-11-27): a secret door is

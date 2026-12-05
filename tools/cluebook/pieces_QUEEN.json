@@ -518,6 +518,188 @@
     27
    ],
    "name": "Hawkbluff: Level Two"
+  },
+  {
+   "page": 6,
+   "map": 14,
+   "c": 18,
+   "X": 702.0,
+   "Y": 99.0,
+   "rect": [
+    0,
+    0,
+    20,
+    7
+   ],
+   "name": "Naulidis"
+  },
+  {
+   "page": 6,
+   "map": 14,
+   "c": 18,
+   "X": 577.0,
+   "Y": 97.0,
+   "rect": [
+    0,
+    7,
+    20,
+    18
+   ],
+   "name": "Naulidis"
+  },
+  {
+   "page": 6,
+   "map": 14,
+   "c": 18,
+   "X": 703.0,
+   "Y": 96.0,
+   "rect": [
+    0,
+    18,
+    20,
+    27
+   ],
+   "name": "Naulidis"
+  },
+  {
+   "page": 7,
+   "map": 14,
+   "c": 17,
+   "X": 719.0,
+   "Y": -56.0,
+   "rect": [
+    0,
+    27,
+    7,
+    39
+   ],
+   "name": "Passageway and Air Bubble"
+  },
+  {
+   "page": 23,
+   "map": 58,
+   "c": 18,
+   "X": 807.0,
+   "Y": 184.0,
+   "rect": [
+    0,
+    0,
+    13,
+    11
+   ],
+   "name": "Aldinanachru: Guest Room Level"
+  },
+  {
+   "page": 23,
+   "map": 58,
+   "c": 18,
+   "X": 573.0,
+   "Y": -124.0,
+   "rect": [
+    0,
+    12,
+    13,
+    28
+   ],
+   "name": "Aldinanachru: Ground Level"
+  },
+  {
+   "page": 26,
+   "map": 62,
+   "c": 19,
+   "X": 55.0,
+   "Y": 487.0,
+   "rect": [
+    0,
+    0,
+    16,
+    11
+   ],
+   "name": "Tower of Flame: Level 2"
+  },
+  {
+   "page": 26,
+   "map": 62,
+   "c": 19,
+   "X": 55.0,
+   "Y": 487.0,
+   "rect": [
+    0,
+    11,
+    12,
+    15
+   ],
+   "name": "Tower of Flame: Level 2"
+  },
+  {
+   "page": 26,
+   "map": 62,
+   "c": 19,
+   "X": 289.0,
+   "Y": 115.0,
+   "rect": [
+    16,
+    0,
+    28,
+    11
+   ],
+   "name": "Tower of Flame: Level 3"
+  },
+  {
+   "page": 20,
+   "map": 46,
+   "c": 20,
+   "X": 354.0,
+   "Y": 131.0,
+   "rect": [
+    14,
+    0,
+    22,
+    8
+   ],
+   "name": "Hawkbluff: Level Three"
+  },
+  {
+   "page": 19,
+   "map": 46,
+   "c": 20,
+   "X": 141.0,
+   "Y": 120.0,
+   "rect": [
+    24,
+    0,
+    29,
+    14
+   ],
+   "name": "Hawkbluff Dungeon"
+  },
+  {
+   "page": 20,
+   "map": 47,
+   "c": 20,
+   "X": 354.0,
+   "Y": 131.0,
+   "rect": [
+    14,
+    0,
+    22,
+    8
+   ],
+   "name": "Hawkbluff: Level Three"
+  },
+  {
+   "page": 19,
+   "map": 47,
+   "c": 20,
+   "X": 141.0,
+   "Y": 120.0,
+   "rect": [
+    24,
+    0,
+    29,
+    14
+   ],
+   "name": "Hawkbluff Dungeon"
   }
  ]
 }
