@@ -396,6 +396,13 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       clear of each wall, a two-pixel tip in an even room). Built: viewer.cpp draw_map_grid; the port's panel.cpp. Door codes: 2 locked (Bash by strength, Pick Locks, Knock), 3 a harder lock (Bash only at
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
+- [ ] **Steam Treasures' journal entry 42 has no title** (Tom, 2026-12-05: its title is **"The Guard's Note"** - do
+      this with the Dark Queen's journal work below): the Gold Box Companion's Game.dat starts `<journal 42>` straight
+      with "No one must know of your prisoner's location ..." (41 and 43 have their headings - "THE BUREAUCRAT'S
+      STORY", "THE TATTOO"); the PDF's text layer has it garbled ("THE (jVARDS' NOTE"), so the book can't supply it.
+      Add the heading line "THE GUARD'S NOTE" (as its neighbours: capitals, a blank line after) at the entry's start -
+      a journal_fixes line keyed to Steam Treasures' Game.dat (kTreasures), with kRevision / the port's kScanTag bumped
+      so journals are made again. GOG's Treasures journal is the page's picture - its heading is in it.
 - [ ] **GOG's Dark Queen journal has no picture table** (the PortMaster session, 2026-12-05, `jlist -check`): its
       entries are the PDF's OCR text - the map entries 12 (Shards), 25 (Lairs), 64 (Navlidis) show their headings
       alone, 52's "THE PTO Do' LIST", 68 ends with the next page's "WEAPONS TABLE", the Introduction garbled; the
