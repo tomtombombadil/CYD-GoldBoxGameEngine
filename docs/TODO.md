@@ -401,6 +401,9 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 
 ## Done
 
+- [x] v0.264.7 (Tom, 2026-12-05): **"SEARCH" / "CAMPING" on the status line where the square isn't shown** (Curse's
+      Tilverton Sewers: Search showed nothing) - the originals print the word after the facing and the time there too
+      (DOSBox: Curse both words in the sewers, PoolRad's CAMPING in the nomads' hut); was PoolRad's CAMPING only.
 - [x] v0.264.6 (the PortMaster session, 2026-12-05): **a Steam journal entry cut short is finished from the book** -
       the Gold Box Companion's Game.dat stops mid-sentence in three entries (Curse 51 "... Fzoul Chembryl has cap-",
       several sentences lost; PoolRad 16 and Death Knights 18 their last words); make_gbc's `gbc_finish` takes the

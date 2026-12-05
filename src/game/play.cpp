@@ -1978,14 +1978,13 @@ void draw_position(pic::Canvas& c)
     char mins[8];
     if (d->prof->variant.darkness_files) snprintf(mins, sizeof mins, "%02d", tens * 10 + ones);
     else snprintf(mins, sizeof mins, "%d%d", tens, ones);
+    // " CAMPING" / " SEARCH" also where the area view is blocked and the square isn't shown (DOSBox: PoolRad's
+    // nomads' hut, PROGRAM 9; Curse's Tilverton Sewers, both words - Tom, 2026-12-05: Search showed nothing there)
+    const char* mode = camping ? " CAMPING" : (vm->get(0x7ECA) & 1) ? " SEARCH" : "";
     if (vm->get(0x4BFB) == 0)
-        snprintf(line, sizeof line, "%d,%d %s %02d:%s%s", x, y, geo::dir_name(g.dir), hours, mins,
-                 camping ? " CAMPING" : (vm->get(0x7ECA) & 1) ? " SEARCH" : "");
+        snprintf(line, sizeof line, "%d,%d %s %02d:%s%s", x, y, geo::dir_name(g.dir), hours, mins, mode);
     else
-        // (Pool: " CAMPING" there too - DOSBox, the nomads' hut, PROGRAM 9
-        // with the area view blocked)
-        snprintf(line, sizeof line, "%s %02d:%s%s", geo::dir_name(g.dir), hours, mins,
-                 d->prof->variant.pool_files && camping ? " CAMPING" : "");
+        snprintf(line, sizeof line, "%s %02d:%s%s", geo::dir_name(g.dir), hours, mins, mode);
     put(c, line, d->prof->variant.tr ? 18 : 17, 15, 10);      // (Treasures: from column 18 - DOSBox)
     dirty_rows(15, 15);
 }
