@@ -19780,7 +19780,9 @@ bool available(games::Game g) { return profile::program_name(g) != nullptr; }
 
 bool icon_editing() { return d && screen == Screen::Icon && ie; }
 
-bool titles() { return d && screen == Screen::Title && title_run; }
+// (and Darkness's intro movie before them - CONTROL.EXE's "vace INTRO": the SSI logo and the story are the start's
+// own screens too; without it the port's panel stood beside them on a wide screen - 2026-12-05)
+bool titles() { return d && ((screen == Screen::Title && title_run) || (mv && mv->intro)); }
 
 int flash(int& index)
 {

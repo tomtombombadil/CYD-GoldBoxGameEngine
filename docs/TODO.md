@@ -185,14 +185,10 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [ ] Treasures: PIC 130's crown sparkles - the VGA colour cycling (no cycle facts yet).
 
 ## For the PortMaster and Android chats (their sessions move the pins)
-- [ ] For the PortMaster session (v0.222.1): `play::Options::thrown_str` (Thrown Strength, an Enhancement) is new -
-      a line on its Enhancements page; `play::overland_dir` (v0.222.0) optional.
-- [ ] PortMaster session: `play::Options::scroll_bundles` (new, v0.224.0) needs its Enhancements line.
-- [ ] PortMaster session (v0.226.3): Darkness now opens on its intro movie (Screen::Movie before the titles) -
-      the port's no-Companion-on-the-titles rule (`play::titles()` is false then) should cover it too; the new
-      Game Fix Monsters' Items needs nothing there (fix_info).
-- [ ] PortMaster port: bump `kScanTag` when the pin moves past v0.235.0 (the journal making changed).
-- [ ] PortMaster port: Coin Exchange's help line names Champions too (v0.236.0: "PoolRad, Curse, Secret, Gateway and Champions").
+- [x] PortMaster v0.53.2 (2026-12-05) took the five notes left for it here: Thrown Strength and Scroll Bundles as
+      Enhancements lines; `play::titles()` over Darkness's intro movie (this repo's v0.264.3 - the panel had stood
+      beside it); `kScanTag` "scan 9" (older Treasures journals made anew); Coin Exchange's help names Champions.
+      `play::overland_dir` not used: the port's D-pad steps there through `move_keys`.
 
 ## The cluebook maps (Tom, 2026-11-27: the Companion's maps from the cluebooks, with their markers)
 - [x] A checking tool (tools/cluebook): each Steam cluebook map found and matched to its game map by itself.
@@ -398,6 +394,11 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+
+- [x] v0.264.3 (the PortMaster session, 2026-12-05): **`play::titles()` true during Darkness's intro movie** too
+      (CONTROL.EXE's "vace INTRO" before the titles) - the port's Map / Party panel stood beside the SSI logo and
+      the story on a 16:9 screen (Tom's rule: nothing beside the title screens). Only the port and the app call it.
+      Seen through the port at 1280 x 720: centred, nothing beside it, the panel back at the party menu.
 
 ### Closed in the review of 2026-12-05
 - [x] Death Knights play-through (started 2026-11-23; the Project's claude/playthrough_knights.md): the Champions
