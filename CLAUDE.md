@@ -33,7 +33,8 @@ HAL, CI, flasher and UI rules come from there; copy from it freely.
   **The view follows the action until the player pans or zooms - then it stays where they put it.** Controllers /
   handhelds: a Select combo for zoom (Tom suggested Select + R2 / L2 - Select + R2 is already GBC music's pause:
   to settle). The maximised map mode applies in a fight. Mock-up first, then build (engine: footprints, hidden foes,
-  the card's facts; PM: the handhelds' view and combo; app: touch, card).
+  the card's facts; PM: the handhelds' view and combo; app: touch, card). Mock-up:
+  https://claude.ai/artifact/UyH1Hc7uz9v1yiWBkM4bAM (to Tom 2026-12-05 16:1x).
 
 ## The developer
 - Tom works on **Windows** with VS Code + PlatformIO. Never give Linux/bash
