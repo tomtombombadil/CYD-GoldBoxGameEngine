@@ -10691,13 +10691,13 @@ void list_tap(int x, int y, pic::Canvas& c)
     if (k == 'N' && l.top + l.rows() < l.n) {
         const int rel = l.index - l.top;
         l.top += l.rows();
+        // (a page on, no further than the last full page - every game's shared
+        // list routine, as its spell lists (DOSBox, v0.210.8); coab's
+        // menu_scroll_page: the item and shop lists go through the same)
+        if (l.top > l.n - l.rows()) l.top = l.n - l.rows();
         l.index = l.top;
-        if (pool_files()) {
-            // (Pool: a page on, no further than the last page, the highlight
-            // on the same line of it - ovr26 +0xC33)
-            if (l.top > l.n - l.rows()) l.top = l.n - l.rows();
-            l.index = l.top + rel < l.n ? l.top + rel : l.n - 1;
-        }
+        // (Pool: the highlight on the same line of it - ovr26 +0xC33)
+        if (pool_files()) l.index = l.top + rel < l.n ? l.top + rel : l.n - 1;
     } else if (k == 'P' && l.top > 0) {
         const int rel = l.index - l.top;
         l.top = l.top > l.rows() ? l.top - l.rows() : 0;
@@ -11273,8 +11273,19 @@ void draw_counts(pic::Canvas& c)
 
 void draw_spells(pic::Canvas& c)
 {
-    c.clear(0);
-    layout::outer(c, d->tables, d->frame_tiles);
+    if (hl()) {
+        // (the Dark Queen: boxes sunk into the marble - Memorize's list from
+        // row 1 to 15 with the counts' box under it, every other list a
+        // title box and the list's; DOSBox, 2026-12-05: Lenduira's grimoire,
+        // "Spells to Memorize", "Spells in Memory")
+        const bool grimoire = !sl.learning && !sl.casting && !sl.scrolls && !sl.choosing && !sl.viewing && sl.reading < 0;
+        static const QBox kMemorize[] = {{8, 8, 311, 127}, {8, 135, 311, 183}};
+        static const QBox kList[] = {{8, 8, 311, 15}, {8, 23, 311, 183}};
+        q_screen(c, grimoire ? kMemorize : kList, 2, false);
+    } else {
+        c.clear(0);
+        layout::outer(c, d->tables, d->frame_tiles);
+    }
     // (its frame GAME.OVR 0x4C43D; Curse's "to Memorize" window too - DOSBox)
     if ((gateway() || curse_game()) && sl.learning) layout::bar(c, d->tables, d->frame_tiles, 2);
     // (Pool: its spell lists open a window rows 3 - 15 / 22 under the
@@ -11286,7 +11297,8 @@ void draw_spells(pic::Canvas& c)
     snprintf(t, sizeof t, "%s%s", nm, d->w_s);
     // (the Dark Queen's list: grey, its headings red - DOSBox)
     const int ink = hl() ? 7 : 10, head_ink = hl() ? 12 : 13;
-    put(c, t, 1, 1, hl() ? (sl.casting ? 13 : 7) : pt->sel()->npc() ? 10 : 11);     // (its caster's name pink - DOSBox)
+    // (the Dark Queen: the caster's name pink in a fight's Cast, grey in the camp's - DOSBox, 2026-12-05, Lenduira's)
+    put(c, t, 1, 1, hl() ? (sl.casting && sl.fighting ? 13 : 7) : pt->sel()->npc() ? 10 : 11);
     mw(profile::kSpellsWord, a, sizeof a);
     if (sl.choosing) cw(profile::kToChoose, b, sizeof b);
     else if (sl.reading >= 0) {
@@ -11360,17 +11372,21 @@ void draw_spells(pic::Canvas& c)
             }
             continue;
         }
+        // (the Dark Queen's spells a column further left - col 2, DOSBox)
         if (i == sl.sel && !sl.learning) {
-            hl_text(c, line + 2, 3, row);
+            hl_text(c, line + 2, hl() ? 2 : 3, row);
         } else {
-            put(c, line, 1, row, ink);
+            if (hl()) put(c, line + 1, 1, row, ink);     // (its first space would cover the marble at col 0)
+            else put(c, line, 1, row, ink);
         }
     }
     if (!sl.learning && !sl.casting && !sl.scrolls && !sl.choosing && !sl.viewing && sl.reading < 0) {
         // (Pool: its memorize window ends at row 15, the counts under a bar
         // - ovr23 +0x12A; DOSBox)
         // (Curse's and Secret's too - DOSBox, Ledera's / Dominic's grimoire)
-        if (pool_files() || curse_game() || d->prof->game == games::Game::SecretOfTheSilverBlades)
+        // (Death Knights' too - DOSBox, 2026-12-05, Neacail's)
+        if (pool_files() || curse_game() || d->prof->game == games::Game::SecretOfTheSilverBlades ||
+            d->prof->game == games::Game::DeathKnightsOfKrynn)
             layout::bar(c, d->tables, d->frame_tiles, 16);
         if (gateway()) {
             // (Gateway: the counts boxed off, joints at rows 14, 15, 17, 18 -
@@ -11414,8 +11430,13 @@ void draw_spells(pic::Canvas& c)
 }
 
 // "Spells to Memorize" and the question
+// (the question asked as Memorize opened - spells already waiting - rather
+// than as the grimoire was left)
+bool mem_entry = false;
+
 void confirm_memorize(pic::Canvas& c, int word)
 {
+    mem_entry = word == profile::kMemorizeThese;
     uint8_t ids[84];
     const int n = magic::in_memory(*pt->sel(), mrules->tables, true, ids, 84);
     sl.learning = true;
@@ -11452,10 +11473,22 @@ void confirm_memorize(pic::Canvas& c, int word)
     ask_yellow(c);
 }
 
+// The spells to memorize from: those known and usable, less a god's special
+// already in the list - each is memorized once (Champions, Death Knights, the
+// Dark Queen: their grimoire drops it - DOSBox, 2026-12-05)
+int grimoire_ids(uint8_t* ids, int cap)
+{
+    const int all = magic::known(*pt->sel(), mrules->tables, ids, cap);
+    int n = 0;
+    for (int i = 0; i < all; ++i)
+        if (!magic::special_held(*pt->sel(), mrules->tables, ids[i])) ids[n++] = ids[i];
+    return n;
+}
+
 void show_grimoire(pic::Canvas& c)
 {
     uint8_t ids[120];
-    const int n = magic::known(*pt->sel(), mrules->tables, ids, 120);
+    const int n = grimoire_ids(ids, 120);
     sl.learning = false;
     sl.casting = false;
     sl.scrolls = false;
@@ -11754,7 +11787,20 @@ void spells_tap(int x, int y, pic::Canvas& c)
         return;
     }
     if (k == 'M' && sl.sel >= 0) {
-        magic::add(*pt->sel(), mrules->tables, sl.id[sl.sel]);
+        const bool spec = magic::add(*pt->sel(), mrules->tables, sl.id[sl.sel]) && magic::special(mrules->tables, sl.id[sl.sel]);
+        if (spec) {
+            // (a special picked leaves the list; the highlight on the line
+            // that takes its place - the next spell, past a heading - DOSBox)
+            uint8_t ids[120];
+            const int at = sl.sel, top = sl.top;
+            build_lines(ids, grimoire_ids(ids, 120));
+            sl_fresh_menu = false;      // (the menu stays on Memorize)
+            sl.sel = at < sl.n ? at : sl.n - 1;
+            while (sl.sel >= 0 && sl.sel < sl.n && !sl.id[sl.sel]) ++sl.sel;
+            if (sl.sel >= sl.n) sl.sel = -1;
+            sl.top = top < sl.n ? top : 0;
+            sl_scroll_to_sel(list_rows());
+        }
         // The highlight stays on the spell picked (Tom, 2026-10-31; Pool's
         // own goes back to the list's start after each pick - ovr16 +0x521 -
         // not followed, SPEC 12)
@@ -12267,7 +12313,19 @@ bool magic_yes_no(Ask what, char k, pic::Canvas& c)
         return true;
     }
     if (what == Ask::MemorizeThese) {
-        if (k != 'Y') magic::cancel(*pt->sel());
+        if (k != 'Y') {
+            magic::cancel(*pt->sel());
+            // (No / Exit as Memorize opened: the waiting spells dropped and the
+            // grimoire shown to choose again - DOSBox, 2026-12-05: Champions'
+            // KAL, Darkness's Dominic, the Dark Queen's Maigureigne; as the
+            // grimoire was left: back to the magic menu)
+            if (mem_entry && magic::any_room(*pt->sel(), mrules->tables)) {
+                mem_entry = false;
+                show_grimoire(c);
+                return true;
+            }
+        }
+        mem_entry = false;
         back_to_magic(c);
         return true;
     }

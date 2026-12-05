@@ -3921,9 +3921,10 @@ the game's Settings (As Original: all of them).
   / 1; the Dark Queen's by its experience row), at least 1 - summed over
   the classes gaining and divided by the classes held (rounded down, at
   least 1). Creation: every class's 1st level; a training: the classes
-  it trains (one in a hall - Curse, Secret, Darkness, Gateway, Treasures,
-  Champions, Death Knights; every ready class at once in Pool's / the
-  Dark Queen's halls and the silent training at creation), so over the
+  it trains (one in a hall in Curse and Gateway - their programs'; every
+  ready class at once in the other games' halls (v0.211.10) and the
+  silent training at creation; **Training Every Class**, a Game Fix
+  (v0.211.11), trains every ready class in Curse and Gateway too), so over the
   levels a class adds its single-class hit points divided by the classes
   (a remainder lost at each training, as the originals round). Example:
   a fighter / thief, Constitution 18 - each fighter level (d10 + 4) / 2,

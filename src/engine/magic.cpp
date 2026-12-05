@@ -108,6 +108,14 @@ int special_room(const party::Character& c, const classes::Tables& t)
     return r > 0 ? r : 0;
 }
 
+bool special_held(const party::Character& c, const classes::Tables& t, int s)
+{
+    if (!special(t, s)) return false;
+    for (int i = 0; i < kListSize; ++i)
+        if ((c.rec[kListAt + i] & 0x7F) == s) return true;
+    return false;
+}
+
 bool can_use(const party::Character& c, const classes::Tables& t, int s)
 {
     // (a special: the cleric's - the rooms' test; no armour rule, not a
@@ -354,7 +362,7 @@ void learn(party::Character& c, int s) { classes::to_book(c, s); }
 bool add(party::Character& c, const classes::Tables& t, int s)
 {
     if (special(t, s)) {
-        if (special_room(c, t) <= 0) return false;
+        if (special_room(c, t) <= 0 || special_held(c, t, s)) return false;
     } else if (!usable(t, s) || room(c, t, t.spell_class(s), t.spell_level(s)) <= 0) {
         return false;
     }

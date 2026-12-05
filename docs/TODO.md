@@ -1,11 +1,12 @@
 # Open tasks (Tom and Claude)
 
-- [x] v0.259.0 **The Gold Box Companion's music packs - the engine's part** (Tom, 2026-12-04: PortMaster and
-      Android only): `play::music_now()` (Titles / Explore / Overland / Fight, the area and script block, fights
-      won) and `play::set_music_volume` (the songs' volume apart - Tom: the menu gets Music and Sound Effects
-      volumes); the playsim's MUSICLOG=1. Checked in Curse (Tilverton = block 1, a won fight counted), Champions
-      (its overland, a town), Darkness (a lost fight not counted; titles before the party), PoolRad, Gateway,
-      Treasures, the Dark Queen (their save A's scenes). The front end's part: the PM repo.
+Tom, 2026-10-12: "start keeping a list of tasks we need to do - both you
+and me." Kept up to date with every push (CLAUDE.md); finished items go
+to Done with their version. Synced to the Project as claude/TODO.md.
+Reviewed 2026-12-05 (Tom: "Make sure there aren't false entries"): every open item checked against
+later versions, the Project's notes and the other repos; the closed ones are at the top of Done, each with why.
+
+## Tom
 - [ ] **Tom: the code review's open three** (v0.258.1 fixed the rest - Tom, 2026-12-01: "fix the issues, testing
       each one"; `docs/CODE_REVIEW_TODO.md` "The fixes" says how each was checked): **M7** (play.cpp's size - five
       steps proposed there, no behaviour change, a version each: say when), **m13** (with M7), **m14** (the switches
@@ -27,6 +28,980 @@
       16 x 16 squares round the party; legible on the real pixels, but small, and the strip's lower half is empty.
       A zoom (e.g. 10 x 10 squares at 15 px, the window following the party) is easy to add - your call after a
       look on the board (screenshot sent 2026-11-27).
+- [ ] v0.219.0 (Tom, 2026-11-26): bows shoot twice a round (they always did - every game's bow type has 4
+      half-attacks; the v0.218.0 note's "one a round" came from the test's made-up bow, now a real one); holy water
+      a missile weapon only at foes it hurts (PoolRad's / Gateway's undead, 1d6 + 1 - the other games' holy water does
+      nothing to anyone in the engine, as their item rows); after a Quick fight a member Quick switched to a missile
+      weapon readies its weapon and shield again (Darkness save A's test fight: two members AC -4 -> -7). Checked: host
+      test (darts / bow / composite bow, holy water at a goblin and at an undead), fightfuzz with random Quick switches
+      and bows (PoolRad, Curse, Darkness, Gateway, Champions, the Queen: 0 problems; 57 restores). Tom: on a board, a
+      fighter with sword + shield and a bow on Quick - after the fight, View shows the sword and shield readied.
+- [ ] v0.218.0 **Tom: Quick Actions' weapon by its damage** (Tom, 2026-11-25): one of your own Quick characters (Quick
+      Actions on) readies the weapon with the most damage expected a round - attacks (bows / darts' rate of fire, the
+      ammunition left), the chance to hit the foe's AC, the average damage with Strength, Dexterity and pluses as the game
+      works them out (the AD&D 1E Thrown Weapons rule decides whether darts get Strength's damage); next to a foe the
+      melee weapons, else the missile weapons that reach a foe in sight. Flasks of oil are an item: thrown with Items
+      ticked, not by Missile. NPCs and monsters keep the games' own rating. Checked: host test (darts with an 18/00's +6
+      over a bow, a +3 bow over plain darts, the oil only with Items, the sword next to a foe), fightfuzz with random
+      Quick switches and bows (PoolRad, Curse, Secret, Darkness, Treasures, Knights, the Queen: 0 problems). Not yet seen
+      in a real fight on a board - Tom: a fighter with darts and a bow on Quick. Holy water: answered (v0.219.0).
+- [ ] v0.213.3 **Tom: the 5.0\"'s menus no longer jump** (Tom, 2026-11-22: Audio's Volume, Display's, Game Play's
+      and Enhancements' keys - the screen "pulses to the left"): each key saved the settings to the internal flash,
+      and a flash write cuts the PSRAM off - the RGB panel's picture is read from there. The 5.0\" now keeps its
+      settings, display fixes and touch calibration on the card (/GOLDBOX/_CYD/*.bin; the old flash copy read until
+      then - your settings carry over). Built only: QEMU's panel isn't a real RGB bus. Tom: the same keys again.
+- [ ] (its size: v0.222.0's item above) v0.213.0 **Tom: try the Enhanced Map/Party Display map on PoolRad's wilderness** (Tom, 2026-11-22: "Build it for PoolRad
+      first and I'll test it"; SPEC 4): walk the wilderness - walls where a step is refused (sea, coast, the
+      stinking river until the land is healed, the north edge), orange squares where the scripts have a place, the
+      arrow where the party is; the window (16 of the area's 36 rows) holds while the party walks in it and centres
+      again 3 rows from an edge (v0.213.1 - Tom: the arrow stood still going north / south). Big enough,
+      or zoom / panning controls (Tom's idea)? Then the same for Champions, Death Knights, Darkness, the Dark Queen
+      (their overland scripts refuse steps - probe them at the scan) and Curse's travel map.
+      Checked: playsim MAPASCII=1 (area 26 save B against its own 5 x 5 view), QEMU 4.0" S3 firmware (load,
+      three steps east - the arrow and window followed), host tests (find_places, onto / step_refused).
+      For the PortMaster port: `play::map_place(x, y)` is new in play.h (its panel can draw the places).
+- [ ] v0.243.0 **The Character Editor** (Tom, 2026-11-29; SPEC 11, docs/character_editor.md): Game menu - Cheats -
+      Character Editor ("Save your game first"), at the exploring / travel menu. Tabs Stats (name, stats, hit points,
+      experience, levels, coins, age, condition: - / +, a tap on a value types it), Items (Ready, Remove, Id, Uncurse,
+      -1 / +1), Add Item (the game's items, magic ones or all, Find A-Z), Spells (learn into the book), Effects (take
+      off); Limits Game's / None; Undo All; Back keeps. Tom: try it on a board (2.8" and 4.0" checked in QEMU only),
+      save, and load the save in the game again.
+- [ ] v0.216.0 **Clean Up Game Files** (Tom, 2026-11-24: "a function ... to cleanup the files copied to the device
+      ... except I want to leave all the PDFs"): Settings - System - Clean Up Game Files (the port: its main menu, beside
+      Rescan Game Files). Removes what the engine never reads (DOSBox, GOG installer / Galaxy files, Steam launcher
+      scripts and confs, the Companion's program and pictures, DOS drivers / tools, the Dark Queen's non-AdLib music, the
+      Launcher folder but its box art); keeps game files, saves, SAVE* folders, icons, the Companion's journal files,
+      every PDF, and anything unknown (listed). Report: _CYD/CLEANUP.TXT. On Tom's lists: about 11 MB a GOG set, 83 MB
+      the Steam set (on copies of the Project's zips). Kept on purpose: Darkness's INTRO.ACF / .BMA (its intro movie,
+      an open question above). Tom: run it on a card / device, then play a game of each release.
+- [ ] v0.210.9 (Tom, 2026-11-18 20:01: "make them uniform ... scroll the list one at a time ... Next and
+      Prev ... like PgDn and PgUp"): every game's spell lists - Up / Down a line at a time, the window
+      scrolling a line past its edge (the heading above shown when scrolling up to its first spell), Next /
+      Prev a page whenever there's more (the Dark Queen's too; SPEC 12). Checked: playsim - Curse's Shara
+      (down through two scrolls, Next, up past the top, Prev), the Dark Queen's Lenduira; navcheck Curse,
+      Darkness, Queen, Champions (only the old Save Which failure). Tom: try it on a board. The Dark Queen
+      question (scroll bar or Next / Prev) is answered by this.
+- [ ] v0.210.6 (Tom, 2026-11-18 13:43: "let's try it"): the 5.0"'s touch chip reset with its start-up
+      sync (v0.210.1's - INT held low, the better taps) except while music plays: as a song starts the
+      I2S channel closes, the chip is reset RST only (INT never driven), the channel opens again; as it
+      ends (audio_stop, or a sound effect after it) the other way (hal/audio.cpp lrck_switch, ui.cpp
+      touch_for_music, Touch_GT911_Bars::restart). Each switch ~0.12 s without touch. Tom: taps between
+      songs as good as v0.210.1's? the music clean? sound effects (no music) clean - they play with the
+      synced chip, as before v0.210.2?
+- [ ] v0.210.3 (Tom, 2026-11-18): the intro music paused / dropped out at each screen change on the
+      classic boards (the 3.5": "a couple of off pauses" in the Dark Queen's) - the game's loop filled
+      the music's ring (16 KB, 0.74 s there) only between its work, and a screen change's picture
+      loads kept it away longer. Now the ring is also filled from inside the card reads
+      (`plat::busy_hook`, play.cpp music_busy - every 50 ms at most; the serial line's "[music] song
+      N stopped (K fills inside card reads)" counts them). And the title music starts with the title's
+      first screen on show (it began a good second before - the 4.0" S3, Tom). Tom: listen on a
+      classic board (Death Knights, the Dark Queen); if a drop-out stays, at which screen.
+- [ ] Places table (`engine/places.cpp`, 2026-11-17): names from the
+      blocks' own words, the Gold Box Companion's map names (facts only)
+      and the guides; a few blocks have none yet (Treasures 22/25/29/49/50,
+      the games' debug / intro blocks) and the Dark Queen none (its saves
+      aren't shown). Tom: say if a name reads wrong.
+- [ ] **Buck Rogers games? (Tom, 2026-11-16: Countdown to Doomsday, Matrix
+      Cubed - same engine, XXVc rules, no GOG / Steam, only 90s backups)**:
+      Claude's assessment sent. The plan, if Tom goes ahead: after the Krynn
+      games. First a file survey of his copies (zips in the Project, plus
+      manual / log book scans if he has them). New work: the XXVc rules layer
+      (races, careers, percentile skills, tech in place of spells), shared by
+      both games, and Countdown's space travel / ship combat. Library art:
+      the scan makes the picture from the game's own title screen; no art of
+      ours, no logos (Buck Rogers is a trademark). Tom to decide and upload.
+- [ ] Enhanced Map/Party Display Views (2026-11-01, Settings, on by default): 480x320 -
+      tap the map beside the game: Party (icons, HP bars, effects), then
+      in a fight Battle (the whole field: green party, red foes, grey
+      walls, blinking asleep / held / down, the screen's part outlined
+      blue); a fight starts on Battle. 320x240 / 5.0": the Map key in a
+      fight (also in the manual Move / Aim row, before Game) shows the
+      battlefield. Are 3 px squares on the 480x320 panel big enough (the
+      field is 50 x 25 in every game)? Effects words enough, or symbols?
+- [ ] Show Rolls (2026-10-31, Settings, on by default): in a fight the
+      panel's last rows show "To Hit: 17+2=19" / "Needed: 14" /
+      "Damage: 4+3=7", spells' saves and damage. Is the light grey
+      readable on your screens? Is "Needed" (20 - AC, modifiers counted
+      from THAC0 20) the form you want, or the THAC0 / AC themselves?
+- [ ] Send Logs goes to cyd.classic.games.logs@gmail.com (the Classic
+      Games address) - keep it, or name another (one line in
+      web/l/index.html).
+- [ ] Enhanced Map/Party Display buttons for the 5.0" strip's y 381-479 (Tom: to design);
+      what the 5.0"'s Map key does with the strip on; taps on the strip
+      (dropped for now). Tom: try the strip on the 5.0" (both Rotate 180
+      settings - the strip stays at the right as you look at it).
+- [ ] Tom: time a game's start on a board after Rescan (QEMU says ~1 s).
+- [ ] Tom: Gateway's VGA on the S3 / C5 boards (the colours, the wilderness water flowing) - and whether to offer
+      EGA there as a choice (the original's setup had both; the engine has none for Darkness either).
+- [ ] Tom: play the Dark Queen (Play on since darkqueen5): the Taladas
+      overland (arrow keys step; the turns are the diagonals ahead), its
+      cities and places, the icon picker (Alter -> Icon, and after a new
+      character's name).
+- [ ] Tom: after v0.235.0, Rescan and look at Treasures' J1 (Journal - entry 1) on a board.
+- [ ] Tom (2026-11-06): the 480x320 Game / Look keys are too large - that
+      space under the Enhanced Map/Party Display panel was meant for Companion features once
+      the games run well; revisit then.
+
+## Claude
+- [ ] Turef: Skomp's boar square 9,4 answers only a step east from 8,4 - a side the playsim's MAPPATH (and
+      `map_secret`'s plain-wall rule) takes for wall. Check what the Enhanced Map/Party Display map draws there.
+- [ ] Save Slot Info's map of the save (v0.208.0, with a side panel): the
+      originals' stock saves (the party not yet begun: "Square 7,13", time
+      00:00) give no map - right? Seen with a map, place and arrow (PortMaster
+      port, saves made by the engine, 1280 x 720): PoolRad, Curse, Secret,
+      Darkness, Knights, Treasures; Champions overland: none (right). Not
+      looked at: Gateway; the 480x320 boards.
+- [ ] Maybe later: the Dark Queen's creation Modify holds two Makings
+      (134 KB, +24.5 KB) - Modify could borrow creation's tables.
+- [ ] Map labels for towns (Tom, 2026-11-14, later): one 5 x 7 letter on a
+      square (fits 12 or 11 px): I Inn, T Tavern, H Healer / temple, L Trainer
+      (Level up - Tom), S Shop (not "$" - unreadable that small - Tom), V
+      Vault; where each place is from the scripts (shops / temples /
+      training: their calls; inns / taverns: their text). Mockup 2026-11-14:
+      PoolRad's New Phlan (playtest_poolrad.md's event squares), white letters.
+      Tom's later ideas: the letters in a colour of their own (not white); the
+      legend under the 11 px map has room for about 3 lines - each place as a
+      word with its letter in the map letters' colour and the rest white
+      ("Tavern": T coloured); more letters D Docks, C Clerk.
+- [ ] **Gold Box Companion's features** (Tom, 2026-11-30; the Project's claude/gbc_features_facts.md). Tom's picks:
+  - [x] Cheats **Auto-Identify** and **Weak Enemies** - v0.256.0 (the Cheats page's switches on a second screen).
+  - [x] The PortMaster port / the Android app: lines for `Options::auto_identify` / `weak_enemies` on their
+        Cheats pages when they move their pin past 0.256.0 (their own chats). (done - PM main.cpp, 2026-12-05)
+  - [ ] Waiting on the other chats' maps: **fog of war** (a cheat), **map notes**, the **stitched world maps**.
+  - [ ] Low priority: a random name maker.
+  - [x] XP bar on the Enhanced Map/Party Display's party card, the classes / state line moved under the name, both bars at the
+        foot (Tom picked it from mockups, 2026-11-30) - v0.255.0.
+  - Not picked yet: the scripts' event numbers on the map, a map saved as a picture, store / restore memorized
+    spells, auto-ammo, levels without a hall, save tools, PoolRad paladins / rangers / monks, monster manual.
+- [ ] Curse: a Shadowdale save came back in Curse's script 81 with town 1 - a dead end there (no Journey list, no
+      Inn: towns 0-4 are script 80's); not reproduced (from the Curse play-through). If seen again: the steps that made it.
+- [ ] fightfuzz Curse seed 11, fight 0 (the PortMaster session's games folder, another save A): "!! RULE R10" - past
+      round 120, no attack since 65; not reproduced here with this repo's save A (150 more fights, 0 rule breaks).
+- [ ] Champions: which game event plays which sound effect - the set matches DOSBox (35 sounds, 2026-11-29), the
+      mapping of event to effect not compared.
+- [ ] Champions: Bless in a fight skips anyone an enemy stands next to (the engine's rule from Curse's code, spell 1
+      only); Champions' Bless handler (GAME.OVR overlay 0x1EFB, shared with the god's special 105) is only its words -
+      whether Champions has the rule at all, and for 105, not read. (2026-12-05)
+- [ ] Treasures: PIC 130's crown sparkles - the VGA colour cycling (no cycle facts yet).
+
+## For the PortMaster and Android chats (their sessions move the pins)
+- [ ] For the PortMaster session (v0.222.1): `play::Options::thrown_str` (Thrown Strength, an Enhancement) is new -
+      a line on its Enhancements page; `play::overland_dir` (v0.222.0) optional.
+- [ ] PortMaster session: `play::Options::scroll_bundles` (new, v0.224.0) needs its Enhancements line.
+- [ ] PortMaster session (v0.226.3): Darkness now opens on its intro movie (Screen::Movie before the titles) -
+      the port's no-Companion-on-the-titles rule (`play::titles()` is false then) should cover it too; the new
+      Game Fix Monsters' Items needs nothing there (fix_info).
+- [ ] PortMaster port: bump `kScanTag` when the pin moves past v0.235.0 (the journal making changed).
+- [ ] PortMaster port: Coin Exchange's help line names Champions too (v0.236.0: "PoolRad, Curse, Secret, Gateway and Champions").
+
+## The cluebook maps (Tom, 2026-11-27: the Companion's maps from the cluebooks, with their markers)
+- [x] A checking tool (tools/cluebook): each Steam cluebook map found and matched to its game map by itself.
+- [ ] Reading each side's symbol (wall / door / secret door / archway / stairs) reliably in every book's style -
+      the dotted grid lines and room numbers fool the first tries.
+- [ ] Pools of Darkness: maps drawn as four quarters (done v0.231.0); the GOG cluebooks (Tom added them).
+- [x] v0.239.0: the Dark Queen's Steam cluebook (tools/cluebook/queen.py, pieces_QUEEN.json): 15 of 20 maps.
+- [x] v0.264.0 (Tom, 2026-12-04 22:28: "use the gamebanshee and other online resources" - GameBanshee has no Dark
+      Queen; the Electronic Gamer's walkthrough's notes used): Naulidis - map 14's rows 0 - 6 and 18 - 26 drawn in place,
+      rows 7 - 17 seven squares west (three pieces); the Passageway and Air Bubble (map 14's [0, 27, 7, 39], page 7);
+      Aldinanachru's Guest Room ([0, 0, 13, 11]) and Ground ([0, 12, 13, 28]) levels of map 58; the Tower of Flame's
+      Level 2 ([0, 0, 16, 11] + [0, 11, 12, 15]) and Level 3 ([16, 0, 28, 11]) of map 62; Hawkbluff's Level Three
+      ([14, 0, 22, 8]) and Dungeon ([24, 0, 29, 14]) of maps 46 / 47 - 77 - 100 % of each piece's walls on the page's
+      lines. Found by tools/cluebook/tiles.py (each 4 x 4 part of a map searched for over the page: the parts of one
+      piece agree on its origin) and psearch.py (a part of a map), checked by pover.py's overlays; the maps' scripts
+      read for which loads which map (op 0x21: script 26 -> map 26, 66 -> 66, 65 -> 62 and 63).
+- [x] v0.264.1: 0.264.0's kBookCount was one too many (queen.py counted kLayouts' games::Game lines after the books'
+      list): cluebook::find read past kBooks (CI's sanitizer caught it; app 0.43.0 shipped with it). The count is now
+      the array's own size (sizeof) - maketable.py and queen.py no longer write it.
+- [ ] The Dark Queen's left: Hulderfolk Wood (page 15; script 26 loads map 26, 22 x 22 - its walls drawn as trees,
+      found by neither the lines nor the darkness; by the walkable shape a fit at c 15 that doesn't hold square for
+      square - the book's maze may differ; the walkthrough's in-game points: start 7,5, the Mother of Trees 13,12,
+      Tasslehoff 1,6 - to register by in game); the Tower of Flame's Level 0 (page 25): map 62's [0, 16, 10, 22] matches
+      it 0.99 - but the same block matches Level 4's drawing on page 26 as well (the floors "line up"; script 65, the
+      tower after the Abyss, loads 62 and 63) - which floor the party is on needs the scripts, as the Mines' level
+      word; the Abyss (page 27): a schematic, not drawn to the map's scale (map 66: the Cage of Fools at 14 - 19, 1 - 5,
+      the Antechamber on the long way at 27 - 31) - left to the drawn map; maps 2 (the start) and 24 (no script loads
+      it) and 63 not in the book. Blackwater Glade's piece takes in the page's text under its map (its bounding rows).
+- [ ] The secret-door rule (play::map_secret: a passable side of a plain wall type, the step script asked) against
+      the cluebooks' S-hooks. Found 2026-11-27: the map data can't tell a secret door from a door (both door code 1,
+      the same both ways); the look is the wall type's picture. The cluebooks' symbols (Tom, 2026-11-27): a secret door is
+      an S laid over the wall line (its upper half one side, its lower half the other); an archway a U turned across
+      the line, bisecting it (which way it opens means nothing) - their
+      apparent misses were archways (Yulash's type 1, Champions map 80's type 2: arch pictures), their apparent
+      wrong ones plain walls the party walks through (Curse map 4's type 4, Champions map 64's type 2: no door in
+      the picture) - the engine right there, the cluebook drawing a door. Earlier notes: First look by eye: Curse 11 of its 18 marks on an S-hook (the rest an ordinary door,
+      plain walls, two on the map's outer edge), Champions 4 of 6 (2 ordinary doors). The script's own refusals not
+      counted in this - the game runs them.
+- [ ] Door code 2 (red, "Locked" in the Companion): an ordinary door in the cluebooks (no lock symbol in them).
+- [x] (v0.223.0; PM 0.20.0, app 0.10.0) The cluebooks' own map pictures, straightened, the party's arrow on them,
+      the areas' names (Cluebook Maps). Maps in the tables: PoolRad 17, Curse 7, Darkness 2, Champions 10, Knights 14,
+      Treasures 28 (Steam and GOG - the same scans).
+- [x] v0.260.0 (Tom, 2026-12-04, his RG DS: "That should have been done long before I announced the Android release
+      on Reddit!"): GOG Secret's and GOG Gateway's books - their own tables (Book::text false), the Steam rows carried
+      onto their pages (tools/cluebook/gog.py), the 1-bit pictures read (pdf::Image::bpc / invert); every map named.
+- [x] v0.260.1 (Tom, 2026-12-04: "open the cluebook to the right page instead of trying to OCR the contents"): GOG
+      Secret / GOG Gateway map keys - Sink::key_page, each map's key page from the Steam book's key places
+      (Book::keys_from / key_shift); the Android app opens the player's own book there.
+- [ ] Secret's 13 book maps of its big areas (Tom, 2026-12-04: "I count 32"; 18:09: "start on the Crevasses and
+      continue until you're finished with the Secret maps"): the Mines' 10 levels, the Ruins of Old Verdigris, the
+      Western / Eastern Crevasses. How they work (found 2026-12-04): one 16 x 16 map whose type-5 sides' step scripts
+      move the party across it (the square's event code - its index into the tables 9C84 ... 9DB1, which of them by
+      0x4C05 / 0x4C6B - gives the next tile square); the place is the script's counters 0x4CFD / 0x4CFE (x wraps at
+      99, as the book says) and the book draws the corridors by them, x unwrapped.
+      - [x] v0.261.0: the Western Crevasses (GEO3:80, its script 80) - play::big_pos (the counters, the laps counted
+        as x crosses 99 <-> 0, every way in at lap 0; a game read there: not known - the front end picks the lap its
+        picture draws), a Map row 255 x 92 on the book's page 37 (Steam) / the GOG scan's (carried), make()'s square
+        4 px and up for such maps. Found with the play simulator's BIGWALK (every side of every place, the encounters
+        marked done - BIGSET; places told apart by BIGKEY's words) and BIGPATH (real steps: the lap checked - 99 -> 0
+        and on to [144,82]); tools/cluebook/big.py fits the grid. The walk doesn't reach the north part (from [114,48]):
+        the book's own labels 11 - 18 lie on its lines by the same fit.
+      - [x] v0.262.0: the Eastern Crevasses (GEO3:82, script 82; the book's page 42, x 265 - 441: its ways in start
+        at laps 2 / 3 / 4 - BigArea::ways, from the script's first run) and the Ruins of Old Verdigris (GEO1:32,
+        script 32; the centre spread - a walled map, no coordinates printed: registered by the walk's refused sides
+        on its drawn walls, every walked square in a drawn room; 84 x 61 places, no wrap; its picture 16 px a square).
+      - [x] v0.263.0: the Mines' ten levels (Tom, 21:12: GameBanshee's maps and walking in game). Levels 1 - 8 run on
+        GEO2:48 (scripts 49: levels 1 - 4, 50: 5 - 8 - they don't load it: the lift's script 48 does), 9 and 10 on GEO2:49
+        (script 51); the level word 0x4C69; each level's lift at counters 50,50. The step script teleports on wall type 1
+        through tables picked by 0x4C05 (the level less the script's first) and 0x4C6B. BigArea::level / block - each
+        level's drawing its own block (201 - 210) from map_source. Registered by walks from each lift (playsim BIGWALK
+        on the right map; checked against GameBanshee's maps): 0.0 - 0.3 px off the drawn corridors, level 2 2 px (its
+        west end walks a few strays). GOG Secret (the original printed book) has Mine Level 1's map on Mine Level 3's
+        page (as a player found on VOGONS): no row for it there - the drawn map. playsim BIGFOLLOW: a wall-follower
+        walk, nothing restored between steps.
+      - [ ] The Western Crevasses' north-west: the walk (now with the block words kept - BIGWALK's init_script(true);
+        before, every probe cleared 0x4C00-0x4C1F, 0x4C05 with them) reaches it - all the book's events but the exit
+        [0,38] and the teleporter [68,27] - and runs up to 3 squares from the book's hand-drawn line there (its own
+        labels 12 [133,42], 14 [142,30] on the walked places): a local warp, or the arrow drawn on the nearest line.
+- [x] Cluebook gaps: Gateway's Steam pages are pieced from several pictures (strips) - put together;
+      Curse's other 9 maps,
+      PoolRad's 12, Darkness's quarters, Knights' 5, the Dark Queen's (HLIB) maps.
+      [Closed 2026-12-05: superseded - the pieced and part maps were put together 2026-11-28/29 (139 of 199 maps then,
+      Secret's big areas v0.261 - v0.263, the Dark Queen's 15 of 20 v0.239.0); what is left is the list below.]
+- [x] (v0.228.0) Maps drawn in pieces (Tom, 2026-11-28 19:15 - before the markers): Curse's Tilverton City and Thieves' Guild
+      are the halves of one 16 x 16 map (GEO2:1), its Sewers' Sections 1 - 3 the strips of another (GEO2:3, columns
+      0-5, 5-10, 10-16); "Curse has several of these partial maps ... figure out which ones go where". Found by
+      tools/cluebook/piecefind.py (every strip of a map against each page); a Map row a piece (x0, y0, x1, y1), make()
+      puts a map's pieces together into one picture, the margin's numbers the game's own; the name the piece's the
+      party is in. Curse: 6 maps from 16 pieces (GEO2:1, 2:3, 3:17 the Pit's two levels, 4:37 Dagger Falls' Dungeon
+      and Caverns, 5:50 Haptooth + the Dracolich's cave, 5:51 the Wizard's Tower's five levels) - 13 maps in all.
+      Showing a piece alone, larger: not built - the strips are the map's full height (or width), so in the square
+      room they come out no larger; only the Tower's small levels would gain (the maximised map serves).
+- [x] (v0.229.0) Pieces inside maps already shown (Tom, 2026-11-28 20:45 / 21:55): Curse's Shrine of Bane (Zhentil
+      Keep's blank corner, 0-9 x 8-15), the Grand Ruined Temple's Level 2 (Level 1's blank 8 x 8), Oxam's Tower's seven
+      levels round the Dagger Falls Dungeon (Level 2's stem at 11-12 x 0-2, apart from its body); every game reviewed
+      (tools/cluebook: a table map's squares whose walls the drawing lacks - missing; that region looked for on every
+      page; strips of each map left out, every page): Champions' Throtl Temple in Throtl (8-15 x 0-8) and Kernen Base
+      in Kernen Square (2-11 x 0-7), Knights' Cekos corner (13-15 x 0-4), PoolRad's Sorcerer's Island Level 3 in Level
+      2's map (0-6 x 0-6), Secret's Dungeon Levels 2 and 1 (GEO2:66's halves side by side - a map more).
+- [x] (v0.231.0) The rest fixed (Tom, 2026-11-28 23:00: "They need to be right, or the game will appear incomplete /
+      hacked together"): Pools of Darkness 2 -> 19 maps (the book's squares are 22 px at 100 dpi, not 20 - found again
+      at that size; names from the books' headings, its OCR put right); Secret's Dungeon Levels 3 - 6 (GEO2:65 - each
+      level's piece, Level 3's own corner inside Level 4's) and Temple of Tyr; Pool of Radiance's four Valjevo Castle
+      quarters, Valhingen Graveyard and Lizard Men Keep; Champions' Jelek, the Temples of Huerzyd and Duerghast, the
+      Throtl Catacombs (four pieces on its page); squares a book leaves blank that the game has walls in - the castles'
+      mazes, Huerzyd's foot, Kernen's corner, Manshoon's Tower's east - drawn by the engine from the game's own map in
+      the book's ink (a table row with page 0; Sink::map gives the engine the game's GEO block).
+- [x] (v0.233.0) "Solve those maps!" (Tom, 2026-11-29): 139 -> 153 of the 199 game maps. Drawn unwrapped (Knights'
+      Vingaard Keep across the map's edge), as pieces apart on a page (Pools' Tower of Marcus Levels 0 - 11, the
+      Overland Minis, Temple of Tyr's four parts, Zhentil Keep + Mulmaster; Secret's Dungeon Levels 10 - 7; PoolRad's
+      Valjevo inner tower, Nomad Camp; Champions' Gargath Keep's storeys; Knights' Fun House), Gateway's Port Llast and
+      Secomber (the second picture of a spread - Map::pic). Tools: wrapscan / wrapfind (CLUSTER=1) / autominis /
+      labelgrids / wallassign / ovp.
+- [ ] Cluebook maps not shown (46, reviewed 2026-11-29 with every tool, by eye): wildernesses and overland travel maps
+      (PoolRad 3, Treasures 13, Gateway's GEO6 10 - the book has no grid map of them); Curse's town dungeons and ruins
+      (the book's are bigger than and unlike the game's 16 x 16 blocks); Pools' Moander (GEO1:52 / 53 - its minis
+      matched only weakly, misregistered: left out), Limbo, the Domain, Arcam's Caves, Drow Slavers, GEO1:1; Knights' Graveyard, Voice Wood,
+      Temple of Takhisis (drawn unlike the game's blocks); PoolRad's Sorcerer's Island Level 1 (one half matches,
+      under heavy hatching).
+- [ ] **Portals and stairs** (Tom, 2026-11-30: Champions' Flying Citadel 5,15 E / 8,15 W and Curse's Teshwave ruins
+      (GEO6:69) - "the 'one-way doors' you have marked on the map aren't one-way doors, they're effectively
+      teleporters/portals to other places on that same 16x16 grid", and so in other maps of the series; the cluebooks
+      draw such a map as its real layout - Teshwave 24 x 15, the Citadel's Main Tower, tower levels and Second Citadel
+      apart). v0.250.0: `play::map_portal` - each door side's step script run dry (`Vm::probe(.., walk)`: prints
+      passed, a menu's first answer - the Citadel's "THERE IS A STAIRWAY HERE. DO YOU WISH TO GO UP?") that sets the
+      party's square; its words (up / down / stair) and NEWECL after it (an exit). Found: the Citadel 14 now (more as
+      the story opens the towers), Teshwave 56 (29 of them to 0,0 - the engine's step goes there too; to check in
+      DOSBox). Next: (1) the Enhanced Map/Party Display's symbols for stairs / portals / exits (mock-up to Tom first); (2) these
+      maps' cluebook pictures from their pieces - each region between portals matched on its page (Teshwave's square
+      ~17 px at 100 dpi, not 20; one region 0.91, the rest weak - the page's curve: per-region search with the warp);
+      the Citadel's 17 tower levels are alike boxes - placed by the stairs' chain (level n's up -> n + 1), the Main
+      Tower 0.57 at (610, -111) on page 25.
+- [ ] **Developer Mode** (Tom, 2026-11-30; v0.253.0 the engine's part - `play::dev_*`): checked in the playsim
+      (DEVTEST): Curse - on, 18 maps listed, the jump to Teshwave 9,10 E, a save refused by the fence, put back
+      (7,13 area 2 script 1 as before); PoolRad - on, 22 maps, refused, put back. Open: the Dark Queen's maps (HLIB) in
+      dev_maps; Secret's area for a block (a file's first area taken); Gateway's common ECL.DAX (the area in hand); No
+      Random Encounters skips every fight (scripted ones too) - Tom told; Walk Through Walls not yet walked.
+- [ ] **Maps laid out as the cluebooks lay them out** (Tom, 2026-11-30 09:39: "Let's try to lay out the maps the way
+      the cluebook has them"; stairs drawn as option A's rungs - up / down; no portal symbol unless the story calls it
+      a portal; paired letters only as a fallback). Tools: tools/cluebook/layout (README). **v0.252.0: Teshwave laid
+      out** - 15 regions on the book's page 25 (checked by eye); the Map row is the book's 24 x 15 grid, `cluebook::
+      Layout` (kLayouts, from layout/rows.json by maketable.py) puts each game square on it; the port draws the arrow
+      and its own map by it (PM). Left in Teshwave: the book's 2,7 - 2,8, its east room (21 - 23, 10 - 11) and the
+      low room (9 - 14, 12 - 13) - no region fits (the book and the game differ; another page?); g2 and g17 share
+      book 5,2 - 5,3. **v0.257.0: the Flying Citadel at the game's places** (Tom: "Game's places") - 13 pieces on page
+      25 (pieces_Champions_of_Krynn.json; tools/cluebook regfind-style fits, checked by eye: makemaps' picture beside
+      the game's map); the tower levels: three game boxes for all seventeen (script 96's tables 9C13 / 9C2B - the
+      stairs' squares - and its level / tower counts 4C05 / 4C06), named "Tower Levels" (one name for every level
+      - the table's names don't follow script variables); the 1st Sublevel's corridor 2,0 - 4,0 (the book's 8 - 10,
+      row 4; the game's 5,0 not drawn) and the Level 2 box got their grids from a neighbour's fit (piecewarp found too
+      few lines: pwarp_Champions_of_Krynn.json, a scratch file - a re-run of piecewarp.py needs the same). The rows
+      put into cluebook_tables.cpp by hand from maketable.py's output (a whole re-run differs: Pools of Darkness's
+      three added rows, the layouts' place). Next: the other packed maps.
+- [ ] Exits (Tom 20:14: a shaded square, key word "Exit"): the squares whose step leaves for another map. Tried
+      2026-11-27 (branch wip-exits: Vm::probe_exit - the arrival run (entry 1) and a step off the edge (entry 0, 0x7ED5),
+      words passed, menus' first answer, PARTYSTRENGTH / the surprise rolls followed; NEWECL / LOAD FILES of another
+      map = an exit): it finds none in PoolRad's Slums nor Curse's Tilverton - the way out there is something else
+      (PoolRad: the program's own edge handling, map.pool_edge; Curse: to trace which op a known gate runs). Next:
+      follow a known exit square's run op by op in the playsim.
+- [x] v0.241.0: the maps' keys (the words) for the Dark Queen (tools/cluebook/legend2.py, keys.py; keys_<game>.json).
+- [x] v0.242.0: Pools of Darkness's and Champions' keys (the Map Locations layout); their sections not joined to a map
+      by name (Pools: Limbo, the Huts, the Way House, Descent to the Depths, the Web Dimension minis, Moander, Cave of
+      the Beholder, Dark Phlan; Champions: the two Citadels) to be joined by hand (keys.py MAPS) once their maps are
+      known. A few entries still run on into the next (the text layer's number lost at a column's top).
+- [x] v0.246.0: Death Knights', Pool of Radiance's and Treasures' keys (Steam editions). Knights' Graveyard,
+      Dulcimer, Voice Wood, Shipwreck, Cursed Village and Father of Trees have keys but no map in the table yet.
+- [x] v0.247.0: Secret's, Curse's and Gateway's keys (Steam); the GOG books are the same scans and get them too.
+- [ ] Keys read but not shown, no map in the cluebook table yet: Death Knights' Graveyard, Dulcimer, Voice Wood, Shipwreck, Cursed
+      Village, Father of Trees; Curse's Oxam's Tower Levels 3 - 7, Shadowdale; Pools' / Champions' sections not
+      joined (above). GOG Secret / GOG Gateway: no text layer and no maps (our own wording when their maps come).
+- [ ] The markers (Tom, 2026-11-28): a matrix of our own in this repo - game, map, area name, square, marker number
+      (no legend text: the scan reads each numbered entry's words from the player's PDF, as the names; our own short
+      wording only for the editions with no text layer). Positions: tools/cluebook/markers.py - the book's own digits
+      learnt from the pieces tesseract reads alone, every piece matched against them (Champions' map 80: 26 found,
+      about 4 in 5 right - a two-digit number whose second digit touches a line reads as its first); still to do:
+      check each map against its legend's numbers, then the matrix, the scan's legend reading, the key views.
+      **The design (2026-11-28)**: the matrix holds, per edition and map, each marker's number, its square(s) AND the
+      boxes on the book's pages where its entry's words are (page, x0, y0, x1, y1 - positions, no words); the scan
+      reads the words inside those boxes from the player's own PDF (pdf::TextReader, as the area names), a fix table
+      for misreads. Boxes found by tools/cluebook/legend.py (pdftotext -bbox-layout's blocks in reading order: a
+      section's MAP LOCATIONS heading, then entries 1, 2, 3 ...) - first run on Steam Champions: the run-of-the-mill
+      sections come out whole (Southern Outpost 26 of its 26+), but the text layer loses or splits numbers ("1 0",
+      a lone "0" for 10, a 6 or 7 gone), the map pages' KEY blocks and page numbers get in - so each book's result is
+      checked by hand and its gaps put right in the matrix. Then: the front end sends the marker under a tap, the
+      app shows its words; the handhelds' Key view (Map > Key > Party). Tom, 2026-11-28 12:39: a phone's map too
+      small to read the markers - the app's maximised map (APK 0.15.0) first.
+- [ ] Tom, 2026-11-27 20:14 (mock-ups): no legend under the map (Locked / Secret / One-way words gone - the symbols
+      say it); an entrance to another area a shaded square, key word "Exit"; markers' numbers in their squares, the key
+      a Companion view of its own on a handheld (Map > Key > Party), on Android a tap on a marker its text, elsewhere the
+      whole key; the cluebook pictures straightened (the scans curve near the binding), the arrow by that grid.
+- [x] (v0.222.3) One-way doors (Tom, 2026-11-27 18:05: NOT "concealed doors" - he misspoke. 19:46: a concealed door is an
+      ordinary door hidden by something - a tapestry, a curtain; a secret door is built to blend in. The cluebooks name
+      none; the map data can't tell one from a secret door.
+      They open from one side only, are often seen only from that side,
+      and there is no way back): in the maps, a side passable from one square (door code 1, a few 2 / 3) whose twin
+      on the next square is solid (door 0) - Pool 90, Curse 139, Secret 48, Darkness 111, Champions 58, Death
+      Knights 46, Gateway 73, Treasures 100 sides (Steam; the map's wrap counted). Drawn (Tom, 2026-11-27 17:58):
+      half a normal door on the side it is entered from, an arrow pointing away from the wall on the side it comes
+      out - mock-up to Tom first. Codes 2 and 3 stay one red on the map (Tom). 18:05 (Tom): the S turned 90 degrees
+      on an up-and-down wall; every door leaves a little wall at each end (the half door shows as half); 18:06 / 18:08
+      an archway's wall ends get serifs, a pixel of wall clear of the corner; 18:13 the party arrow balanced (a pixel
+      clear of each wall, a two-pixel tip in an even room). Built: viewer.cpp draw_map_grid; the port's panel.cpp. Door codes: 2 locked (Bash by strength, Pick Locks, Knock), 3 a harder lock (Bash only at
+      18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
+
+## Done
+
+### Closed in the review of 2026-12-05
+- [x] Death Knights play-through (started 2026-11-23; the Project's claude/playthrough_knights.md): the Champions
+      winners imported; Gargath outpost done (the commander, the burial, the patrol, Ayn, the dread wolf and the
+      snakes - Charm Snakes cast by the script's question), out by the west gate onto the overland. Kalaman (the bazaar's
+      ambush: the party trained to 10th by the Trainer first), Vingaard (the dream merchant, Sir Thom's dream), the
+      High Clerist's Tower, the Dragon Pit, Vingaard's second trail (10 red doors to 11,15), Kalaman's second visit,
+      Cerberus, its graveyard and the crypt under it. Engine faults found: v0.214.4, v0.214.5, v0.214.6, v0.214.7.
+      [Closed: Ending reached 2026-11-24 (the Project's claude/playthrough_knights.md, steps 11-12): Soth's fight won by WINFIGHT after the party lost it on every seed on Quick, then the Rod's ending and the council at the High Clerist's Tower - the original's script has no end program after it. Ticked in the TODO review of 2026-12-05.]
+- [x] SPEC 12 wants a line for Training Every Class (SPEC 6 has it); the CYD Project copy of SPEC / TODO: the CYD session syncs.
+      [Closed: SPEC 12's training sentence corrected (it still said one class a hall in seven games) and Training Every Class named there - 2026-12-05.]
+- [x] **Character Editor in the PortMaster and Android repos** (Tom, 2026-11-29: step 3 the PortMaster chat's, step 4
+      the Android chat's): their pages on play::edit_* (docs/character_editor.md), and their scans calling
+      play::prepare_game for every game found (v0.245.0, Tom OK'd: the item catalogue and Secret's save folder made
+      by the scan, nothing on demand; play::game_prepared for a folder scanned before).
+      v0.248.0: `edit_choice_word` (a Choice field's words for a front end's list - the Android app's Condition
+      drop-down, PM 0.37.0 / app 0.27.0: the Android page built; PortMaster's 0.35.0).
+      [Closed: Both built: the PortMaster page (PM 0.35.0) and the Android page (app 0.27.0, PM 0.37.0); their scans call play::prepare_game (PM's PMPREP mark). Checked in the PM repo's main.cpp, 2026-12-05.]
+- [x] v0.210.8 (Tom, 2026-11-18: "Check the other games spells and memorizations. Don't leave anything
+      out."). Every game's memorize screens run side by side in DOSBox and the engine (save A with the
+      memorized spells cleared, every caster: lists, counts, Next / Prev, the list before memorizing, the
+      question, Rest). Fixed: (1) the Dark Queen's god-given spells couldn't be memorized at all - now a
+      cleric's (god 4 three, god 6 none, else one, DQK.EXE 0x44AD8), on a "Special :" line after Magic-User;
+      its question "spells OK? Keep Exit" (was Yes No); (2) a special's rest time: Champions / Death Knights
+      count it as 1st level, the Dark Queen by its own table (57 4th, 59 2nd, 61 3rd, else 1st - DQK 0x6CC9;
+      DOSBox 6:45 / 4:15) - it was 0, so Rest did nothing for a special alone; (3) Next goes no further than the
+      last full page and Prev shows only past the list's first heading, every game (DOSBox: Curse, Darkness,
+      Treasures, Champions - the last page was a lone line before); (4) Curse, Secret, Gateway, Champions: the
+      list to memorize first with Exit alone, joined "*SLEEP (3)", then "Memorize these spells?" in yellow
+      (PoolRad's unjoined, as its original); Darkness / Treasures: "spells OK? Keep Exit" as Death Knights';
+      (5) Curse's memorize window: the bar at row 16, the name on row 18, "can memorize:" under it; Secret's
+      bar at row 16; (6) Curse's camp: its picture (PIC 29) and "The party makes camp..." (the word's address
+      was 4 bytes off), its treasure picture PIC 1 (coab's LoadPic, as PoolRad's); Gateway's camp words too.
+      Same as the originals already: every caster's spell list and counts in all nine games (PoolRad 4,
+      Curse 3, Secret 2, Darkness 5, Gateway 2, Treasures 4, Champions 2, Death Knights 3, Queen 5 casters),
+      Rest memorizes in all nine. Differences left on purpose: the highlight starts on a list's first spell
+      (the originals' last - SPEC 12). Claude, open: the Dark Queen's spell lists scroll a line at a time with
+      a scroll bar and 10 rows, no Next / Prev (the engine pages with Next / Prev - its other lists too; a
+      question for Tom below); the item / shop lists' Next likely clamps the same way (coab's shared list
+      routine) - not changed, not checked; navcheck's "Save Which Game" N3 (Curse, Secret) fails before and
+      after this change - to look at.
+      [Closed: Its open points closed 2026-12-05 (v0.264.2): the Dark Queen's scroll-bar question answered by v0.210.9 (Next / Prev in every game); the item and shop lists now stop at the last full page in every game (coab's menu_scroll_page, the list routine the spell lists share); navcheck's Save Which Game N3 was the check's own false alarm, fixed in v0.211.5 (navcheck Curse / Secret / Champions / Queen 0 failures, 2026-12-05).]
+- [x] v0.210.7 (Tom, 2026-11-18 13:43: "Fix the special spell slots, and test the other games ... magic items,
+      classes, Gods, whatever ... verify ... compared to DOSbox"). Fixed, from each original's code: (1) the
+      specials (spells 101-107, "Special") of Champions and Death Knights - a cleric's, god 4 three, god 6 none,
+      any other one, less those memorized (Champions GAME.OVR 0x1AD6E, Death Knights 0xEBFC): listed, counted
+      on their own "Special" line, memorized (they couldn't be before); (2) Death Knights' moon extras take a
+      magic-user spell of any level, counted over levels 1-8 (0xF600 / 0xF180; Champions' stay levels 1-5);
+      (3) a load learns the spells the classes give, as the originals' load does (Champions' KAL: Resist Cold
+      in the original's list, not in the engine's); (4) the Ring of Wizardry by each game's code - none in
+      Death Knights (its slots routine 0x365E8 doubles nothing), the Dark Queen only the first ring (DQK.EXE
+      0x624A9); Curse / Champions / Gateway levels 1-3, Secret / Darkness / Treasures / Queen the 5th (as
+      before). Checked: DOSBox against the engine on the memorize screens of Death Knights' Celeste and
+      Champions' KAL (memorized spells cleared - CLEARSAVE): lists and counts identical; the stored slots of
+      every character in every game's saves against the engine's own reckoning (RULECHECK: 0 slot differences,
+      nine games); behave levels (slots by class, level, Wisdom / Intelligence, against the programs' tables);
+      saveload 0 problems (nine games); host tests. Not checked in DOSBox: the Dark Queen's memorize screen
+      (its new Bonus line), Darkness's / Treasures' "spells OK?" list (Death Knights' family). [2026-11-29: a new
+      Krynn cleric gets the god's specials in its book at creation - Champions, a human cleric of Mishakal made in
+      DOSBox (Memorize: Special Remove Curse, Bless, Charm Person; 1st Bless, Cure Light Wounds, Detect Magic,
+      Protection from Evil, Resist Cold) and in the playsim (CREATE=6,0,0,3,0: book 1 3 5 6 8 104 105 106) - the
+      same.]
+      [Closed: Its DOSBox gaps checked 2026-12-05 (v0.264.2), the original beside the engine on the same saves (memorized spells cleared): Darkness's Dominic and Paine, Treasures' Mellia - grimoire, pages, counts and the "spells OK? Keep Exit" list the same; the Dark Queen's Lenduira / Maigureigne - the Special and Bonus lines right, but its screen lacked the original's two sunk boxes, its spells sat a column too far right and the caster's name was pink in camp (fixed). Found and fixed in all three Krynn games: a god's special is memorized once - the originals' grimoire drops it once picked (Champions' KAL, Death Knights' Neacail, the Queen's Maigureigne: Remove Curse gone, two specials left); the engine let one be picked three times. Every game checked (Champions, Darkness, the Queen): No / Exit on the question shown as Memorize opens drops the waiting spells and opens the grimoire (the engine went back to the magic menu). Death Knights' memorize window has the bar at row 16 (missing).]
+- [x] v0.210.4 (Tom, 2026-11-18 11:10: with v0.210.3 the 5.0"'s music is right, but taps "do not
+      seem to land at all. Then they land all at once"): v0.210.2's full drive on the I2S pins taken
+      out again (GPIO 17 / 18 beside the touch's I2C 19 / 20 - the likely cause); the touch reset stays
+      RST only (LovyanGFX's own config for this pin layout, Sunton 8048S050, does the same). Tom: taps on
+      the 5.0" - at the title with the music playing and after it (in the 3D view); and the music still
+      clean? If taps are still late: only while music plays, or always?
+      [Closed: Superseded by v0.210.6 (the item kept for Tom above) - 2026-12-05.]
+- [x] v0.210.2 (Tom, 2026-11-18: Death Knights' / the Dark Queen's AdLib intro music "harsh static"
+      on the 5.0", fine on the 3.5"): the GT911's reset no longer drives GPIO 18 (the touch's INT is
+      the NS4168's LRCLK; the old reset's INT sync likely left the touch chip driving the line against
+      the clock - the maker's FNK0115Q sketches never drive it), the I2S pins at full drive. Tom, on
+      the 5.0": (a) the intro music of Death Knights / the Dark Queen; (b) taps still land (the chip
+      may now answer at 0x14 - the serial line's "[touch] GT911 at 0x.."); (c) did Hit / Miss / the
+      step sound right before this build? If the music is still static: does it change while
+      touching the screen? (The 4.0" S3 - the same 16-bit music path - plays it perfectly: Tom,
+      2026-11-18; so the 5.0"'s static is its own wiring.)
+      [Closed: Superseded by v0.210.6 (the item kept for Tom above) - 2026-12-05.]
+- [x] For the PortMaster session (v0.209.1): play::Options `coin_exchange`, `oil_burns` (Enhancements now,
+      `rules::enh`); kAdndItems is PoolRad's Flame Tongue only; Coin Exchange's old bit 0x20 is free.
+      [Closed: The port has both lines (Coin Exchange, Flasks of Oil - PM main.cpp MCoins / MOil), checked 2026-12-05.]
+- [x] **PortMaster port, Save Slot Info (v0.207.0)**: the port defines
+      `plat::file_time` (stat + localtime: "Nov 17 2026 09:41 PM") so its
+      saves show their time; `play::set_side_panel(true)` when the Companion
+      stands beside the game (wide panels) - the party then shows in it
+      (`play::saves_shown()`: its Party view), else in the game screen's
+      right half; the Settings line Save Slot Info (Options::save_info).
+      For the port's session when the pin moves.
+      [Closed: Done in the port (PM 0.11.0 - plat::file_time, set_side_panel, the Settings line), checked 2026-12-05.]
+- [x] Try v0.196.6 (Tom, 2026-11-11: "my characters ... fail to ready
+      their missile weapons and charge into melee"): Quick with Missile
+      ticked now readies a loaded bow / crossbow / sling whenever no foe
+      is next to the character, at every step of its turn. Found: the
+      originals (and the engine until now) choose the weapon once, at the
+      turn's start, and by a rating that keeps a much better sword over
+      the bow - so a fighter who started its turn next to a foe walked on
+      to the next one sword in hand. Your save F's fighters (+5 bows,
+      arrows readied) shot in every test fight from it; tell me where it
+      still happens (thrown things - darts, oil, holy water - stay by the
+      games' rating).
+      [Closed: Superseded by v0.218.0 (Quick's weapon by its expected damage - the item kept for Tom above) - 2026-12-05.]
+- [x] "Game Enhancements" (Tom, 2026-11-01: "We may need to have another
+      toggle/list in addition to Game Fixes ... I'll think about that"):
+      should additions like Pool's camp Fix get a list of their own
+      beside Game Fixes? Meanwhile Camp Fix sits with the comforts
+      (Settings key Camp Fix, features.h CYD_CAMP_FIX). Don't ask again -
+      Tom's to decide.
+      [Closed: Answered by Tom's menu tree (v0.209.0, 2026-11-17): the Enhancements page beside Game Fixes and the AD&D 1E Rules; Camp Fix is an Enhancement - 2026-12-05.]
+- [x] Try (2026-11-06, not pushed yet): Cheats - Trainer (the game's
+      training hall party menu: Train any class free, Modify on anyone)
+      and the Max Hit Points switch (Cheats tab or Settings, off by
+      default: training's hit dice at their highest). The Trainer's Modify keeps a trained character's own hit points as
+      the highest allowed when the game's bound (made for new characters)
+      is lower (Claude's choice, v0.169.0).
+      [Closed: Pushed long since and used all through the play-throughs (the Cheats page since v0.209.0) - 2026-12-05.]
+- [x] Try (2026-11-06, not pushed yet): fights at game speed 0 - the
+      engine waited 0 as 4 everywhere; now 0 waits nothing, as the
+      originals (playsim: Curse's test fight 116 s -> 11 s, Pool's 181 ->
+      9 s). A new game starts at 4 (Pool 1), a saved game at its own.
+      [Closed: Pushed long since; the fight's pace is the Speed option's (Tom, 2026-11-10) - 2026-12-05.]
+- [x] Pool's journal references (2026-10-31 fix): tap **Rescan** once
+      (JOURNAL.DAT gets the 18 City Hall proclamations), then try the
+      City Hall's postings, a tavern tale and the cabinet's "ENTRIES 23
+      AND 14" (Back shows the second). If tavern tales still show only
+      "Read Tavern Tale N ...": is the card's Pool the GOG or the Steam /
+      SNEG release? (SNEG's journal comes from the Gold Box Companion,
+      which has no tales or proclamations.)
+      Answered (Tom, 2026-10-31: SNEG Pool on the 5.0" S3 - a tale said
+      "unknown edition"): the next build reads the SNEG PDF's own text.
+      [Closed: Answered (Tom, 2026-10-31) and done: the SNEG journals' text read from their PDFs (2026-10-31 on) - 2026-12-05.]
+- [x] SNEG journals from the PDF's text (2026-10-31, not pushed yet): start
+      the board once (it shows "Preparing Journals" and reads each SNEG
+      journal PDF - a minute or two each; or tap Rescan); then in Pool:
+      a tavern tale, the City Hall's proclamations, and the Game menu's
+      Journal PDF tab (the book as text, Prev / Next through the pages,
+      Zoom = text size). Also Curse SNEG's tavern tales. Send Logs if
+      the scan log says the text couldn't be read (memory).
+      [Closed: Pushed long since (the Steam journals' text, its fixes v0.221.x) - 2026-12-05.]
+- [x] The 5.0" boards (`TTB-CYD-GBGE_5.0in_Capacitive_ESP32-S3`, the
+      FNK0115Q first; then the Hosyond - its back / box against the
+      Freenove's): (1) the picture: 640x480 in the middle, black bars at
+      the sides, colours right (red / green / blue blocks in Settings -
+      if red and blue are swapped, Swap Red/Blue fixes it; say so and
+      the board's default changes), no flicker or shifting (also while
+      saving and in a fight); (2) touch: taps land where the stylus is,
+      in both Rotate 180 settings, light taps seen, nothing from the
+      bars; (3) the brightness slider dims the backlight (or only on /
+      off?); (4) sound: Hit / Miss and the step sound, whole, and touch
+      still fine while sounds play (the touch's INT pin is also the
+      amplifier's LRCLK); (5) the serial line (115200, the CH340's port)
+      shows "[lcd] whole screen doubled ... us" and "[touch] GT911 at
+      0x.., 800 x 480" - send those two lines; (6) Send Logs after a
+      fight.
+      [Closed: Superseded: the 5.0" was tested by Tom (2026-10-31, marked tested) and its later questions have items of their own - 2026-12-05.]
+- [x] Flash the latest build and play a fight-heavy session on the 4.0"
+      and the 3.2"; then Send Logs. What to look for: room left in fights
+      (MEMORY.TXT), Hit / Miss sounds all through a fight, whether drawing
+      feels slower with the 4-bit screen (v0.87.0).
+      [Closed: Superseded (v0.87.0's check; the boards have been played on through every game since) - 2026-12-05.]
+- [x] The 4.0" S3: does sound play (the codec, v0.103.1)? (Send Logs
+      after a fight.)
+      [Closed: Answered: Tom, 2026-10-16 (Step and the other sounds work) and 2026-11-18 (the 4.0" S3 plays the music perfectly) - 2026-12-05.]
+- [x] Try the items with the ITEMTEST characters (sent 2026-10-12 as
+      ITEMTEST_characters.zip: Curse's six in its SAVE folder, Pool's five
+      beside its SAVGAMA.DAT; what each carries in ITEMTEST.txt) and
+      report what doesn't work as in the originals.
+      [Closed: Dropped - as Tom did Gateway's (2026-11-29: "I'm not doing that"); Claude's item checks stand (behave items, every item of every game, 0 failures) - 2026-12-05.]
+- [x] Try Quick Actions (2026-11-09, not pushed yet; SPEC 11): the Game
+      menu's Quick tab (Exit Game is a narrow two-line key now) - since
+      Tom's note the same day an engine page on the whole screen (names
+      down the left, NPCs marked; the chosen one's switches as keys with
+      boxes and full words; what the last tapped does under them; "?").
+      Check it reads well on both sizes and the 5.0"; tap a name, flip
+      switches with the stylus (each lights as it touches); the "?"; a
+      fight: set a fighter to Melee off (it guards beside a foe), Move off
+      (it holds its square), Guard off (its turn just ends), a cleric to
+      Turn Undead off, someone to Bandage First (a dying friend bandaged
+      first thing in its turn), then Quick; the switches follow a
+      character into another save / the next game (QUICK.TXT on the card,
+      readable). Settings - Quick Actions off hides the tab and plays
+      Quick as the originals. Also new (a fix, round 12): the computer
+      (Quick members, NPCs) bandages in its move step as the originals,
+      not first thing; PoolRad's never bandages.
+      [Closed: Pushed long since and used through the play-throughs; Tom's later Quick notes (v0.196.x, v0.218.0) have their own items - 2026-12-05.]
+- [x] **PortMaster port, Character Info (v0.211.0)**: `play::Options::add_info`
+      (on by default) wants a Settings line under Enhancements there.
+      [Closed: The port has the line (MAddInfo), checked 2026-12-05.]
+- [x] Curse play-through (Tom, 2026-11-16; the Project's claude/playthrough_curse.md; Tom's
+      tactics: a line, the best-armoured on the corners, casters behind, missiles for all,
+      Sleep / Hold Person / Stinking Cloud, focus fire). 2026-11-17: Tilverton, sewers,
+      hideout, wilderness, Hap (patrols / barn counts checked), the Dracolich Cave (Silk's mark,
+      Crimdrac) and the Wizard's Tower's roof done; next: the tower's floors, Yulash.
+      2026-11-19: through Yulash, the Pit, Zhentil Keep, the Burial Glen and the Myth Drannor
+      ruins to Tyranthraxus's door in the Grand Ruined Temple.
+      Open questions found on the way:
+  - [x] The final battle - WON 2026-11-19 (Tom: cheat - the save given the walkthrough's items,
+        stats and spells; then "Kill the priests first": both casters' wands at the high
+        priests). The ending (PROGRAM 8) played through to "You have won!" and the party menu.
+        Curse's play-through is complete.
+  - [x] The Scroll of Prot. Paralyzation (the PortMaster session, 2026-11-27): it DOES give an effect -
+        0x6D - in the engine as in the original (DOSBox: readied, Used in camp, saved - the character's
+        .FX file has the same new entry, 6D 00 00 06, in both; Used unreadied: nothing, in both).
+        What 0x6D does (Curse GAME.OVR: handler table DS 0x6FC0 + 4 x effect, 0x6D -> 0x1208B ->
+        0xFF00): it cancels an effect 0x34 (paralysed) being given through the add-with-event routine
+        (0x37302, event 9) - the spells' path; a monster's paralysing touch (effect 0x43's handler
+        0x11395: a save, then the plain add 0x36412) is not stopped. The engine: Curse's
+        mon.no_paralyze = 0x6D, checked in `resisted` (spells) only - the same.
+  - [x] (2026-11-27) The drow gear vanishing on the way to the overland (the play-through's open question): the
+        original's own - Curse's scripts DESTROY ITEMS the drow mace / chain mail / long sword (types 0x5E / 0x60 /
+        0x61) at the way out, "YOUR DARK ELF ITEMS FADE AWAY IN THE SUNLIGHT." (ECL5 blocks 48 / 53; ECL4 34 / 37 the
+        chain and sword). The engine runs them.
+  - [x] The Cheats tab at Curse's travel menu and menu-only towns too (Tom, 2026-11-16) -
+        v0.204.0
+  - [x] (2026-11-27: the script's own - ECL5 block 51 0x9387-0x940C reads the challenger's figures (op 0x2A) and
+        rolls d100 against them, a non-caster at a 5-point handicap: a fighter can win by the dice, in the original
+        too; the engine runs the same script) Curse's sphere duel in the Wizard's Tower: a fighter (Aldric) won it though its text
+        says only a mage controls the sphere - what decides the outcome in the original?
+  - [x] Tom: the big Curse fights - answered (2026-11-16): take every item, sell plain ones and
+        identify the high-priced (the Merchant cheat), give magic items to who uses them best,
+        Modify the party (the Trainer cheat), go in at full strength; a smarter driver (drv3.py).
+        Dracandros's courtyard won so. Auto Join on take - v0.205.0.
+  - [x] (2026-11-27: byte_1D8AA is coab's can_draw_bigpic - a drawing flag; PROGRAM 9 camps, then EXIT (coab
+        CMD_Program): the square's script runs again at the next step, as the engine) DOSBox: after the Thieves' Guild master's PROGRAM 9 camp the engine runs his speech
+        and the fight at the party's next step (4C17 = 1); the original sets byte_1D8AA = 1
+        there - does it run the square's script at once after the camp?
+  - [x] v0.220.0 (the PortMaster session, 2026-11-26): the Girdle of the Dwarves cutting Thorin's
+        hit points 56 -> 40 is the ORIGINAL's - seen in DOSBox with a PoolRad dwarf fighter 8
+        (Constitution 16, 56 hit points; THORIN.CHA made from a PoolRad .CHA) added by Add
+        Character - Pool, the Girdle traded from Travis and readied: Constitution 17, 40 hit points;
+        the engine the same from the same file. A character CREATED in Curse gains as it should
+        in both (a new dwarf fighter +5; stock Travis 34 -> 36). So: Game Fixes' Imported Hit
+        Points (`kFixImportHp`, Curse, on by default) - no former class: every level counted
+        (the same test 64; NOFIXES=1 40). Host test in test_dax (fix off / on). Not checked: the
+        ioun stone (same routine), an imported character taken on to Secret.
+  - [x] v0.221.0 (the PortMaster session, 2026-11-26): Curse's dwarf poison save 14 vs PoolRad's 10 -
+        the ORIGINAL's sum (Curse GAME.OVR 0x3B654: the bonus ADDED to the number; 0x36382: the save made
+        when roll + changes >= the number), a bonus that hurts. Game Fixes' Poison Save Bonus
+        (`kFixPoisonSave`, all but PoolRad, on by default) takes it off the number instead (PHB pp. 15,
+        17). behave classes checks both ways. Read in Curse's code only - the other games' sums are
+        the engine's earlier readings ("as the games do"); the fix turns whatever the engine added.
+  - [x] v0.221.11: Curse's camp on the travel map (seen 2026-11-19, outside Zhentil Keep): the camp is drawn over the
+        map with no party list, so View / Drop act on the first member only - the player can't pick anyone
+        else there. DOSBox: does the original's travel camp show the party list (as Death Knights' PROGRAM 9
+        camp does, v0.210.1)? Then the same for Curse.
+  - [x] (not reproduced here, 2026-11-27: seed 11 fight 0 ends cleanly with this repo's save A - no LEDERA in it - and
+        150 more Curse fuzz fights, seeds 11-16 x 25, 0 rule breaks; the port's games folder had another save) (2026-11-27, the PortMaster session) fightfuzz Curse seed 11, fight 0 (FUZZONE=0; two salamanders): "!! RULE R10"
+        - past round 120, no attack since 65, LEDERA and a fleeing SALAMANDER left; the same before v0.221.12 (not the
+        aim change). Why no 15 rounds' end there?
+  - [x] v0.222.2: Add Character lists 48 entries at most (a save folder with many slots hides some) - now 128, the
+        list's block on the heap only while the party menu needs it (gone at Begin / make_room; Data 1.5 KB smaller).
+        Checked: playsim, Curse's save folder with 76 .GUY files: 81 entries listed (was 48); behave toggles E3.
+  - [x] v0.221.12 (the fight's aim below). (2026-11-26, the PortMaster session, the original in DOSBox with the engine's save - the playsim's GIVE: in camp,
+        Use on a Dust NOT readied does nothing one can see, the list stays; readied, Use takes it - gone from the
+        list, nothing said. So "nothing happened" is the original's own for an item not readied. Not tried: in a
+        fight; whether Mira's was readied.) Curse's hideout leader fight: Mira's unidentified Dust (Dust of Disappearance) - Use in the
+        fight left the items list up and nothing happened; what does the original do?
+        2026-11-27, the engine in a fight (playsim, save A's tavern fight, FIGHTOPS View Items Ready Use): readied, Use
+        takes the turn - "MATHEW uses an item", then each member "is invisible" - the dust works there. So Mira's
+        "nothing happened" fits a Dust not readied (as in camp, the original's own). Still not seen: the original's
+        fight (no fight save for DOSBox here). The playsim's fight loop now goes on while a fighter's View is open
+        (it ended there and read the parked 3D view - a crash of the harness only).
+      [Closed: COMPLETE 2026-11-19 (the final battle won, the ending to "You have won!"); its two open questions moved to Claude's list - 2026-12-05.]
+- [x] Game speed (2026-11-06): the rest messages' pause - DONE v0.196.2:
+      the game delay, read in PoolRad's and Curse's rest routines (SPEC
+      12 "Game speed"; the later games taken as the same); Gateway's / Treasures' /
+      Dark Queen's letter wait and game delay - READ 2026-11-29 (DQK.EXE):
+      its Delay(ms) (0x108BA) counts its own 72.8 Hz ticks (the timer chip
+      set to 0x4000 at 0x1762D, counter DS 0xCDA6; ms x 72 / 1000 ticks,
+      the remainder a random round-up) - the letter printer waits
+      Delay(speed x 3) after each letter while DS 0xAE65 is set (0xCE96 /
+      0xCF4E / 0xCF98), the game delay is Delay(speed x 100) (0xD369;
+      speed = the game block's byte 0x12): both as the engine has them.
+      [Closed: Both parts done: the rest pause (v0.196.2) and the Dark Queen's letter / game delays read 2026-11-29, as the engine has them - 2026-12-05.]
+- [x] Cheats' Trainer / Max Hit Points (2026-11-06): playsim-checked in
+      all nine games (TRAINTEST / MODTEST / MAXHP); the Cheats tab's two
+      columns of keys (5 keys) only built, not seen on a board.
+      [Closed: Superseded: the Cheats tab became the Cheats page (v0.209.0, v0.256.0); seeing it on a board is part of the Character Editor's item - 2026-12-05.]
+- [x] Cheats tab (2026-11-01): checked in the playsim for Pool, Curse,
+      Secret, Darkness, Treasures, Gateway, Death Knights (Healer /
+      Merchant / Sanctuary) - Champions since v0.212.1 (its outposts' menus; used all through its
+      play-through) - the Dark Queen's too (2026-11-29 review: the Healer / Merchant / Trainer / Sanctuary used all
+      through its play-through, 2026-11-25..27; the Merchant's factor 16 is every game's by Tom's choice -
+      2026-11-01, the goods' own prices). The 320x240 / 480x320 tab
+      and keys only built, not seen on a board (QEMU has no screen).
+      [Closed: Superseded: the tab is gone (the Cheats page, v0.209.0); every game's cheats used through its play-through - 2026-12-05.]
+- [x] Rule tests (2026-11-01; CLAUDE.md "Rule tests"): the fight checker
+      (R1-R12), `fightfuzz` and `behave matrix` run clean on all nine
+      games. Fixed from them: cornered fleeing fights where it stands
+      (Pool part 16's open (c), the endless mummies), the to-and-fro
+      flight, no morale test while fleeing, items / spells / Turn Undead
+      before a flight, the free attack's hold, moves below 0, Champions'
+      Fire Shield question, casts not putting off the no-attack end,
+      Quick under fear + berserk; Game Fixes: saves below 0, a step
+      taken held. Round 2 (2026-11-01): confirmed in every game's program
+      (Secret, Darkness, Champions, Gateway, Treasures, Death Knights,
+      Dark Queen): only an attack resets the 15 rounds (the one writer
+      of the limit past the fight's start), the fleeing turn's shape
+      (moralFailureEscape's third back-step). Fixed: panic for a turn
+      only (each game's FleeCheck clears it first) and "is forced to
+      flee" in every game; the morale test's moves with haste / slow and
+      Curse never below 0; a lightning bolt bouncing between two walls
+      for ever (the fight hung - Darkness, all games); Dark Queen's
+      Entangle 0x1B / Power Word Stun
+      0x6A (Death Knights' 0x06 for both is its program's - effect 6 is
+      held there); Game Fixes: Protection from Evil's -2 to hit, a save
+      never worse a level up (paladin 8th, Darkness's / Treasures' thief
+      19th). The lich's 104 / 81: its MONCHA record as stored, DQK's
+      LOAD MONSTER copies it (R6 lets it stay). Added: the matrix's
+      weapon immunities, images / displacement, morale, spells on every
+      status; `behave levels` (classes to their last level, Wisdom
+      bonus, money sums, camp cures) and the monkey's party checker - all
+      clean on the nine games. Open: (1) R10 still flags all-Quick
+      stalemates the rules allow (Queen's chromatic dragons nothing in
+      the party can hurt) - not bugs, the player would act; (2) not done
+      yet: shops' buy / sell / Id prices against the originals, treasure
+      sharing by the rules, encumbrance and movement, wands / scrolls /
+      potions' use outside fights, poison / disease clocks over a rest,
+      level drain and Restoration in the later games.
+      Round 3 (Tom, 2026-11-01: "did you check if they were correct?"):
+      `behave levels` parts values / multi check every value at every
+      level against each game's own program tables (scratch oracles
+      oracle_lv_<game>.txt from lv_oracle.py) - single classes (Krynn
+      gods / robes / orders too) to their last level: THAC0, saves,
+      attacks, hit points (dice, Constitution 18 / 16 / 12 / 5, past the
+      hit dice), slots by Wisdom / Intelligence, thief skills by
+      Dexterity, experience, last level; multi-classes a class at a time.
+      Clean on the nine games. Fixed (Game Fixes): thief skills below 0
+      (wrapped to 251%), the Dark Queen's empty save rows past 18th, its
+      hit points (signed, at least 1), the Krynn paladins' hit points.
+      [x] Curse's / Gateway's / Pool's multi-class hit points (the
+      Constitution for every class held, never the fighter's 17+ bonus) -
+      decided by Tom 2026-11-06: each class's hit points as a single
+      class's, summed, divided by the classes - Game Fixes, every game
+      (`create::multi_hp`, SPEC 12; after v0.170.1). Max Hit Points at
+      creation too (Tom, 2026-11-06). Not in round 3: turn undead, spells learned
+      at training, Krynn moons, demihuman race limits past Curse /
+      Gateway.
+      the party can hurt) - not bugs, the player would act. Round 3
+      (2026-11-06): `behave economy` (weight, armour / load movement,
+      Sell, Id, Buy, Share, Take, Appraise, Cheats, wear / unwear, rest
+      healing and effect clocks) and `sweep campfuzz` (random camp
+      actions, CF1-CF3 + the party checker) - clean on all nine. Fixed
+      from each program: Curse's family sells every pile count / 20,
+      Secret's type 0x49 one's price; Sell's coins as each pays them
+      (Champions steel); Id 100 in Secret / Champions; Curse / Gateway
+      pay rounded as Pool; Champions' coin worths (DS 0x0F46); plain
+      armour gets no +3 movement in any game (Curse did; coab's facts
+      leave the test out); Gateway's item facts had slid (types read 16
+      a row, effect 0x18 doubling movement); Champions' arrows are 30 /
+      12; elves' / kender's weapon bonus in Champions, Death Knights,
+      Darkness, Treasures; the Dark Queen's Sell / Id; View's coin
+      Trade / Drop Esc and a late coin number opened the last shop's
+      counter in camp. Open: (2) wands / scrolls / potions' use outside
+      fights, poison / disease over a rest, level drain / Restoration,
+      ageing - not checked by rule yet. Done 2026-11-09 (round 9): (3)
+      Darkness's save A camps in a town, where its Rest is off the menus
+      (correct); with CFSANCT=1 the camp fuzzer rests (38 rests, clean),
+      and it now leaves the icon editor / Alter soon; (4) Champions'
+      Appraise paid value / 5 platinum and Curse's gem values - its own
+      (GAME.OVR 0x2D21B) are halved (appraise_div 2) and paid in steel
+      (0x2BAE4: room, the rest to the pool) - fixed; economy's Id now
+      puts all its coins in the purse (0x2A18F's worth, 0x2BA47's
+      payment) and G1 checks the steel; (5) Curse's armour movement read
+      in its code (GAME.OVR 0x378C3: plain chain mail 9, +3 only with a
+      plus) - as here, no DOSBox run needed.
+      [Closed: Its open points were taken by rounds 4 - 24 (rest / poison / disease clocks, level drain and Restoration, Haste's ageing, item uses - the Project's rules_round*_facts.md); R10's all-Quick stalemates are the rules' own - 2026-12-05.]
+- [x] Money with Game Fixes (Tom, 2026-10-31; SPEC 12 "Money"): done for
+      Pool, Curse, Secret, Gateway. (1) [done v0.236.0] Champions joins, by its own worths (DS 0x0F46: silver 1 -
+      weighs nothing, kept as it is - copper 5, bronze 10, platinum 25, steel 50; `rules::set_coin_worths`);
+      checked: host test, behave economy (I1 / T3 / K2 against the program's worths, Champions 15 / 0; PoolRad,
+      Secret, Gateway, Darkness, Knights 0 failures); (2) Tom's rates were 2e's (1 pp = 50 sp); the engine
+      keeps the games' own (1e: 1 gp = 20 sp) - told Tom 2026-11-27; (3) [done 2026-11-27] the wagon
+      driver (Pool 2:9 0x94D9, its payer 0x8056) run in the playsim: 50 gold each paid the 250 from the first
+      five (the NPC's untouched), 30 each refused ("YOU DON'T GOT THE MONEY"), 20 platinum each paid; the same
+      with NOFIXES=1 (sim SETMONEY takes a list now).
+      [Closed: All three parts done (v0.236.0, 2026-11-27) - 2026-12-05.]
+- [x] **Engine screens for ports**: the platform layer is done
+      (v0.91.1: src/game + src/engine use only src/platform/*.h); still
+      CYD-only are the engine's own screens (Settings, journal viewer,
+      library, logs - `ui/viewer.cpp` etc. draw with LovyanGFX). For a
+      PortMaster port: draw them through ui:: primitives a port supplies.
+      [Closed: Superseded: the PortMaster port and the Android app draw their own screens - 2026-12-05.]
+- [x] S3 / C5 follow-ups once Tom has run them: fix what his reports show
+      (colours, touch direction, sound level - the codec's volume is
+      0 dB); then the 8-bit canvas for the VGA games there.
+      [Closed: Done: both tested by Tom; the VGA games run in 256 colours there - 2026-12-05.]
+- [x] **Secret of the Silver Blades** (started 2026-10-12; facts and the
+      work plan in the Project's claude/secret_facts.md; SPEC 6c). Done:
+      program layout, words, scripts, frame, font, title, Screen / Walk
+      Test (v0.92.0); the 439-byte record and the saves (v0.93.0); party
+      menu, Load, Begin into Priam's house (v0.94.0); the rule tables,
+      areas (v0.95.0); the scripts' view of a character (v0.96.0); View
+      Character (v0.97.0); item names (v0.98.0); fights (v0.99.0: tables,
+      monsters, effects, most words). v0.108.0: its temple (free, its
+      own words), the shops' Take / Appraise / coins words, Appraise's
+      halved values. v0.107.0: View's menu (all games) and
+      Secret's View panel. v0.106.0: its monsters' abilities
+      (no Turn in the original). v0.105.0: the spells' words (fight
+      and camp), Heal / Harm / the Elixir of Youth / the druids' spells,
+      item words. v0.113.0: the exploring menu's Move. v0.114.0: Alter and its Level. v0.115.0: the vault. v0.115.1: item names from their words. v0.115.2: View's coin choice on its panel. v0.116.0: Delayed Blast Fireball's delay. v0.116.1: the version screen. v0.116.2: the fight's colours (compared with DOSBox). v0.116.3: the remorhaz's swallow. Next, a chunk a commit:
+      a dwarf's saves: the original's training recomputes the saves from
+      the tables (Epona, DOSBox) and effect 0x61 adds the Constitution
+      bonus at the roll (as the engine), yet the GOG save's Malachite (a
+      dwarf F/T) kept his lower saves through a training in DOSBox -
+      unexplained (secret_facts_2.md 28); approaching monsters (SPRIT1:
+      sprites drawn as Curse's, not compared with DOSBox; the sky checked
+      at the vault's door, v0.116.1); more behaviour tests (sweep's
+      `behave secret` has THAC0, saves, training's hit points, the Level,
+      the vault, the spells past 100, the cockatrice / remorhaz / iron
+      golem - 239 checks, 0 failed, 2026-10-17; more of its monsters'
+      abilities to add). v0.117.0: playable (Tom, 2026-10-18: Play on
+      its game page). Done: the full checks - monsters (v0.120.1),
+      spells (v0.121.1), items and situations (v0.124.0): 5,412 checks,
+      0 failed; the ITEMTEST characters sent to Tom (2026-10-18).
+      Still open: scroll bundles (Join on scrolls - not in the engine);
+      Buy / Id prices, Share / Take / Pool, Look, the training hall's
+      screens, the whole party dying, importing Pool (.WHO) characters -
+      not checked yet; the unsure points in secret_facts_2.md 29.items.3
+      / 29.situations.0b.
+      Reviewed 2026-11-27: Buy / Id / Share / Take / Pool / Appraise - behave economy (round 3, all nine games);
+      training - the play-through and v0.211.10; the whole party dying - playsim (save A against 20 of monster
+      69, HP 1: the rejoicing page, then the party menu); characters from Curse (PoolRad's among them) - the
+      play-through's party came that way; the effects lost at the roll (invisibility, blink, displacement, Dispel
+      Evil) - behind Game Fixes (kFixSOwn). LEFT: scroll bundles; the 29.items.3 unsure points (Boots of Speed's
+      AC growing, the fire ring twice / its byte wrap, giant slaying's natural 1, the Ring of Wizardry put away,
+      potions of speed / invisibility lasting, a cleric's 6th-level slots); Malachite's saves; approaching
+      monsters against DOSBox; the outdoor field's flags (below); old-age death (not in the engine);
+      New Verdigris's shops after the end; rest's "Whole Party Is Healed" wording.
+      v0.224.0 (Tom, 2026-11-28): scroll bundles done (SPEC 12; Bundle Weight / Bundle Scribe Warning Game
+      Fixes; the Scroll Bundles Enhancement for the other games); a scroll being scribed now asks before it's
+      parted with; old age after a fight (GAME.OVR 0xB772); rest's "The Whole Party Is Healed" checked (every
+      288 steps, whether hurt or not, row 19 colour 10 - GAME.OVR 0x2BEB3: as the engine). New Verdigris after
+      the end: its scripts test 4CD9 ("RATHER BARREN SHOP") - the engine runs them; not walked.
+      Giant slaying's natural 1 (29.items.3): the attack roll (GAME.OVR 0x36E22) misses a natural 1 before
+      phase 0xA's +1 - a miss, as the engine; 20 counts as 100. LEFT: Boots of Speed's AC, the fire ring,
+      the Ring of Wizardry put away (the original counts with an uninitialised local - not reproducible; the
+      engine forgets those past the count), potions of speed / invisibility lasting, a cleric's 6th-level
+      slots; Malachite's saves; approaching monsters against DOSBox.
+      v0.224.2: the rest of 29.items.3 read in GAME.OVR - Boots of Speed (the target's AC recalculated before
+      each attack: +2, not growing), potions of speed (5d4, 0x2D5E2) / invisibility (no limit) and a cleric's
+      6th-level slots (Wisdom 17) as the engine; the fire ring is applied once (spells never read [0x87D4])
+      but a die at a time in a byte, 1 - 2 = 255 - kept, **Fire Ring Damage** (Game Fix) the AD&D way.
+      Malachite (DOSBox: fighter 8 / thief 9, exp 300000 -> 250000, saves unchanged after training; Unicorn
+      run of 0x3C644): the saves routine reads a thief's former-class row 0 (10 7 5 9 6) - kept, **Thieves'
+      Saves** (Game Fix): no row 0, a human's former classes count. Train asks Pick Character first (DOSBox:
+      Drop / Modify / Train / Human / View / Remove; the engine's party.pick since 2026-11-14).
+      Approaching monsters (2026-11-28, DOSBox): New Verdigris's Black Circle attack (ECL1 block 16 0x8638:
+      SETUP MONSTER sprite 0x42 / 0x45, max 2, two APPROACHes; a save with 0x4C2D = 1, 15% a street step) -
+      the original shows the far frame, the near frame, the view redrawn, then the picture; the engine's
+      SPRITESHOT frames 2 / 1 at the same view: same pixels, same places, same colours. DELAY (op 0x3A) is
+      the speed x 100 ms (GAME.OVR 0x3961 -> START 0x540:0xBF7, DS 0x67D6 = the speed) as the engine;
+      DOSBox showed ~0.08 s a frame - Turbo Pascal's Delay runs short there, not the game's rule. Secret's
+      29 list: done.
+      [Closed: Everything on it done (its 29 list: 2026-11-28) and its play-through complete (2026-11-22) - 2026-12-05.]
+- [x] PortMaster / Android chats: Gateway now runs in VGA there when they move the pin (nothing to change; the
+      underwater fight's colour 8 is in the engine's palette - fight_colours() stays 0).
+      [Closed: Done (PM 0.42.0, app 0.32.0) - 2026-12-05.]
+- [x] Champions of Krynn (v0.147.0, SPEC 6g): Play on, in testing - plays
+      end to end in the playsim; moons, gods, knights (petitions, Change
+      Classes), kender Yell, draconian deaths (bozak, baaz), creation,
+      Modify, the overland; matches DOSBox (title, party menu, View, the
+      start); behave champions; budget fight 129.8 KB. Game Fixes: thief
+      skills by race (the original reads Curse's race rows), a knight's
+      saves (the original gives every knight row 7's level-0 saves).
+      v0.149.0: its GOG journal table (88 entries, 57 tavern tales - the
+      PDF reader now takes cross-reference / object streams; Rescan
+      needed), the kapak's acid pool, "WHERE DO YOU WISH TO GO?" kept in
+      shops / temple, its sound effects (the SSI driver in START.EXE, as
+      Secret's). The title music since v0.199.0. In-game effects against DOSBox (2026-11-29, PC speaker): a fight on
+      Auto recorded (Ctrl+F6 capture) and each of its 35 sounds matched by its pitch track to the engine's
+      renders (SOUNDMODE=2 SOUNDTEST): hits (e7), the missiles' (e12), e6, deaths (e5), e8 - matches under 0.25
+      (tools/devkit/sound). Tandy not needed (Tom, 2026-11-29: it works in every other game). Not compared: which game event plays which effect (only the set).
+      [Closed: Its play-through COMPLETE 2026-11-23; the one point left (which game event plays which sound) is on Claude's list - 2026-12-05.]
+- [x] Death Knights (Play on, v0.153.0): the GOG journal table (v0.154.1:
+      65 entries, 13 not in the book, maps 37 / 44); the playsim crashed
+      started at JOURNAL instructions in areas 3 / 5 (RUNAT into blocks
+      67 / 82 / 96 / 97) - check it isn't the engine; events block 16 (the intro) - a longer run or the sweep not
+      replaying its fight per square; open: DK temple healing assumed free,
+      effect 0x44 (feeblemind and drain?), Sivak morale / fleeing. Game
+      Fixes: DK thief skills by race (each race its own row).
+      [2026-11-29 review] Done: the JOURNAL blocks (Turef 67, Voice Wood 82, Dargaard Keep 96 / 97) and the intro
+      (16) played through without a fault in the play-through (2026-11-23); effect 0x44 is Feeblemind by its own
+      handler (round 15, rules4 feeble; the drain-2 behind Game Fixes). [2026-11-29, closed] The temple: free, as
+      the engine has it - "pay for cure? " (START.EXE DS 0x19DE) is referenced by no code in GAME.OVR or START
+      (its neighbour "cast cure anyway? " DS 0x19C9 is, mov di at GAME.OVR 0x41F4) - Darkness's family, whose
+      temple never asks a price. Sivaks: no special of their own (MON1SPC has no block 33; the record's plain),
+      their morale and fleeing are the game's general routines, checked from its code in rounds 15-19; a fight of
+      six (MONSWAP=1:33:6, FIGHTCHECK) won, 0 rule breaks.
+      [Closed: Everything on it closed (the 2026-11-29 review) - 2026-12-05.]
+- [x] Dark Queen (Play still off - Dev Tools; branch darkqueen4,
+      queen_facts_4.md 9-12): in since v0.157.0 - the fights' two rows of
+      buttons / status / Aim / Move's Undo Done, names' colours, flags /
+      flags 2, monster xp (record 0x54 - checked), sound (SOUNDS.GLB), 256
+      colours on S3 / C5, animation (0.5 s), Inv, Modify, `behave queen`
+      (creation, train, knights, spells, monsters). Str00 test 50 confirmed.
+      Plays from the start through Caergoth, the dragons, the Silver Shark
+      and the cave's draconians. Branch darkqueen5 (queen_facts_5.md
+      13-18): the Taladas overland (its script's 38 x 30 map, the marker,
+      the strait crossings, cities, places, wandering encounters - checked
+      in DOSBox), PROGRAM 9 back to the script (its inns), the icon picker
+      (Alter, creation), Modify without the items, unarmed THAC0 without
+      Strength, Knight New Order's refusals straight back, the camp's cast
+      screens, the Sivaks' black row. The overland map's colour cycling
+      (the water) - v0.238.0, every picture's records (SPEC); a city's place box shows "x,y" (the original:
+      the time only - kept, Tom 2026-11-29: as every other game; SPEC 12); PROGRAM 1 (blocks 58 / 60) is the FINAL picture
+      show (v0.200.0); the events sweep's fights in blocks
+      36 and 63 (a few of the party against dragons / 17 monsters) ran
+      600+ rounds without an end (god mode) - checked in real play
+      (2026-11-29, v0.237.1): block 63's eight fights all end (2-13
+      rounds, 0 rule breaks); the ceremony walked into from the crypt
+      save (3,20 -> 7,21, Attack): both fights end - the first won, the
+      second lost on Quick with five left (three seeds), both won with
+      the party healed between (two seeds), the script carries on; 0
+      rule breaks. (RUNAT into its middle stalled: the playsim's jump,
+      not the game - sim.cpp now names a fight left open.)
+      Play is on (darkqueen5); the flasher's list says "in testing".
+      [Closed: Play on; its play-through reached the end (the windship, Aldinanachru's celebration, Tremor) - 2026-12-05.]
+- [x] Tom (2026-10-24 12:57): review in testing - the exploring / camp
+      panels keep the originals' white name for the selected member (the
+      party menu has the white box since v0.150.0); box them too?
+      [Closed: Answered (Tom, 2026-11-06): the party list beside a menu line keeps its chosen member in white letters as the originals do, no box (CLAUDE.md) - 2026-12-05.]
+- [x] Treasures of the Savage Frontier: PLAYABLE since v0.145.0 (Play
+      on) - the 256-colour parchment, the clock's years and old age, the
+      journal (83 entries; the PDF reader takes several pictures a page),
+      the camp picture, LUCK texts as DOSBox; late-game screens checked
+      in DOSBox from edited saves. Game Fixes: everyone ages a year each
+      game year (the originals - Darkness too - age no one until year 100).
+      Open: the VGA colour cycling of PIC 130's crown sparkles (no cycle
+      facts yet - goes with the VGA work, on hold). (The post-fight old-age
+      texts: seen in DOSBox, v0.234.1.)
+      [Closed: Its play-through COMPLETE 2026-11-26 (the PortMaster session); its one open point (PIC 130's colour cycling) is on Claude's list - 2026-12-05.]
+- [x] Tom: flash v0.104.0 on the 4.0" S3: the touch (keys now light as
+      the stylus touches; light taps after a pause, finger and stylus;
+      small keys) and the sounds (Settings' sound test - Step, Hit; Pool's
+      steps and fights). Also on a resistive board: keys light on touch
+      there too. Sounds: Step and the others work now (Tom, 2026-10-16) -
+      still to say: any hum or hiss between sounds on the 3.5" now that
+      its amplifier stays on? If taps still land off
+      the mark, Settings - Recalibrate Touch (new on this board: tap
+      each arrow tip) and say whether it helped. Then the yellow tint:
+      the display's set-up is the same as the maker's (same gamma and
+      voltages), so please try Settings - Brightness all the way up, and
+      say which firmware looked right (Freenove's demos?) - the tint may
+      be the backlight at 78% (our default) or the engine's own colours.
+      [Closed: Superseded: the 4.0" S3 has been played on since (Tom, 2026-10-16 on) - 2026-12-05.]
+- [x] Claude: decode any crash line in Tom's S3 logs (CI's
+      elf-cyd40s3_st7796_cap for that build, xtensa-esp32s3-elf-addr2line).
+      [Closed: A standing rule, not a task: CLAUDE.md "Crash lines" - 2026-12-05.]
+- [x] Claude: watch "stack left" in Tom's classic-board memory logs (QEMU:
+      1.5 KB at a fight's start); slim the deepest frames if it drops
+      under ~1 KB (fight_load_monster 1.2 KB, draw_overland 1.4 KB,
+      load_party_text 1.3 KB, save_game 1.1 KB).
+      [Closed: A standing rule, not a task: CLAUDE.md ("Stack is watched like the heap") - 2026-12-05.]
+- [x] Tom: Secret test characters (2026-10-18, secret_itemtest.zip):
+      its files into Secret's folder on the card beside SAVGAMA.DAT
+      (README inside), then Add Character -> Secret -> ITEMTEST1 ... 6
+      (every magic item of the game between them); say what looks wrong.
+      [Closed: Dropped - as Tom did Gateway's (2026-11-29); Claude's checks stand (behave items / itemtest, Secret's 5,412 checks, 0 failed) - 2026-12-05.]
+- [x] Tom: try the new library page (v0.103.0) on a board - the art,
+      the header keys, the thirds and the triangles.
+      [Closed: Superseded: the library page has been in use since v0.103.0 - 2026-12-05.]
+- [x] (PortMaster: started 2026-11-14 in its own repo,
+      tomtombombadil/PM-GoldBoxGameEngine - its TODO is there. v0.196.52
+      added `play::exit_point` for its Back button.)
+      [Closed: Done: tomtombombadil/PM-GoldBoxGameEngine - 2026-12-05.]
+- [x] A PortMaster version and an Android version of the engine. Route: an
+      SDL2 front end (desktop first - Linux / Windows / PortMaster - then
+      Android via SDL's Android project: storage access, touch layout,
+      lifecycle, packaging). The engine / game code is already portable;
+      src/ui (~8.6K lines, LovyanGFX + Arduino SD) and src/hal are the
+      board-bound parts. Keep new code portable meanwhile.
+      [Closed: Done: the PortMaster port (PM-GoldBoxGameEngine) and the Android app (APK-GoldBoxGameEngine) - 2026-12-05.]
+- [x] Blind-spot checks: the cursor-key / tap layer on every list and menu
+      of every game; waits against the originals' delay rules; the frames
+      within an attack; the cheats and comforts against Tom's specs.
+      [Closed: Done 2026-11-06 (navcheck, fx_check, behave features - CLAUDE.md) - 2026-12-05.]
+- [x] "Not in the engine yet." left (2026-11-07 gaps sweep, every game):
+      spells with no handler only where no player can cast them - Secret's
+      row 0x6C (no name, MU 9th), Curse's / Champions' / Gateway's Animate
+      Dead rows (monster class) - an item carrying one would still say it.
+      PoolRad's Animate Dead in camp skips the original's sight check
+      (ovr23 +0x20E9 call) and its effect-allowed check (+0x21B6) as the
+      fights' version does. [Read 2026-11-27, GAME.OVR 0x29087 (ovr23 base 0x27018): +0x20E9 is 0x3E0:0x7A(member,
+      its field x, y, 1) - the corpse's square on the battlefield, which the engine's fight tests too (stand_up); in
+      camp the original reads the last fight's squares (left-over memory) - not followed. +0x21B6 is 0xB0:0x8E(member,
+      its max hit points) - the stand-up itself, which the engine does; the power is spent before it as the
+      engine's camp does. Nothing to change.] Death Knights' camp Blink taken as Gateway's
+      (its camp code not read). [v0.236.1: Knights' camp Blink as the original - DOSBox: the effect, no words.] 2026-11-15 (gaps): no item of any game
+      carries one of those spells (testchars' item lists); PoolRad's camp
+      Animate Dead stands the dead up as its own stand-up routine (ovr23
+      0xb0:0x8e - full hit points, "gets back up"); the Dark Queen's party
+      menu Exit asks "Exit to DOS? " (Darkness's asks "Quit to DOS" too since
+      v0.226.7 - its own; the others' "Quit to DOS" is the camp's save).
+      [Closed: CORRECTION 2026-12-05: the sweep's "only where no player can cast them" was wrong - Champions' gods' special spells 101-107 (and Death Knights' 101) had no entries and a player's cleric got "Not in the engine yet." (a player's report, 2026-12-04); fixed in v0.259.2.]
+
+### Done before (from the open lists)
+- [x] v0.259.0 **The Gold Box Companion's music packs - the engine's part** (Tom, 2026-12-04: PortMaster and
+      Android only): `play::music_now()` (Titles / Explore / Overland / Fight, the area and script block, fights
+      won) and `play::set_music_volume` (the songs' volume apart - Tom: the menu gets Music and Sound Effects
+      volumes); the playsim's MUSICLOG=1. Checked in Curse (Tilverton = block 1, a won fight counted), Champions
+      (its overland, a town), Darkness (a lost fight not counted; titles before the party), PoolRad, Gateway,
+      Treasures, the Dark Queen (their save A's scenes). The front end's part: the PM repo.
 - [x] v0.221.21 (the Dark Queen play-through, the Tower of Flame; DOSBox beside the engine on the same save):
       **the tower's level events never ran** - its step script (65, 0x8AB8) picks each level's events (the iron
       flower that ends the tower, the fire giants, the foundry, the cells ...) when script place 0x3D isn't 0, and
@@ -244,23 +1219,6 @@
       with their neighbours' everywhere (Naulidis 430 of 1501 - 49 read the right way; the same for all 9 non-square
       maps: 18, 22, 38, 46, 47, 54, 66), the party walked into pockets and out of them nowhere. Square maps (Palanthas,
       Caergoth's forest, the cave) were never affected. Found by the playsim's new MAPONEWAY; host tests.
-- [ ] v0.219.0 (Tom, 2026-11-26): bows shoot twice a round (they always did - every game's bow type has 4
-      half-attacks; the v0.218.0 note's "one a round" came from the test's made-up bow, now a real one); holy water
-      a missile weapon only at foes it hurts (PoolRad's / Gateway's undead, 1d6 + 1 - the other games' holy water does
-      nothing to anyone in the engine, as their item rows); after a Quick fight a member Quick switched to a missile
-      weapon readies its weapon and shield again (Darkness save A's test fight: two members AC -4 -> -7). Checked: host
-      test (darts / bow / composite bow, holy water at a goblin and at an undead), fightfuzz with random Quick switches
-      and bows (PoolRad, Curse, Darkness, Gateway, Champions, the Queen: 0 problems; 57 restores). Tom: on a board, a
-      fighter with sword + shield and a bow on Quick - after the fight, View shows the sword and shield readied.
-- [ ] v0.218.0 **Tom: Quick Actions' weapon by its damage** (Tom, 2026-11-25): one of your own Quick characters (Quick
-      Actions on) readies the weapon with the most damage expected a round - attacks (bows / darts' rate of fire, the
-      ammunition left), the chance to hit the foe's AC, the average damage with Strength, Dexterity and pluses as the game
-      works them out (the AD&D 1E Thrown Weapons rule decides whether darts get Strength's damage); next to a foe the
-      melee weapons, else the missile weapons that reach a foe in sight. Flasks of oil are an item: thrown with Items
-      ticked, not by Missile. NPCs and monsters keep the games' own rating. Checked: host test (darts with an 18/00's +6
-      over a bow, a +3 bow over plain darts, the oil only with Items, the sword next to a foe), fightfuzz with random
-      Quick switches and bows (PoolRad, Curse, Secret, Darkness, Treasures, Knights, the Queen: 0 problems). Not yet seen
-      in a real fight on a board - Tom: a fighter with darts and a bow on Quick. Holy water: answered (v0.219.0).
 - [x] v0.217.3 (the Dark Queen play-through, 2026-11-26): **JOURNAL n printed only the number** - the Queen's
       sentence ("This is recorded as journal entry %s.", DQK.EXE DS 0x78A1) wasn't in its profile, so the entry was
       never offered. Profile word + the %s split; host test.
@@ -291,8 +1249,6 @@
       same keys in DOSBox and the engine (up, Return, X, right, right) give the same screens; the encounter zones
       (0x3D) of the areas played before v0.221.21 - random encounters only, no event hangs on them (scripts 14, 15,
       34, 46, 52 and the shared rest code 9F21 checked), not replayed.
-- [ ] Turef: Skomp's boar square 9,4 answers only a step east from 8,4 - a side the playsim's MAPPATH (and
-      `map_secret`'s plain-wall rule) takes for wall. Check what the Enhanced Map/Party Display map draws there.
 - [x] v0.214.10 (the PortMaster session's Treasures play-through, 2026-11-23): **a shop's goods came up in the next
       fight's treasure** - SHOP n put them on the item list and nothing took them off when the shop was left (Ruathym:
       a 34-item treasure showed 64, the list's cap). The original (DOSBox, the same save: the shop at 8,11, Exit, the
@@ -307,33 +1263,12 @@
       the Dark Queen's overland the turn keys show their diagonal steps (north-west / north-east) and Turn Around a
       down arrow; Darkness's overland turns, so its keys stay. `play::move_keys()` (new in play.h - the PortMaster
       port can ignore it). Seen: QEMU 4.0" on PoolRad's wilderness; the other boards and games built only.
-- [ ] v0.213.3 **Tom: the 5.0\"'s menus no longer jump** (Tom, 2026-11-22: Audio's Volume, Display's, Game Play's
-      and Enhancements' keys - the screen "pulses to the left"): each key saved the settings to the internal flash,
-      and a flash write cuts the PSRAM off - the RGB panel's picture is read from there. The 5.0\" now keeps its
-      settings, display fixes and touch calibration on the card (/GOLDBOX/_CYD/*.bin; the old flash copy read until
-      then - your settings carry over). Built only: QEMU's panel isn't a real RGB bus. Tom: the same keys again.
 - [x] (Tom, 2026-11-27: good to go) v0.213.2 **Tom: a fight's field after the Game menu** (Tom, 2026-11-22: PoolRad's wilderness field came back
       black): the game screen drawn again (`draw_play`) put the plain EGA palette back and the fight's colour swap
       (0 / 8, Gateway's 8) was only applied when the fight began - now again on every redraw (viewer.cpp
       `fight_colours_apply`; every game's fights, every way back to the game screen). Checked: the board builds;
       the emulator's random encounter didn't come - try it on the board. The PortMaster port keeps its menu as an
       overlay (no palette reset): not affected.
-- [ ] (its size: v0.222.0's item above) v0.213.0 **Tom: try the Enhanced Map/Party Display map on PoolRad's wilderness** (Tom, 2026-11-22: "Build it for PoolRad
-      first and I'll test it"; SPEC 4): walk the wilderness - walls where a step is refused (sea, coast, the
-      stinking river until the land is healed, the north edge), orange squares where the scripts have a place, the
-      arrow where the party is; the window (16 of the area's 36 rows) holds while the party walks in it and centres
-      again 3 rows from an edge (v0.213.1 - Tom: the arrow stood still going north / south). Big enough,
-      or zoom / panning controls (Tom's idea)? Then the same for Champions, Death Knights, Darkness, the Dark Queen
-      (their overland scripts refuse steps - probe them at the scan) and Curse's travel map.
-      Checked: playsim MAPASCII=1 (area 26 save B against its own 5 x 5 view), QEMU 4.0" S3 firmware (load,
-      three steps east - the arrow and window followed), host tests (find_places, onto / step_refused).
-      For the PortMaster port: `play::map_place(x, y)` is new in play.h (its panel can draw the places).
-- [ ] Death Knights play-through (started 2026-11-23; the Project's claude/playthrough_knights.md): the Champions
-      winners imported; Gargath outpost done (the commander, the burial, the patrol, Ayn, the dread wolf and the
-      snakes - Charm Snakes cast by the script's question), out by the west gate onto the overland. Kalaman (the bazaar's
-      ambush: the party trained to 10th by the Trainer first), Vingaard (the dream merchant, Sir Thom's dream), the
-      High Clerist's Tower, the Dragon Pit, Vingaard's second trail (10 red doors to 11,15), Kalaman's second visit,
-      Cerberus, its graveyard and the crypt under it. Engine faults found: v0.214.4, v0.214.5, v0.214.6, v0.214.7.
 - [x] v0.214.9 (Tom, 2026-11-23: "verify that the Restoration spell and Restoration from healers/temples works
       properly with the level drain mechanics"): each game's Restoration routine RUN in Unicorn on 3000 drained
       characters (single, multi, dual-classed, the Krynn knight; tools/devkit/oracles/restore_emu.py, drain_queen.py
@@ -491,7 +1426,6 @@
       Gateway with the fix held off (FIXOFF). The host test's Curse case both ways. The training's hit points
       "+3 every time" in the playsim: the Trainer's dice are seeded from the clock, which the playsim holds
       still - the test's, not the engine's ((best of two d10 + best of two d4 + 4) / 3 with the 1E rule: 2 - 6).
-- [ ] SPEC 12 wants a line for Training Every Class (SPEC 6 has it); the CYD Project copy of SPEC / TODO: the CYD session syncs.
 - [x] v0.211.9 (the Darkness play-through, 2026-11-21; each from the original's code): (1) **Elminster's gate
       destroyed no items** - block 18's loop at its gate runs DESTROY ITEMS (0x40) with type | 0x80 for every type
       but five; in Darkness and Treasures the handler takes type = v & 0x7F and with 0x80 only the magic ones (plus
@@ -556,7 +1490,6 @@
       Darkness's "Save Which Game" - N1 / N3 / N5 (the word moved to isn't lit; Select not on the highlight) - and
       Darkness's "Choose Spell" N4 (Down leaves the lit line). To look at: the check against Save Slot Info's
       screen, or a real fault. navcheck not yet run on PoolRad, Secret, Champions, Knights, Queen for N7.
-
 - [x] v0.211.3 (the PortMaster session's Treasures play-through, 2026-11-20; each checked against the original in
       DOSBox): **Treasures' overland.** (1) A save made on the overland kept the last town's wall blocks where the
       original keeps the overland map's number (save byte 0x407): loaded, the engine drew a 3D view with a noise
@@ -568,7 +1501,6 @@
       had Area; the original's is "Move Cast View Encamp Search Look".
 - [x] Treasures, from the same play-through: the overland start (ours no longer next to the party since
       v0.211.8 - the open item above) and the Leilon potion (v0.234.0, above).
-
 - [x] v0.211.2 (the Secret play-through, 2026-11-20, the Black Circle HQ's door at 8,7): **Secret's locked doors
       stopped the party without a word** - its profile had no door words (the menu's words empty = the originals'
       no-choice case), so Bash / Pick / Knock were never offered. Now its GAME.OVR's "Bash" ... "Locked. " (0x19C6E
@@ -615,7 +1547,6 @@
       the Dreadlord fight never won on Quick (10 storm giants' bolts + 6 Banite priests wipe even a
       255-HP party; QASPELLS=1 casters too) - by the rules, not a fault; the after-fight path checked
       by its flags.
-
 - [x] v0.211.1 (the PortMaster session; Tom, 2026-11-18: Treasures' first fight - black floor, a few wall pieces): since
       v0.203.12 (Gateway's maze fights, 2026-11-17) the fight's view-limits block stood between the indoor builder and its
       "else" chain, so in EVERY game but Gateway an outdoor field was built over every indoor fight (Curse's dungeon fights
@@ -623,37 +1554,10 @@
       after the builders. Seen in the playsim (VGA=1 and EGA): Treasures save A RUNAT 874D, Curse save A RUNAT 8AC2 -
       indoors again. NOT checked: the other games one by one, Gateway's wilderness; the battlefield survey
       (tools/devkit/fieldsurvey) should be run again on every game.
-
-Tom, 2026-10-12: "start keeping a list of tasks we need to do - both you
-and me." Kept up to date with every push (CLAUDE.md); finished items go
-to the bottom with their version, then drop off after a while. Synced to
-the Project as claude/TODO.md.
-
-## Tom
 - [x] v0.252.2 **Character Editor's No Limits** (Tom, 2026-11-30, after the limits tests - docs/character_editor.md):
       No Limits = stats 3-25 (18/xx 0-100), levels to the game's last, experience 2,000,000,000, age ten years under the race's
       greatest (else 60,000), hit points 225 and coins 60,000 - a buffer under the byte / word so the game's own
       additions (Aid, a treasure) never wrap. Game limits' coins 60,000 too.
-- [ ] v0.243.0 **The Character Editor** (Tom, 2026-11-29; SPEC 11, docs/character_editor.md): Game menu - Cheats -
-      Character Editor ("Save your game first"), at the exploring / travel menu. Tabs Stats (name, stats, hit points,
-      experience, levels, coins, age, condition: - / +, a tap on a value types it), Items (Ready, Remove, Id, Uncurse,
-      -1 / +1), Add Item (the game's items, magic ones or all, Find A-Z), Spells (learn into the book), Effects (take
-      off); Limits Game's / None; Undo All; Back keeps. Tom: try it on a board (2.8" and 4.0" checked in QEMU only),
-      save, and load the save in the game again.
-- [ ] **Character Editor in the PortMaster and Android repos** (Tom, 2026-11-29: step 3 the PortMaster chat's, step 4
-      the Android chat's): their pages on play::edit_* (docs/character_editor.md), and their scans calling
-      play::prepare_game for every game found (v0.245.0, Tom OK'd: the item catalogue and Secret's save folder made
-      by the scan, nothing on demand; play::game_prepared for a folder scanned before).
-      v0.248.0: `edit_choice_word` (a Choice field's words for a front end's list - the Android app's Condition
-      drop-down, PM 0.37.0 / app 0.27.0: the Android page built; PortMaster's 0.35.0).
-- [ ] v0.216.0 **Clean Up Game Files** (Tom, 2026-11-24: "a function ... to cleanup the files copied to the device
-      ... except I want to leave all the PDFs"): Settings - System - Clean Up Game Files (the port: its main menu, beside
-      Rescan Game Files). Removes what the engine never reads (DOSBox, GOG installer / Galaxy files, Steam launcher
-      scripts and confs, the Companion's program and pictures, DOS drivers / tools, the Dark Queen's non-AdLib music, the
-      Launcher folder but its box art); keeps game files, saves, SAVE* folders, icons, the Companion's journal files,
-      every PDF, and anything unknown (listed). Report: _CYD/CLEANUP.TXT. On Tom's lists: about 11 MB a GOG set, 83 MB
-      the Steam set (on copies of the Project's zips). Kept on purpose: Darkness's INTRO.ACF / .BMA (its intro movie,
-      an open question above). Tom: run it on a card / device, then play a game of each release.
 - [x] **The AD&D 1E books** (Tom uploaded them 2026-11-23: the Project's "1st Edition.zip" - PHB, DMG, Unearthed
       Arcana, Premium Editions; unzip to scratch /tmp/claude-0/books, pdftotext): level drain / Restoration done
       against them (the Project's claude/drain_restore_facts.md, with pages). Claude, next: every AD&D 1E Rules
@@ -675,8 +1579,6 @@ the Project as claude/TODO.md.
 - [x] v0.222.1 (Tom, 2026-11-27): **Thrown Strength** - the Strength damage on thrown weapons is an Enhancement
       now (Settings key, on by default; `rules::kEnhThrownStr`, `Options::thrown_str`), AD&D 1E's Thrown Weapons
       only Dexterity (DMG p.64). Checks: behave matrix PoolRad / Curse (darts, a thrown dagger).
-- [ ] For the PortMaster session (v0.222.1): `play::Options::thrown_str` (Thrown Strength, an Enhancement) is new -
-      a line on its Enhancements page; `play::overland_dir` (v0.222.0) optional.
 - [x] v0.222.1 (Tom, 2026-11-27: "Paladins start getting Cleric spells at Paladin level 9. Adhere to the spell level
       table found in the PHB p 24"): checked in every game - sweep `behave levels` L6 trains a paladin to its last
       level and compares its cleric slots 1-4 with PHB p.24's Paladins Table II: Curse (to 11), Secret (15),
@@ -697,88 +1599,8 @@ the Project as claude/TODO.md.
       "Special : 1" in the counts) - the engine shows neither, so a Death Knights character can't memorize
       its special spells (Claude: next). Darkness / Treasures (the same family) not looked at.
       [2026-11-29: the specials fixed in v0.210.7 (the item below) - listed, counted and memorized.]
-- [ ] v0.210.9 (Tom, 2026-11-18 20:01: "make them uniform ... scroll the list one at a time ... Next and
-      Prev ... like PgDn and PgUp"): every game's spell lists - Up / Down a line at a time, the window
-      scrolling a line past its edge (the heading above shown when scrolling up to its first spell), Next /
-      Prev a page whenever there's more (the Dark Queen's too; SPEC 12). Checked: playsim - Curse's Shara
-      (down through two scrolls, Next, up past the top, Prev), the Dark Queen's Lenduira; navcheck Curse,
-      Darkness, Queen, Champions (only the old Save Which failure). Tom: try it on a board. The Dark Queen
-      question (scroll bar or Next / Prev) is answered by this.
-- [ ] v0.210.8 (Tom, 2026-11-18: "Check the other games spells and memorizations. Don't leave anything
-      out."). Every game's memorize screens run side by side in DOSBox and the engine (save A with the
-      memorized spells cleared, every caster: lists, counts, Next / Prev, the list before memorizing, the
-      question, Rest). Fixed: (1) the Dark Queen's god-given spells couldn't be memorized at all - now a
-      cleric's (god 4 three, god 6 none, else one, DQK.EXE 0x44AD8), on a "Special :" line after Magic-User;
-      its question "spells OK? Keep Exit" (was Yes No); (2) a special's rest time: Champions / Death Knights
-      count it as 1st level, the Dark Queen by its own table (57 4th, 59 2nd, 61 3rd, else 1st - DQK 0x6CC9;
-      DOSBox 6:45 / 4:15) - it was 0, so Rest did nothing for a special alone; (3) Next goes no further than the
-      last full page and Prev shows only past the list's first heading, every game (DOSBox: Curse, Darkness,
-      Treasures, Champions - the last page was a lone line before); (4) Curse, Secret, Gateway, Champions: the
-      list to memorize first with Exit alone, joined "*SLEEP (3)", then "Memorize these spells?" in yellow
-      (PoolRad's unjoined, as its original); Darkness / Treasures: "spells OK? Keep Exit" as Death Knights';
-      (5) Curse's memorize window: the bar at row 16, the name on row 18, "can memorize:" under it; Secret's
-      bar at row 16; (6) Curse's camp: its picture (PIC 29) and "The party makes camp..." (the word's address
-      was 4 bytes off), its treasure picture PIC 1 (coab's LoadPic, as PoolRad's); Gateway's camp words too.
-      Same as the originals already: every caster's spell list and counts in all nine games (PoolRad 4,
-      Curse 3, Secret 2, Darkness 5, Gateway 2, Treasures 4, Champions 2, Death Knights 3, Queen 5 casters),
-      Rest memorizes in all nine. Differences left on purpose: the highlight starts on a list's first spell
-      (the originals' last - SPEC 12). Claude, open: the Dark Queen's spell lists scroll a line at a time with
-      a scroll bar and 10 rows, no Next / Prev (the engine pages with Next / Prev - its other lists too; a
-      question for Tom below); the item / shop lists' Next likely clamps the same way (coab's shared list
-      routine) - not changed, not checked; navcheck's "Save Which Game" N3 (Curse, Secret) fails before and
-      after this change - to look at.
 - [x] Tom (2026-11-18): the Dark Queen's spell lists - answered: Next / Prev plus line scrolling, as every
       game's (v0.210.9).
-- [ ] v0.210.7 (Tom, 2026-11-18 13:43: "Fix the special spell slots, and test the other games ... magic items,
-      classes, Gods, whatever ... verify ... compared to DOSbox"). Fixed, from each original's code: (1) the
-      specials (spells 101-107, "Special") of Champions and Death Knights - a cleric's, god 4 three, god 6 none,
-      any other one, less those memorized (Champions GAME.OVR 0x1AD6E, Death Knights 0xEBFC): listed, counted
-      on their own "Special" line, memorized (they couldn't be before); (2) Death Knights' moon extras take a
-      magic-user spell of any level, counted over levels 1-8 (0xF600 / 0xF180; Champions' stay levels 1-5);
-      (3) a load learns the spells the classes give, as the originals' load does (Champions' KAL: Resist Cold
-      in the original's list, not in the engine's); (4) the Ring of Wizardry by each game's code - none in
-      Death Knights (its slots routine 0x365E8 doubles nothing), the Dark Queen only the first ring (DQK.EXE
-      0x624A9); Curse / Champions / Gateway levels 1-3, Secret / Darkness / Treasures / Queen the 5th (as
-      before). Checked: DOSBox against the engine on the memorize screens of Death Knights' Celeste and
-      Champions' KAL (memorized spells cleared - CLEARSAVE): lists and counts identical; the stored slots of
-      every character in every game's saves against the engine's own reckoning (RULECHECK: 0 slot differences,
-      nine games); behave levels (slots by class, level, Wisdom / Intelligence, against the programs' tables);
-      saveload 0 problems (nine games); host tests. Not checked in DOSBox: the Dark Queen's memorize screen
-      (its new Bonus line), Darkness's / Treasures' "spells OK?" list (Death Knights' family). [2026-11-29: a new
-      Krynn cleric gets the god's specials in its book at creation - Champions, a human cleric of Mishakal made in
-      DOSBox (Memorize: Special Remove Curse, Bless, Charm Person; 1st Bless, Cure Light Wounds, Detect Magic,
-      Protection from Evil, Resist Cold) and in the playsim (CREATE=6,0,0,3,0: book 1 3 5 6 8 104 105 106) - the
-      same.]
-- [ ] v0.210.6 (Tom, 2026-11-18 13:43: "let's try it"): the 5.0"'s touch chip reset with its start-up
-      sync (v0.210.1's - INT held low, the better taps) except while music plays: as a song starts the
-      I2S channel closes, the chip is reset RST only (INT never driven), the channel opens again; as it
-      ends (audio_stop, or a sound effect after it) the other way (hal/audio.cpp lrck_switch, ui.cpp
-      touch_for_music, Touch_GT911_Bars::restart). Each switch ~0.12 s without touch. Tom: taps between
-      songs as good as v0.210.1's? the music clean? sound effects (no music) clean - they play with the
-      synced chip, as before v0.210.2?
-- [ ] v0.210.4 (Tom, 2026-11-18 11:10: with v0.210.3 the 5.0"'s music is right, but taps "do not
-      seem to land at all. Then they land all at once"): v0.210.2's full drive on the I2S pins taken
-      out again (GPIO 17 / 18 beside the touch's I2C 19 / 20 - the likely cause); the touch reset stays
-      RST only (LovyanGFX's own config for this pin layout, Sunton 8048S050, does the same). Tom: taps on
-      the 5.0" - at the title with the music playing and after it (in the 3D view); and the music still
-      clean? If taps are still late: only while music plays, or always?
-- [ ] v0.210.2 (Tom, 2026-11-18: Death Knights' / the Dark Queen's AdLib intro music "harsh static"
-      on the 5.0", fine on the 3.5"): the GT911's reset no longer drives GPIO 18 (the touch's INT is
-      the NS4168's LRCLK; the old reset's INT sync likely left the touch chip driving the line against
-      the clock - the maker's FNK0115Q sketches never drive it), the I2S pins at full drive. Tom, on
-      the 5.0": (a) the intro music of Death Knights / the Dark Queen; (b) taps still land (the chip
-      may now answer at 0x14 - the serial line's "[touch] GT911 at 0x.."); (c) did Hit / Miss / the
-      step sound right before this build? If the music is still static: does it change while
-      touching the screen? (The 4.0" S3 - the same 16-bit music path - plays it perfectly: Tom,
-      2026-11-18; so the 5.0"'s static is its own wiring.)
-- [ ] v0.210.3 (Tom, 2026-11-18): the intro music paused / dropped out at each screen change on the
-      classic boards (the 3.5": "a couple of off pauses" in the Dark Queen's) - the game's loop filled
-      the music's ring (16 KB, 0.74 s there) only between its work, and a screen change's picture
-      loads kept it away longer. Now the ring is also filled from inside the card reads
-      (`plat::busy_hook`, play.cpp music_busy - every 50 ms at most; the serial line's "[music] song
-      N stopped (K fills inside card reads)" counts them). And the title music starts with the title's
-      first screen on show (it began a good second before - the 4.0" S3, Tom). Tom: listen on a
-      classic board (Death Knights, the Dark Queen); if a drop-out stays, at which screen.
 - [x] v0.210.1 (Tom, 2026-11-18, four reports): (1) **Modify Character** - a Krynn knight's 18(xx) went to
       plain 18 (the knight wasn't a fighter type: every original's code - Curse 0x22F40, Champions 0x2332B,
       Death Knights 0x17F24, the Dark Queen 0x3E30B - gives 18/xx to its fighter types, the Krynn knight
@@ -878,40 +1700,11 @@ the Project as claude/TODO.md.
       its flags from leftover memory (behave secret failed when the run's folder path was longer - found by
       the toggle checks). Now no flags (plain grass, the default scatter). Check Secret's own outdoor
       builder in its GAME.OVR (Darkness's reads DS 0x097C[15]): which flags, if any, it uses.
-- [ ] For the PortMaster session (v0.209.1): play::Options `coin_exchange`, `oil_burns` (Enhancements now,
-      `rules::enh`); kAdndItems is PoolRad's Flame Tongue only; Coin Exchange's old bit 0x20 is free.
 - [x] (v0.234.0: the page is "LORDSMAN goes down" / "LORDSMAN is killed" - after a hit the dead's name again
       and "is killed", as every original (PoolRad ovr14 +0x550 and the rest; play_fight.inc); the log of the time
       printed two lines of three.) Treasures play-through leftovers (2026-11-17): a fight page read "LORDSMAN goes down LORDSMAN" /
       "COCKATRICE goes down COCKATRICE" in the playsim's PAGELOG (two pages joined, or a wrong second line?);
       "INVISIBILITY, 10' RADIU" in the spell book list (cut at the frame - the original's?). [the engine's: fixed v0.219.3]
-- [ ] Save Slot Info's map of the save (v0.208.0, with a side panel): the
-      originals' stock saves (the party not yet begun: "Square 7,13", time
-      00:00) give no map - right? Seen with a map, place and arrow (PortMaster
-      port, saves made by the engine, 1280 x 720): PoolRad, Curse, Secret,
-      Darkness, Knights, Treasures; Champions overland: none (right). Not
-      looked at: Gateway; the 480x320 boards.
-- [ ] **PortMaster port, Save Slot Info (v0.207.0)**: the port defines
-      `plat::file_time` (stat + localtime: "Nov 17 2026 09:41 PM") so its
-      saves show their time; `play::set_side_panel(true)` when the Companion
-      stands beside the game (wide panels) - the party then shows in it
-      (`play::saves_shown()`: its Party view), else in the game screen's
-      right half; the Settings line Save Slot Info (Options::save_info).
-      For the port's session when the pin moves.
-- [ ] Places table (`engine/places.cpp`, 2026-11-17): names from the
-      blocks' own words, the Gold Box Companion's map names (facts only)
-      and the guides; a few blocks have none yet (Treasures 22/25/29/49/50,
-      the games' debug / intro blocks) and the Dark Queen none (its saves
-      aren't shown). Tom: say if a name reads wrong.
-- [ ] **Buck Rogers games? (Tom, 2026-11-16: Countdown to Doomsday, Matrix
-      Cubed - same engine, XXVc rules, no GOG / Steam, only 90s backups)**:
-      Claude's assessment sent. The plan, if Tom goes ahead: after the Krynn
-      games. First a file survey of his copies (zips in the Project, plus
-      manual / log book scans if he has them). New work: the XXVc rules layer
-      (races, careers, percentile skills, tech in place of spells), shared by
-      both games, and Countdown's space travel / ship combat. Library art:
-      the scan makes the picture from the game's own title screen; no art of
-      ours, no logos (Buck Rogers is a trademark). Tom to decide and upload.
 - [x] **Pools of Darkness: a NEW game hung after Rolf's tour** (found by the
       PortMaster port's new-game test, 2026-11-16; v0.203.7): the party
       stood outside the 3D view - no map loaded, a black view, no exploring
@@ -941,76 +1734,19 @@ the Project as claude/TODO.md.
       title tune (stops when the demo starts, as the original) - the
       next start renders them ("Preparing Music"). Sound / music is
       complete for the PortMaster port (see the Claude item below).
-- [ ] Try v0.196.6 (Tom, 2026-11-11: "my characters ... fail to ready
-      their missile weapons and charge into melee"): Quick with Missile
-      ticked now readies a loaded bow / crossbow / sling whenever no foe
-      is next to the character, at every step of its turn. Found: the
-      originals (and the engine until now) choose the weapon once, at the
-      turn's start, and by a rating that keeps a much better sword over
-      the bow - so a fighter who started its turn next to a foe walked on
-      to the next one sword in hand. Your save F's fighters (+5 bows,
-      arrows readied) shot in every test fight from it; tell me where it
-      still happens (thrown things - darts, oil, holy water - stay by the
-      games' rating).
 - [x] 2.8" ILI9341: no sound (Tom, 2026-11-08) - silent in Classic-Games /
       Classic-Arcade too, the 3.2" and 2.8" ST7789 fine. v0.179.2: GPIO 4 (the red LED's pin)
       is the amplifier's enable on the 2.8" ILI9341 only (v0.179.1 had both), low from Play's start (a
       CYD with the same silence played once 4 was low - CYD issue #372). Tom:
       flash v0.179.2 and listen; the red LED on the back lights while playing.
       Tom, 2026-11-08: v0.179.1 plays sound on his 2.8" ILI9341 - fixed.
-
-- [ ] "Game Enhancements" (Tom, 2026-11-01: "We may need to have another
-      toggle/list in addition to Game Fixes ... I'll think about that"):
-      should additions like Pool's camp Fix get a list of their own
-      beside Game Fixes? Meanwhile Camp Fix sits with the comforts
-      (Settings key Camp Fix, features.h CYD_CAMP_FIX). Don't ask again -
-      Tom's to decide.
 - [x] (closed 2026-11-27: superseded by PoolRad's play-through to the end - the Project's claude/playthrough_poolrad.md) Try (2026-11-01, not pushed yet): Pool's camp Fix (a hurt party,
       a cleric with Cure Light Wounds); the Game menu's Cheats tab -
       Healer (the temple's cures free), Merchant (every shop's goods,
       Next / Prev through them; Curse's half price), Sanctuary (a rest in
       Phlan's slums the watch can't break). Cheats work at the exploring
       menu only; Settings - Cheats Tab Off hides the tab.
-- [ ] Try (2026-11-06, not pushed yet): Cheats - Trainer (the game's
-      training hall party menu: Train any class free, Modify on anyone)
-      and the Max Hit Points switch (Cheats tab or Settings, off by
-      default: training's hit dice at their highest). The Trainer's Modify keeps a trained character's own hit points as
-      the highest allowed when the game's bound (made for new characters)
-      is lower (Claude's choice, v0.169.0).
-- [ ] Try (2026-11-06, not pushed yet): fights at game speed 0 - the
-      engine waited 0 as 4 everywhere; now 0 waits nothing, as the
-      originals (playsim: Curse's test fight 116 s -> 11 s, Pool's 181 ->
-      9 s). A new game starts at 4 (Pool 1), a saved game at its own.
 - [x] Spell lists open on the first spell with Memorize lit, the highlight stays after Memorize, "Memorize these spells?" on Yes, Pool's rest menu lit by whole words, a menu left by Exit starts on its first word (the shop's Buy) - Tom, 2026-10-31 (v0.161.2)
-- [ ] Enhanced Map/Party Display Views (2026-11-01, Settings, on by default): 480x320 -
-      tap the map beside the game: Party (icons, HP bars, effects), then
-      in a fight Battle (the whole field: green party, red foes, grey
-      walls, blinking asleep / held / down, the screen's part outlined
-      blue); a fight starts on Battle. 320x240 / 5.0": the Map key in a
-      fight (also in the manual Move / Aim row, before Game) shows the
-      battlefield. Are 3 px squares on the 480x320 panel big enough (the
-      field is 50 x 25 in every game)? Effects words enough, or symbols?
-- [ ] Show Rolls (2026-10-31, Settings, on by default): in a fight the
-      panel's last rows show "To Hit: 17+2=19" / "Needed: 14" /
-      "Damage: 4+3=7", spells' saves and damage. Is the light grey
-      readable on your screens? Is "Needed" (20 - AC, modifiers counted
-      from THAC0 20) the form you want, or the THAC0 / AC themselves?
-- [ ] Pool's journal references (2026-10-31 fix): tap **Rescan** once
-      (JOURNAL.DAT gets the 18 City Hall proclamations), then try the
-      City Hall's postings, a tavern tale and the cabinet's "ENTRIES 23
-      AND 14" (Back shows the second). If tavern tales still show only
-      "Read Tavern Tale N ...": is the card's Pool the GOG or the Steam /
-      SNEG release? (SNEG's journal comes from the Gold Box Companion,
-      which has no tales or proclamations.)
-      Answered (Tom, 2026-10-31: SNEG Pool on the 5.0" S3 - a tale said
-      "unknown edition"): the next build reads the SNEG PDF's own text.
-- [ ] SNEG journals from the PDF's text (2026-10-31, not pushed yet): start
-      the board once (it shows "Preparing Journals" and reads each SNEG
-      journal PDF - a minute or two each; or tap Rescan); then in Pool:
-      a tavern tale, the City Hall's proclamations, and the Game menu's
-      Journal PDF tab (the book as text, Prev / Next through the pages,
-      Zoom = text size). Also Curse SNEG's tavern tales. Send Logs if
-      the scan log says the text couldn't be read (memory).
 - [x] (2026-11-29) Claude: the Savage Frontier and Krynn SNEG journal PDFs (Project
       zips) through `journal::make_book` on the PC - their sections
       (Introduction, tavern tales) checked against pdftotext, as done
@@ -1026,34 +1762,6 @@ the Project as claude/TODO.md.
       The rest of the sections differ from pdftotext only by the columns' order. Seen, unused: the book's Death
       Knights entry 10 stops after "Welcome to our city" (the line's period on its own baseline); Game.dat's entry
       10 is the one shown and BOOK.TXT has the whole text.
-- [ ] The 5.0" boards (`TTB-CYD-GBGE_5.0in_Capacitive_ESP32-S3`, the
-      FNK0115Q first; then the Hosyond - its back / box against the
-      Freenove's): (1) the picture: 640x480 in the middle, black bars at
-      the sides, colours right (red / green / blue blocks in Settings -
-      if red and blue are swapped, Swap Red/Blue fixes it; say so and
-      the board's default changes), no flicker or shifting (also while
-      saving and in a fight); (2) touch: taps land where the stylus is,
-      in both Rotate 180 settings, light taps seen, nothing from the
-      bars; (3) the brightness slider dims the backlight (or only on /
-      off?); (4) sound: Hit / Miss and the step sound, whole, and touch
-      still fine while sounds play (the touch's INT pin is also the
-      amplifier's LRCLK); (5) the serial line (115200, the CH340's port)
-      shows "[lcd] whole screen doubled ... us" and "[touch] GT911 at
-      0x.., 800 x 480" - send those two lines; (6) Send Logs after a
-      fight.
-- [ ] Flash the latest build and play a fight-heavy session on the 4.0"
-      and the 3.2"; then Send Logs. What to look for: room left in fights
-      (MEMORY.TXT), Hit / Miss sounds all through a fight, whether drawing
-      feels slower with the 4-bit screen (v0.87.0).
-- [ ] The 4.0" S3: does sound play (the codec, v0.103.1)? (Send Logs
-      after a fight.)
-- [ ] Send Logs goes to cyd.classic.games.logs@gmail.com (the Classic
-      Games address) - keep it, or name another (one line in
-      web/l/index.html).
-- [ ] Try the items with the ITEMTEST characters (sent 2026-10-12 as
-      ITEMTEST_characters.zip: Curse's six in its SAVE folder, Pool's five
-      beside its SAVGAMA.DAT; what each carries in ITEMTEST.txt) and
-      report what doesn't work as in the originals.
 - [x] (closed 2026-11-27, Tom: done - both played through) Keep play testing Pool of Radiance and Curse; report anything that
       plays differently from the originals. New in v0.89.0 for Pool:
       potions / wands / the Manual, Gauntlets of Ogre Power, the cloaks
@@ -1062,22 +1770,6 @@ the Project as claude/TODO.md.
       goes on with any key or a tap (movement keys too), unlike the
       original; after a script moves the party the position line shows
       the new square at once (the original shows the old one). SPEC 12.
-- [ ] Try Quick Actions (2026-11-09, not pushed yet; SPEC 11): the Game
-      menu's Quick tab (Exit Game is a narrow two-line key now) - since
-      Tom's note the same day an engine page on the whole screen (names
-      down the left, NPCs marked; the chosen one's switches as keys with
-      boxes and full words; what the last tapped does under them; "?").
-      Check it reads well on both sizes and the 5.0"; tap a name, flip
-      switches with the stylus (each lights as it touches); the "?"; a
-      fight: set a fighter to Melee off (it guards beside a foe), Move off
-      (it holds its square), Guard off (its turn just ends), a cleric to
-      Turn Undead off, someone to Bandage First (a dying friend bandaged
-      first thing in its turn), then Quick; the switches follow a
-      character into another save / the next game (QUICK.TXT on the card,
-      readable). Settings - Quick Actions off hides the tab and plays
-      Quick as the originals. Also new (a fix, round 12): the computer
-      (Quick members, NPCs) bandages in its move step as the originals,
-      not first thing; PoolRad's never bandages.
 - [x] Quick Actions' Spells column (2026-11-09, Tom: "I could have sworn
       that Quick casted spells"): it does - with the fight's Magic On
       (Alt-M; off at every fight's start), in all nine games (each AI's
@@ -1092,9 +1784,6 @@ the Project as claude/TODO.md.
 - [x] Tom: the Quick tab shows one character's switches at a time - Tom,
       2026-11-09: no "All Characters" key (the tab is for customizing
       characters one by one).
-
-## Claude
-
 - [x] 2026-12-01 **Darkness's save round trip "changed member 0's record 0x187"** - not the engine: offset 0x187
       (printed in hex) is the carried weight; sweep's `saveload` sets member 0's platinum to 77 by hand without
       working the weight out, and Darkness / Treasures work it out at every load (their originals' Load does -
@@ -1132,8 +1821,6 @@ the Project as claude/TODO.md.
       DQK.EXE 0x26636 / 0x2ACCB; its effect 0xD5's holder always faces east). Facts: the Project's
       claude/rules_round24_facts.md. Left: code 14 (a race-keyed item) and Remove Curse on a slot 11-13
       item - no Gateway item has either.
-- [ ] **PortMaster port, Character Info (v0.211.0)**: `play::Options::add_info`
-      (on by default) wants a Settings line under Enhancements there.
 - [x] v0.211.0 **Character Info on Add Character** (Tom, 2026-11-18): the list's
       empty half shows the highlighted character - name, race, class /
       levels, HP, AC, readied weapon, worn armour, the six scores, the icon
@@ -1246,83 +1933,6 @@ the Project as claude/TODO.md.
       offset. Treasures' centre is always the party's square (0xFFDB). Checked: the playsim at the arena (block 27,
       MOVE AHEAD): "maze field centred at 4,13 (the party -1,+2)", the party on rows 23-24 with floor under them and
       the field's edge below; behave, all nine games.
-- [ ] Curse play-through (Tom, 2026-11-16; the Project's claude/playthrough_curse.md; Tom's
-      tactics: a line, the best-armoured on the corners, casters behind, missiles for all,
-      Sleep / Hold Person / Stinking Cloud, focus fire). 2026-11-17: Tilverton, sewers,
-      hideout, wilderness, Hap (patrols / barn counts checked), the Dracolich Cave (Silk's mark,
-      Crimdrac) and the Wizard's Tower's roof done; next: the tower's floors, Yulash.
-      2026-11-19: through Yulash, the Pit, Zhentil Keep, the Burial Glen and the Myth Drannor
-      ruins to Tyranthraxus's door in the Grand Ruined Temple.
-      Open questions found on the way:
-  - [x] The final battle - WON 2026-11-19 (Tom: cheat - the save given the walkthrough's items,
-        stats and spells; then "Kill the priests first": both casters' wands at the high
-        priests). The ending (PROGRAM 8) played through to "You have won!" and the party menu.
-        Curse's play-through is complete.
-  - [x] The Scroll of Prot. Paralyzation (the PortMaster session, 2026-11-27): it DOES give an effect -
-        0x6D - in the engine as in the original (DOSBox: readied, Used in camp, saved - the character's
-        .FX file has the same new entry, 6D 00 00 06, in both; Used unreadied: nothing, in both).
-        What 0x6D does (Curse GAME.OVR: handler table DS 0x6FC0 + 4 x effect, 0x6D -> 0x1208B ->
-        0xFF00): it cancels an effect 0x34 (paralysed) being given through the add-with-event routine
-        (0x37302, event 9) - the spells' path; a monster's paralysing touch (effect 0x43's handler
-        0x11395: a save, then the plain add 0x36412) is not stopped. The engine: Curse's
-        mon.no_paralyze = 0x6D, checked in `resisted` (spells) only - the same.
-  - [x] (2026-11-27) The drow gear vanishing on the way to the overland (the play-through's open question): the
-        original's own - Curse's scripts DESTROY ITEMS the drow mace / chain mail / long sword (types 0x5E / 0x60 /
-        0x61) at the way out, "YOUR DARK ELF ITEMS FADE AWAY IN THE SUNLIGHT." (ECL5 blocks 48 / 53; ECL4 34 / 37 the
-        chain and sword). The engine runs them.
-  - [ ] A Shadowdale save came back in Curse's script 81 with town 1 - a dead end there (no
-        Journey list, no Inn: towns 0-4 are script 80's); not reproduced. If seen again: the
-        steps that made it.
-  - [x] The Cheats tab at Curse's travel menu and menu-only towns too (Tom, 2026-11-16) -
-        v0.204.0
-  - [x] (2026-11-27: the script's own - ECL5 block 51 0x9387-0x940C reads the challenger's figures (op 0x2A) and
-        rolls d100 against them, a non-caster at a 5-point handicap: a fighter can win by the dice, in the original
-        too; the engine runs the same script) Curse's sphere duel in the Wizard's Tower: a fighter (Aldric) won it though its text
-        says only a mage controls the sphere - what decides the outcome in the original?
-  - [x] Tom: the big Curse fights - answered (2026-11-16): take every item, sell plain ones and
-        identify the high-priced (the Merchant cheat), give magic items to who uses them best,
-        Modify the party (the Trainer cheat), go in at full strength; a smarter driver (drv3.py).
-        Dracandros's courtyard won so. Auto Join on take - v0.205.0.
-  - [x] (2026-11-27: byte_1D8AA is coab's can_draw_bigpic - a drawing flag; PROGRAM 9 camps, then EXIT (coab
-        CMD_Program): the square's script runs again at the next step, as the engine) DOSBox: after the Thieves' Guild master's PROGRAM 9 camp the engine runs his speech
-        and the fight at the party's next step (4C17 = 1); the original sets byte_1D8AA = 1
-        there - does it run the square's script at once after the camp?
-  - [x] v0.220.0 (the PortMaster session, 2026-11-26): the Girdle of the Dwarves cutting Thorin's
-        hit points 56 -> 40 is the ORIGINAL's - seen in DOSBox with a PoolRad dwarf fighter 8
-        (Constitution 16, 56 hit points; THORIN.CHA made from a PoolRad .CHA) added by Add
-        Character - Pool, the Girdle traded from Travis and readied: Constitution 17, 40 hit points;
-        the engine the same from the same file. A character CREATED in Curse gains as it should
-        in both (a new dwarf fighter +5; stock Travis 34 -> 36). So: Game Fixes' Imported Hit
-        Points (`kFixImportHp`, Curse, on by default) - no former class: every level counted
-        (the same test 64; NOFIXES=1 40). Host test in test_dax (fix off / on). Not checked: the
-        ioun stone (same routine), an imported character taken on to Secret.
-  - [x] v0.221.0 (the PortMaster session, 2026-11-26): Curse's dwarf poison save 14 vs PoolRad's 10 -
-        the ORIGINAL's sum (Curse GAME.OVR 0x3B654: the bonus ADDED to the number; 0x36382: the save made
-        when roll + changes >= the number), a bonus that hurts. Game Fixes' Poison Save Bonus
-        (`kFixPoisonSave`, all but PoolRad, on by default) takes it off the number instead (PHB pp. 15,
-        17). behave classes checks both ways. Read in Curse's code only - the other games' sums are
-        the engine's earlier readings ("as the games do"); the fix turns whatever the engine added.
-  - [x] v0.221.11: Curse's camp on the travel map (seen 2026-11-19, outside Zhentil Keep): the camp is drawn over the
-        map with no party list, so View / Drop act on the first member only - the player can't pick anyone
-        else there. DOSBox: does the original's travel camp show the party list (as Death Knights' PROGRAM 9
-        camp does, v0.210.1)? Then the same for Curse.
-  - [ ] (not reproduced here, 2026-11-27: seed 11 fight 0 ends cleanly with this repo's save A - no LEDERA in it - and
-        150 more Curse fuzz fights, seeds 11-16 x 25, 0 rule breaks; the port's games folder had another save) (2026-11-27, the PortMaster session) fightfuzz Curse seed 11, fight 0 (FUZZONE=0; two salamanders): "!! RULE R10"
-        - past round 120, no attack since 65, LEDERA and a fleeing SALAMANDER left; the same before v0.221.12 (not the
-        aim change). Why no 15 rounds' end there?
-  - [x] v0.222.2: Add Character lists 48 entries at most (a save folder with many slots hides some) - now 128, the
-        list's block on the heap only while the party menu needs it (gone at Begin / make_room; Data 1.5 KB smaller).
-        Checked: playsim, Curse's save folder with 76 .GUY files: 81 entries listed (was 48); behave toggles E3.
-  - [x] v0.221.12 (the fight's aim below). (2026-11-26, the PortMaster session, the original in DOSBox with the engine's save - the playsim's GIVE: in camp,
-        Use on a Dust NOT readied does nothing one can see, the list stays; readied, Use takes it - gone from the
-        list, nothing said. So "nothing happened" is the original's own for an item not readied. Not tried: in a
-        fight; whether Mira's was readied.) Curse's hideout leader fight: Mira's unidentified Dust (Dust of Disappearance) - Use in the
-        fight left the items list up and nothing happened; what does the original do?
-        2026-11-27, the engine in a fight (playsim, save A's tavern fight, FIGHTOPS View Items Ready Use): readied, Use
-        takes the turn - "MATHEW uses an item", then each member "is invisible" - the dust works there. So Mira's
-        "nothing happened" fits a Dust not readied (as in camp, the original's own). Still not seen: the original's
-        fight (no fight save for DOSBox here). The playsim's fight loop now goes on while a fighter's View is open
-        (it ended there and read the parked 3D view - a crash of the harness only).
 - [x] PoolRad play-through to the end (Tom, 2026-11-16; the Project's
       claude/playthrough_poolrad.md): a new party, the clerk's chain to
       "CONGRATULATIONS! YOUR QUEST IS OVER!" - no engine bug found. Big
@@ -1480,7 +2090,6 @@ the Project as claude/TODO.md.
       for its next level in yellow, name and level (F2/M1/T2: only M1),
       long and short forms - v0.200.0 (checked: Curse, PoolRad, Darkness,
       Gateway, Queen saves with experience set - playsim SETEXP).
-
 - [x] Music finished (v0.199.0): the Dark Queen's 8 AdLib songs (Miles'
       AIL 2 driver run through its API - music::render_ail; Unicorn equal
       on all 8, DOSBox equal on the title, 1828 notes) and Champions'
@@ -1560,7 +2169,6 @@ the Project as claude/TODO.md.
       that). v0.195.2: an encounter rolled on a rest step that had its own
       message ("has memorized ...") is told after that message's wait, not
       over it (same dice; stopping the rest then still lets it break in).
-
 - [x] Messages too quick to read (Tom, 2026-11-10, PoolRad's training
       "Not Enough Experience"; v0.194.0): Readable Messages (CYD_READ_TIME,
       Settings key, on) - the menu line's notes, camp spell lines, the
@@ -1571,22 +2179,14 @@ the Project as claude/TODO.md.
       setting. Not reached by the monkey: every script's own pauses.
 - [x] Fights and Readable Messages (Tom, 2026-11-10): fights' pace is the
       Speed option's - Readable Messages stays out of fights.
-
 - [x] 5.0" Enhanced Map/Party Display Strip (Tom, 2026-11-10; v0.192.0): Settings switch
       (on by default), the game against the left edge, the strip 1:1 -
       Party y 0-218, map / battle y 220-377 (map lines and legend cut on
       every board, battle's round line gone, legend at the bottom).
-- [ ] Enhanced Map/Party Display buttons for the 5.0" strip's y 381-479 (Tom: to design);
-      what the 5.0"'s Map key does with the strip on; taps on the strip
-      (dropped for now). Tom: try the strip on the 5.0" (both Rotate 180
-      settings - the strip stays at the right as you look at it).
-
 - [x] Short statuses without full stops (Tom, 2026-11-10; v0.192.0).
-
 - [x] Party view class / level line (Tom, 2026-11-10, v0.191.0): classes
       left ("Fighter 7" when it fits, else "F7/M9"), the state right,
       short forms when tight, colour coded; 2 px between members.
-
 - [x] Screenshot findings (2026-11-10; v0.192.2): Darkness's 3D view
       lost its colours after a Companion tap - an NPC's picture loaded for
       the Party view sent its palette (the screen's now put back); the
@@ -1598,7 +2198,6 @@ the Project as claude/TODO.md.
       Now its map again; checked against DOSBox (the original on the same
       save: the forest, F -> 4,2 at 11:01 - the engine the same), every
       other game's save D loads its map, Queen saveload / monkey clean.
-
 - [x] Round 12 rule fix (2026-11-09, Tom: "the original does Bandage
       last"; with Quick Actions, not pushed yet): the computer's
       bandaging, found in each original's code - the bandage routine by
@@ -1626,9 +2225,6 @@ the Project as claude/TODO.md.
       they still fail, never keep two copies (the fight's drain table
       leaked the magic tables when they were loaded). Figures in
       CLAUDE.md's memory rules.
-- [ ] Maybe later: the Dark Queen's creation Modify holds two Makings
-      (134 KB, +24.5 KB) - Modify could borrow creation's tables.
-
 - [x] Side-steps (2026-11-06, Tom: Pool's city hall / Kuto's Well asked
       and held the party on a move away): a side-step's step script now
       sees the step's direction (SPEC 12). Pool checked by autodiff
@@ -1652,16 +2248,6 @@ the Project as claude/TODO.md.
       inn, a cast Detect Magic memorized again): "JORIS THE WISE HAS
       MEMORIZED" on row 19 in the text colour, the spell on row 20, each
       member's message in turn.
-- [ ] Game speed (2026-11-06): the rest messages' pause - DONE v0.196.2:
-      the game delay, read in PoolRad's and Curse's rest routines (SPEC
-      12 "Game speed"; the later games taken as the same); Gateway's / Treasures' /
-      Dark Queen's letter wait and game delay - READ 2026-11-29 (DQK.EXE):
-      its Delay(ms) (0x108BA) counts its own 72.8 Hz ticks (the timer chip
-      set to 0x4000 at 0x1762D, counter DS 0xCDA6; ms x 72 / 1000 ticks,
-      the remainder a random round-up) - the letter printer waits
-      Delay(speed x 3) after each letter while DS 0xAE65 is set (0xCE96 /
-      0xCF4E / 0xCF98), the game delay is Delay(speed x 100) (0xD369;
-      speed = the game block's byte 0x12): both as the engine has them.
 - [x] (v0.240.0: its "Casts a Spell" pages, damage-from pages (0x8F04's - damage_text) and 0xB14E's
       waiting pages wait table[speed] read from the program (profile delay_table, Page::qtable); the camp's
       "The Whole Party Is Healed" and "...interrupted!" too. fx_check W3 reads the table from DQK.EXE:
@@ -1679,108 +2265,6 @@ the Project as claude/TODO.md.
       overlay map, as qhooks.py's), then follow the original's wait.
       Cheap draw win if needed: dirty columns as well as rows (a flight
       step pushes 320 / 480-wide rows for a 24 px picture).
-- [ ] Cheats' Trainer / Max Hit Points (2026-11-06): playsim-checked in
-      all nine games (TRAINTEST / MODTEST / MAXHP); the Cheats tab's two
-      columns of keys (5 keys) only built, not seen on a board.
-- [ ] Cheats tab (2026-11-01): checked in the playsim for Pool, Curse,
-      Secret, Darkness, Treasures, Gateway, Death Knights (Healer /
-      Merchant / Sanctuary) - Champions since v0.212.1 (its outposts' menus; used all through its
-      play-through) - the Dark Queen's too (2026-11-29 review: the Healer / Merchant / Trainer / Sanctuary used all
-      through its play-through, 2026-11-25..27; the Merchant's factor 16 is every game's by Tom's choice -
-      2026-11-01, the goods' own prices). The 320x240 / 480x320 tab
-      and keys only built, not seen on a board (QEMU has no screen).
-
-- [ ] Rule tests (2026-11-01; CLAUDE.md "Rule tests"): the fight checker
-      (R1-R12), `fightfuzz` and `behave matrix` run clean on all nine
-      games. Fixed from them: cornered fleeing fights where it stands
-      (Pool part 16's open (c), the endless mummies), the to-and-fro
-      flight, no morale test while fleeing, items / spells / Turn Undead
-      before a flight, the free attack's hold, moves below 0, Champions'
-      Fire Shield question, casts not putting off the no-attack end,
-      Quick under fear + berserk; Game Fixes: saves below 0, a step
-      taken held. Round 2 (2026-11-01): confirmed in every game's program
-      (Secret, Darkness, Champions, Gateway, Treasures, Death Knights,
-      Dark Queen): only an attack resets the 15 rounds (the one writer
-      of the limit past the fight's start), the fleeing turn's shape
-      (moralFailureEscape's third back-step). Fixed: panic for a turn
-      only (each game's FleeCheck clears it first) and "is forced to
-      flee" in every game; the morale test's moves with haste / slow and
-      Curse never below 0; a lightning bolt bouncing between two walls
-      for ever (the fight hung - Darkness, all games); Dark Queen's
-      Entangle 0x1B / Power Word Stun
-      0x6A (Death Knights' 0x06 for both is its program's - effect 6 is
-      held there); Game Fixes: Protection from Evil's -2 to hit, a save
-      never worse a level up (paladin 8th, Darkness's / Treasures' thief
-      19th). The lich's 104 / 81: its MONCHA record as stored, DQK's
-      LOAD MONSTER copies it (R6 lets it stay). Added: the matrix's
-      weapon immunities, images / displacement, morale, spells on every
-      status; `behave levels` (classes to their last level, Wisdom
-      bonus, money sums, camp cures) and the monkey's party checker - all
-      clean on the nine games. Open: (1) R10 still flags all-Quick
-      stalemates the rules allow (Queen's chromatic dragons nothing in
-      the party can hurt) - not bugs, the player would act; (2) not done
-      yet: shops' buy / sell / Id prices against the originals, treasure
-      sharing by the rules, encumbrance and movement, wands / scrolls /
-      potions' use outside fights, poison / disease clocks over a rest,
-      level drain and Restoration in the later games.
-      Round 3 (Tom, 2026-11-01: "did you check if they were correct?"):
-      `behave levels` parts values / multi check every value at every
-      level against each game's own program tables (scratch oracles
-      oracle_lv_<game>.txt from lv_oracle.py) - single classes (Krynn
-      gods / robes / orders too) to their last level: THAC0, saves,
-      attacks, hit points (dice, Constitution 18 / 16 / 12 / 5, past the
-      hit dice), slots by Wisdom / Intelligence, thief skills by
-      Dexterity, experience, last level; multi-classes a class at a time.
-      Clean on the nine games. Fixed (Game Fixes): thief skills below 0
-      (wrapped to 251%), the Dark Queen's empty save rows past 18th, its
-      hit points (signed, at least 1), the Krynn paladins' hit points.
-      [x] Curse's / Gateway's / Pool's multi-class hit points (the
-      Constitution for every class held, never the fighter's 17+ bonus) -
-      decided by Tom 2026-11-06: each class's hit points as a single
-      class's, summed, divided by the classes - Game Fixes, every game
-      (`create::multi_hp`, SPEC 12; after v0.170.1). Max Hit Points at
-      creation too (Tom, 2026-11-06). Not in round 3: turn undead, spells learned
-      at training, Krynn moons, demihuman race limits past Curse /
-      Gateway.
-      the party can hurt) - not bugs, the player would act. Round 3
-      (2026-11-06): `behave economy` (weight, armour / load movement,
-      Sell, Id, Buy, Share, Take, Appraise, Cheats, wear / unwear, rest
-      healing and effect clocks) and `sweep campfuzz` (random camp
-      actions, CF1-CF3 + the party checker) - clean on all nine. Fixed
-      from each program: Curse's family sells every pile count / 20,
-      Secret's type 0x49 one's price; Sell's coins as each pays them
-      (Champions steel); Id 100 in Secret / Champions; Curse / Gateway
-      pay rounded as Pool; Champions' coin worths (DS 0x0F46); plain
-      armour gets no +3 movement in any game (Curse did; coab's facts
-      leave the test out); Gateway's item facts had slid (types read 16
-      a row, effect 0x18 doubling movement); Champions' arrows are 30 /
-      12; elves' / kender's weapon bonus in Champions, Death Knights,
-      Darkness, Treasures; the Dark Queen's Sell / Id; View's coin
-      Trade / Drop Esc and a late coin number opened the last shop's
-      counter in camp. Open: (2) wands / scrolls / potions' use outside
-      fights, poison / disease over a rest, level drain / Restoration,
-      ageing - not checked by rule yet. Done 2026-11-09 (round 9): (3)
-      Darkness's save A camps in a town, where its Rest is off the menus
-      (correct); with CFSANCT=1 the camp fuzzer rests (38 rests, clean),
-      and it now leaves the icon editor / Alter soon; (4) Champions'
-      Appraise paid value / 5 platinum and Curse's gem values - its own
-      (GAME.OVR 0x2D21B) are halved (appraise_div 2) and paid in steel
-      (0x2BAE4: room, the rest to the pool) - fixed; economy's Id now
-      puts all its coins in the purse (0x2A18F's worth, 0x2BA47's
-      payment) and G1 checks the steel; (5) Curse's armour movement read
-      in its code (GAME.OVR 0x378C3: plain chain mail 9, +3 only with a
-      plus) - as here, no DOSBox run needed.
-
-- [ ] Money with Game Fixes (Tom, 2026-10-31; SPEC 12 "Money"): done for
-      Pool, Curse, Secret, Gateway. (1) [done v0.236.0] Champions joins, by its own worths (DS 0x0F46: silver 1 -
-      weighs nothing, kept as it is - copper 5, bronze 10, platinum 25, steel 50; `rules::set_coin_worths`);
-      checked: host test, behave economy (I1 / T3 / K2 against the program's worths, Champions 15 / 0; PoolRad,
-      Secret, Gateway, Darkness, Knights 0 failures); (2) Tom's rates were 2e's (1 pp = 50 sp); the engine
-      keeps the games' own (1e: 1 gp = 20 sp) - told Tom 2026-11-27; (3) [done 2026-11-27] the wagon
-      driver (Pool 2:9 0x94D9, its payer 0x8056) run in the playsim: 50 gold each paid the 250 from the first
-      five (the NPC's untouched), 30 each refused ("YOU DON'T GOT THE MONEY"), 20 platinum each paid; the same
-      with NOFIXES=1 (sim SETMONEY takes a list now).
-
 - [x] (closed 2026-11-27: superseded by PoolRad's play-through to the end - the Project's claude/playthrough_poolrad.md) Pool full play test, side by side with DOSBox (part 1, v0.160.3:
       Phlan's civilized area, 17 fixes; part 2, v0.160.4: lists, wall
       ahead, Locked menu keys, monsters' valueless items). Part 3
@@ -2039,7 +2523,6 @@ the Project as claude/TODO.md.
       (part 3's carry-over undone), typed fields keep the cursor ("How
       much", script questions), lists stay lit while a question asks
       (the unlit lists of parts 3-6 and Gateway's / Darkness's undone).
-
 - [x] Code review follow-ups (branch review-fixes-engine, 2026-10-31):
       (a) done 2026-11-14: the Dark Queen's reroll (DQK.EXE ovl 5 +0x1A90,
       file 0x3BF50) clears the slots (0x24 bytes at 0x167) and ORs the
@@ -2071,11 +2554,6 @@ the Project as claude/TODO.md.
       own too: fights out of its time at Speed 4, god mode against
       monsters the party can't hurt, the Dark Queen's debug variable
       setter.
-- [ ] **Engine screens for ports**: the platform layer is done
-      (v0.91.1: src/game + src/engine use only src/platform/*.h); still
-      CYD-only are the engine's own screens (Settings, journal viewer,
-      library, logs - `ui/viewer.cpp` etc. draw with LovyanGFX). For a
-      PortMaster port: draw them through ui:: primitives a port supplies.
 - [x] Memory, next cuts (measure each with heapprof): the party's unused
       member slots (1.7 KB each) - done v0.203.1: party::Members makes a
       slot as it's first written and gives back those past the party
@@ -2090,9 +2568,6 @@ the Project as claude/TODO.md.
       processed (card full, or not enough memory)" (the Companion's) - moot
       since 2026-10-24: the scan passes Unlimited Adventures' folder over
       (library.cpp), so its journal is never made.
-- [ ] S3 / C5 follow-ups once Tom has run them: fix what his reports show
-      (colours, touch direction, sound level - the codec's volume is
-      0 dB); then the 8-bit canvas for the VGA games there.
 - [x] Dark Queen on the classic boards (2026-11-15, v0.203.2): QEMU's
       2.8" ILI9341 (the classic ESP32, no PSRAM) plays its demo - the
       scan (its 8 songs rendered, 85 s in QEMU), the title, the story, the
@@ -2134,16 +2609,6 @@ the Project as claude/TODO.md.
 - [x] Party names in the originals' colours (Tom, 2026-11-14, v0.200.7): the
       chosen one white, the others cyan (was gold / cream); the map's secret
       doors' S and the legend's "S: Secret" cyan (doors stay gold).
-- [ ] Map labels for towns (Tom, 2026-11-14, later): one 5 x 7 letter on a
-      square (fits 12 or 11 px): I Inn, T Tavern, H Healer / temple, L Trainer
-      (Level up - Tom), S Shop (not "$" - unreadable that small - Tom), V
-      Vault; where each place is from the scripts (shops / temples /
-      training: their calls; inns / taverns: their text). Mockup 2026-11-14:
-      PoolRad's New Phlan (playtest_poolrad.md's event squares), white letters.
-      Tom's later ideas: the letters in a colour of their own (not white); the
-      legend under the 11 px map has room for about 3 lines - each place as a
-      word with its letter in the map letters' colour and the rest white
-      ("Tavern": T coloured); more letters D Docks, C Clerk.
 - [x] The 320x240 Map page (Tom, 2026-11-14, from the mockups; v0.200.8): the
       map at 11 px a square in the corner, its legend under it ("Locked" red,
       "Secret" cyan - no "Red:" / "S:", Tom), the Party view beside it (icons,
@@ -2169,73 +2634,6 @@ the Project as claude/TODO.md.
       qemu_shots.sh): the Companion's Map and Party views, the Quick tab
       (open, Spells, the NPC's row, Bandage First, help), Settings and
       Cheats - all drawn right.
-- [ ] **Secret of the Silver Blades** (started 2026-10-12; facts and the
-      work plan in the Project's claude/secret_facts.md; SPEC 6c). Done:
-      program layout, words, scripts, frame, font, title, Screen / Walk
-      Test (v0.92.0); the 439-byte record and the saves (v0.93.0); party
-      menu, Load, Begin into Priam's house (v0.94.0); the rule tables,
-      areas (v0.95.0); the scripts' view of a character (v0.96.0); View
-      Character (v0.97.0); item names (v0.98.0); fights (v0.99.0: tables,
-      monsters, effects, most words). v0.108.0: its temple (free, its
-      own words), the shops' Take / Appraise / coins words, Appraise's
-      halved values. v0.107.0: View's menu (all games) and
-      Secret's View panel. v0.106.0: its monsters' abilities
-      (no Turn in the original). v0.105.0: the spells' words (fight
-      and camp), Heal / Harm / the Elixir of Youth / the druids' spells,
-      item words. v0.113.0: the exploring menu's Move. v0.114.0: Alter and its Level. v0.115.0: the vault. v0.115.1: item names from their words. v0.115.2: View's coin choice on its panel. v0.116.0: Delayed Blast Fireball's delay. v0.116.1: the version screen. v0.116.2: the fight's colours (compared with DOSBox). v0.116.3: the remorhaz's swallow. Next, a chunk a commit:
-      a dwarf's saves: the original's training recomputes the saves from
-      the tables (Epona, DOSBox) and effect 0x61 adds the Constitution
-      bonus at the roll (as the engine), yet the GOG save's Malachite (a
-      dwarf F/T) kept his lower saves through a training in DOSBox -
-      unexplained (secret_facts_2.md 28); approaching monsters (SPRIT1:
-      sprites drawn as Curse's, not compared with DOSBox; the sky checked
-      at the vault's door, v0.116.1); more behaviour tests (sweep's
-      `behave secret` has THAC0, saves, training's hit points, the Level,
-      the vault, the spells past 100, the cockatrice / remorhaz / iron
-      golem - 239 checks, 0 failed, 2026-10-17; more of its monsters'
-      abilities to add). v0.117.0: playable (Tom, 2026-10-18: Play on
-      its game page). Done: the full checks - monsters (v0.120.1),
-      spells (v0.121.1), items and situations (v0.124.0): 5,412 checks,
-      0 failed; the ITEMTEST characters sent to Tom (2026-10-18).
-      Still open: scroll bundles (Join on scrolls - not in the engine);
-      Buy / Id prices, Share / Take / Pool, Look, the training hall's
-      screens, the whole party dying, importing Pool (.WHO) characters -
-      not checked yet; the unsure points in secret_facts_2.md 29.items.3
-      / 29.situations.0b.
-      Reviewed 2026-11-27: Buy / Id / Share / Take / Pool / Appraise - behave economy (round 3, all nine games);
-      training - the play-through and v0.211.10; the whole party dying - playsim (save A against 20 of monster
-      69, HP 1: the rejoicing page, then the party menu); characters from Curse (PoolRad's among them) - the
-      play-through's party came that way; the effects lost at the roll (invisibility, blink, displacement, Dispel
-      Evil) - behind Game Fixes (kFixSOwn). LEFT: scroll bundles; the 29.items.3 unsure points (Boots of Speed's
-      AC growing, the fire ring twice / its byte wrap, giant slaying's natural 1, the Ring of Wizardry put away,
-      potions of speed / invisibility lasting, a cleric's 6th-level slots); Malachite's saves; approaching
-      monsters against DOSBox; the outdoor field's flags (below); old-age death (not in the engine);
-      New Verdigris's shops after the end; rest's "Whole Party Is Healed" wording.
-      v0.224.0 (Tom, 2026-11-28): scroll bundles done (SPEC 12; Bundle Weight / Bundle Scribe Warning Game
-      Fixes; the Scroll Bundles Enhancement for the other games); a scroll being scribed now asks before it's
-      parted with; old age after a fight (GAME.OVR 0xB772); rest's "The Whole Party Is Healed" checked (every
-      288 steps, whether hurt or not, row 19 colour 10 - GAME.OVR 0x2BEB3: as the engine). New Verdigris after
-      the end: its scripts test 4CD9 ("RATHER BARREN SHOP") - the engine runs them; not walked.
-      Giant slaying's natural 1 (29.items.3): the attack roll (GAME.OVR 0x36E22) misses a natural 1 before
-      phase 0xA's +1 - a miss, as the engine; 20 counts as 100. LEFT: Boots of Speed's AC, the fire ring,
-      the Ring of Wizardry put away (the original counts with an uninitialised local - not reproducible; the
-      engine forgets those past the count), potions of speed / invisibility lasting, a cleric's 6th-level
-      slots; Malachite's saves; approaching monsters against DOSBox.
-      v0.224.2: the rest of 29.items.3 read in GAME.OVR - Boots of Speed (the target's AC recalculated before
-      each attack: +2, not growing), potions of speed (5d4, 0x2D5E2) / invisibility (no limit) and a cleric's
-      6th-level slots (Wisdom 17) as the engine; the fire ring is applied once (spells never read [0x87D4])
-      but a die at a time in a byte, 1 - 2 = 255 - kept, **Fire Ring Damage** (Game Fix) the AD&D way.
-      Malachite (DOSBox: fighter 8 / thief 9, exp 300000 -> 250000, saves unchanged after training; Unicorn
-      run of 0x3C644): the saves routine reads a thief's former-class row 0 (10 7 5 9 6) - kept, **Thieves'
-      Saves** (Game Fix): no row 0, a human's former classes count. Train asks Pick Character first (DOSBox:
-      Drop / Modify / Train / Human / View / Remove; the engine's party.pick since 2026-11-14).
-      Approaching monsters (2026-11-28, DOSBox): New Verdigris's Black Circle attack (ECL1 block 16 0x8638:
-      SETUP MONSTER sprite 0x42 / 0x45, max 2, two APPROACHes; a save with 0x4C2D = 1, 15% a street step) -
-      the original shows the far frame, the near frame, the view redrawn, then the picture; the engine's
-      SPRITESHOT frames 2 / 1 at the same view: same pixels, same places, same colours. DELAY (op 0x3A) is
-      the speed x 100 ms (GAME.OVR 0x3961 -> START 0x540:0xBF7, DS 0x67D6 = the speed) as the engine;
-      DOSBox showed ~0.08 s a frame - Turbo Pascal's Delay runs short there, not the game's rule. Secret's
-      29 list: done.
 - [x] The Dark Queen's own scroll bundles (2026-11-29; the Project's claude/queen_bundle_facts.md): DQK.EXE
       carries Secret's bundle code (type 0x49, the scrolls chained at item +0x39 and written after the bundle's
       17-byte record; cast from a bundle 0x59AEE, Halve, Sell, Id's "Fool! ...", the vault's limits) but
@@ -2254,10 +2652,6 @@ the Project as claude/TODO.md.
       links it in after the item, the Dark Queen's the same - DOSBox, 2 Javelins +2 -> 1 + 1 in place).
 - [x] Secret's New Verdigris after the end (4CD9 = 1): the shops' scripts show "SHOP KEEPER AND MOST OF THE
       TOWNSMEN ARE OUT DANCING IN THE STREET" (ECL1 block 16 0x8783) - the engine follows (playsim, 2026-11-28).
-- [ ] PortMaster session: `play::Options::scroll_bundles` (new, v0.224.0) needs its Enhancements line.
-- [ ] PortMaster session (v0.226.3): Darkness now opens on its intro movie (Screen::Movie before the titles) -
-      the port's no-Companion-on-the-titles rule (`play::titles()` is false then) should cover it too; the new
-      Game Fix Monsters' Items needs nothing there (fix_info).
 - [x] **Pools of Darkness** (wrapped up v0.226.7, 2026-11-28 - every open point below done or explained; started 2026-10-17; facts: the Project's
       claude/darkness_facts.md; SPEC 6d). Done: the survey (program and
       overlay layout, files, saves, the scripts' operand counts);
@@ -2372,7 +2766,6 @@ the Project as claude/TODO.md.
 - [x] Slow game starts (v0.148.0): each program unpacked once into
       _CYD/<folder>/PROGRAM.BIN (by the scan, or the first Play on a card
       scanned before); QEMU: Play to title 6-35 s -> about 1 s.
-- [ ] Tom: time a game's start on a board after Rescan (QEMU says ~1 s).
 - [x] Tom: Gateway test characters - dropped (Tom, 2026-11-29: "I'm not doing that"). Claude's side stands: every
       item of the game 1,924 checks and the three characters 104 checks, 0 failed (2026-11-29).
 - [x] v0.254.0 Gateway in its VGA mode (Tom, 2026-11-30: "finish it"; SPEC 6e, the Project's
@@ -2380,59 +2773,15 @@ the Project as claude/TODO.md.
       app; the classic boards EGA), always - as Darkness / Treasures / Queen, no switch. Pixel for pixel = DOSBox VGA
       (titles, 3D view, camp, wilderness water); the fight's field = EGA's. Not seen in DOSBox: a VGA fight, the
       title's fades.
-- [ ] **Gold Box Companion's features** (Tom, 2026-11-30; the Project's claude/gbc_features_facts.md). Tom's picks:
-  - [x] Cheats **Auto-Identify** and **Weak Enemies** - v0.256.0 (the Cheats page's switches on a second screen).
-  - [ ] The PortMaster port / the Android app: lines for `Options::auto_identify` / `weak_enemies` on their
-        Cheats pages when they move their pin past 0.256.0 (their own chats).
-  - [ ] Waiting on the other chats' maps: **fog of war** (a cheat), **map notes**, the **stitched world maps**.
-  - [ ] Low priority: a random name maker.
-  - [x] XP bar on the Enhanced Map/Party Display's party card, the classes / state line moved under the name, both bars at the
-        foot (Tom picked it from mockups, 2026-11-30) - v0.255.0.
-  - Not picked yet: the scripts' event numbers on the map, a map saved as a picture, store / restore memorized
-    spells, auto-ammo, levels without a hall, save tools, PoolRad paladins / rangers / monks, monster manual.
 - [x] The originals' mistakes the Companion lists - v0.255.0: Secret's paladin at 15th and the Dark Queen's paladin's
       4th-level spells past 18th are new Game Fixes; the Dark Queen's saves past 18th and Gateway's thief skills were
       fixed already.
-- [ ] Tom: Gateway's VGA on the S3 / C5 boards (the colours, the wilderness water flowing) - and whether to offer
-      EGA there as a choice (the original's setup had both; the engine has none for Darkness either).
-- [ ] PortMaster / Android chats: Gateway now runs in VGA there when they move the pin (nothing to change; the
-      underwater fight's colour 8 is in the engine's palette - fight_colours() stays 0).
-- [ ] Champions of Krynn (v0.147.0, SPEC 6g): Play on, in testing - plays
-      end to end in the playsim; moons, gods, knights (petitions, Change
-      Classes), kender Yell, draconian deaths (bozak, baaz), creation,
-      Modify, the overland; matches DOSBox (title, party menu, View, the
-      start); behave champions; budget fight 129.8 KB. Game Fixes: thief
-      skills by race (the original reads Curse's race rows), a knight's
-      saves (the original gives every knight row 7's level-0 saves).
-      v0.149.0: its GOG journal table (88 entries, 57 tavern tales - the
-      PDF reader now takes cross-reference / object streams; Rescan
-      needed), the kapak's acid pool, "WHERE DO YOU WISH TO GO?" kept in
-      shops / temple, its sound effects (the SSI driver in START.EXE, as
-      Secret's). The title music since v0.199.0. In-game effects against DOSBox (2026-11-29, PC speaker): a fight on
-      Auto recorded (Ctrl+F6 capture) and each of its 35 sounds matched by its pitch track to the engine's
-      renders (SOUNDMODE=2 SOUNDTEST): hits (e7), the missiles' (e12), e6, deaths (e5), e8 - matches under 0.25
-      (tools/devkit/sound). Tandy not needed (Tom, 2026-11-29: it works in every other game). Not compared: which game event plays which effect (only the set).
 - [x] v0.151.0: the journal viewer (Column / Whole, Turn for maps,
       pieces at their own widths - Treasures' introduction; the book a
       column at a time; grey print to black, paper threshold 232, cubic
       scaling; GOG map entries from the Companion's JE pictures when
       there; a Rescan remakes JOURNAL.DAT) and the party menu box
       (v0.150.0) from the list below. Tom: check Treasures' map J1.
-- [ ] Death Knights (Play on, v0.153.0): the GOG journal table (v0.154.1:
-      65 entries, 13 not in the book, maps 37 / 44); the playsim crashed
-      started at JOURNAL instructions in areas 3 / 5 (RUNAT into blocks
-      67 / 82 / 96 / 97) - check it isn't the engine; events block 16 (the intro) - a longer run or the sweep not
-      replaying its fight per square; open: DK temple healing assumed free,
-      effect 0x44 (feeblemind and drain?), Sivak morale / fleeing. Game
-      Fixes: DK thief skills by race (each race its own row).
-      [2026-11-29 review] Done: the JOURNAL blocks (Turef 67, Voice Wood 82, Dargaard Keep 96 / 97) and the intro
-      (16) played through without a fault in the play-through (2026-11-23); effect 0x44 is Feeblemind by its own
-      handler (round 15, rules4 feeble; the drain-2 behind Game Fixes). [2026-11-29, closed] The temple: free, as
-      the engine has it - "pay for cure? " (START.EXE DS 0x19DE) is referenced by no code in GAME.OVR or START
-      (its neighbour "cast cure anyway? " DS 0x19C9 is, mov di at GAME.OVR 0x41F4) - Darkness's family, whose
-      temple never asks a price. Sivaks: no special of their own (MON1SPC has no block 33; the record's plain),
-      their morale and fleeing are the game's general routines, checked from its code in rounds 15-19; a fight of
-      six (MONSWAP=1:33:6, FIGHTCHECK) won, 0 rule breaks.
 - [x] v0.236.1 Death Knights: Blink cast in camp says nothing (DOSBox 2026-11-29: Celeste's camp Blink - the
       spell spent, effect 0x25 for 7 in the original's save, no words, where Haste's "is hasted" shows); the
       engine's said "is blinking" (Gateway's taken over). kDeathKnightsCamp 0x2D's word 0. v0.237.0 (Tom,
@@ -2447,37 +2796,6 @@ the Project as claude/TODO.md.
       originals never apply them (the code tests a loop counter left at
       Human; DOSBox: Champions' kender Dex unchanged): Game Fixes on only;
       the young-Wisdom -1 (Secret's rule) now in Champions / Death Knights.
-- [ ] Dark Queen (Play still off - Dev Tools; branch darkqueen4,
-      queen_facts_4.md 9-12): in since v0.157.0 - the fights' two rows of
-      buttons / status / Aim / Move's Undo Done, names' colours, flags /
-      flags 2, monster xp (record 0x54 - checked), sound (SOUNDS.GLB), 256
-      colours on S3 / C5, animation (0.5 s), Inv, Modify, `behave queen`
-      (creation, train, knights, spells, monsters). Str00 test 50 confirmed.
-      Plays from the start through Caergoth, the dragons, the Silver Shark
-      and the cave's draconians. Branch darkqueen5 (queen_facts_5.md
-      13-18): the Taladas overland (its script's 38 x 30 map, the marker,
-      the strait crossings, cities, places, wandering encounters - checked
-      in DOSBox), PROGRAM 9 back to the script (its inns), the icon picker
-      (Alter, creation), Modify without the items, unarmed THAC0 without
-      Strength, Knight New Order's refusals straight back, the camp's cast
-      screens, the Sivaks' black row. The overland map's colour cycling
-      (the water) - v0.238.0, every picture's records (SPEC); a city's place box shows "x,y" (the original:
-      the time only - kept, Tom 2026-11-29: as every other game; SPEC 12); PROGRAM 1 (blocks 58 / 60) is the FINAL picture
-      show (v0.200.0); the events sweep's fights in blocks
-      36 and 63 (a few of the party against dragons / 17 monsters) ran
-      600+ rounds without an end (god mode) - checked in real play
-      (2026-11-29, v0.237.1): block 63's eight fights all end (2-13
-      rounds, 0 rule breaks); the ceremony walked into from the crypt
-      save (3,20 -> 7,21, Attack): both fights end - the first won, the
-      second lost on Quick with five left (three seeds), both won with
-      the party healed between (two seeds), the script carries on; 0
-      rule breaks. (RUNAT into its middle stalled: the playsim's jump,
-      not the game - sim.cpp now names a fight left open.)
-      Play is on (darkqueen5); the flasher's list says "in testing".
-- [ ] Tom: play the Dark Queen (Play on since darkqueen5): the Taladas
-      overland (arrow keys step; the turns are the diagonals ahead), its
-      cities and places, the icon picker (Alter -> Icon, and after a new
-      character's name).
 - [x] 5.0" 800x480 IPS capacitive S3 boards (Tom: a Hosyond and a
       Freenove FNK0115Q, 2026-10-30): board file built (branch board5in,
       env `cyd50s3_cap`, `src/boards/esp32s3_50_rgb.hpp`; untested -
@@ -2522,15 +2840,9 @@ the Project as claude/TODO.md.
       piece 3x, the pieces after it in place; clean_map's print / paper / flat shading), journal_dump on Tom's GOG
       PDF (504 x 762, looked at). Not run in QEMU here (PlatformIO 6.2.0.post1 refuses the platform) - the scan's
       extra memory ~48 KB (the piece 42 KB + 5 KB) beside the decoder's.
-- [ ] Tom: after v0.235.0, Rescan and look at Treasures' J1 (Journal - entry 1) on a board.
-- [ ] PortMaster port: bump `kScanTag` when the pin moves past v0.235.0 (the journal making changed).
-- [ ] PortMaster port: Coin Exchange's help line names Champions too (v0.236.0: "PoolRad, Curse, Secret, Gateway and Champions").
 - [x] v0.149.1 (Tom, 2026-10-24 12:41: C5 sound fixed in every playable
       game): the C5's Curse / Secret sounds were also distorted - the
       output (PDM up-sampling / quarter scale).
-- [ ] Tom (2026-10-24 12:57): review in testing - the exploring / camp
-      panels keep the originals' white name for the selected member (the
-      party menu has the white box since v0.150.0); box them too?
 - [x] (done - Tom, 2026-11-29: built long ago) Tom (2026-10-24, 12:21; 12:34 Settings: one Game Sound key naming
       the mode, tap to change - Tandy / PC Speaker / Darkness / Gateway /
       Treasures by what's on the card; in those three games just the game;
@@ -2569,15 +2881,6 @@ the Project as claude/TODO.md.
       (tools/devkit/game_pass.sh gateway): behave gateway 3/0, matrix 209/0, levels 14/0 (its oracle
       now: lv_oracle.py gateway), economy 13/0, features 26/0, rules4 47/0, fightfuzz seeds 1-3, campfuzz,
       navcheck, saveload, monkey - no rule breaks, no sanitizer reports.
-- [ ] Treasures of the Savage Frontier: PLAYABLE since v0.145.0 (Play
-      on) - the 256-colour parchment, the clock's years and old age, the
-      journal (83 entries; the PDF reader takes several pictures a page),
-      the camp picture, LUCK texts as DOSBox; late-game screens checked
-      in DOSBox from edited saves. Game Fixes: everyone ages a year each
-      game year (the originals - Darkness too - age no one until year 100).
-      Open: the VGA colour cycling of PIC 130's crown sparkles (no cycle
-      facts yet - goes with the VGA work, on hold). (The post-fight old-age
-      texts: seen in DOSBox, v0.234.1.)
 - [x] Journal tables (v0.142.0): Secret 72 entries, Darkness 99 (its
       book has no entry 13), Gateway 62 - checked by eye; Darkness's
       mentions now offered at a key wait too. Small leftovers: neighbouring
@@ -2616,32 +2919,9 @@ the Project as claude/TODO.md.
       the GOG Sound Blaster), and the PC speaker; no EX / TX chip choice
       (it differs only by a little grain). The game goes on while a
       sound plays (Tom OK, 2026-10-19).
-- [ ] Tom: flash v0.104.0 on the 4.0" S3: the touch (keys now light as
-      the stylus touches; light taps after a pause, finger and stylus;
-      small keys) and the sounds (Settings' sound test - Step, Hit; Pool's
-      steps and fights). Also on a resistive board: keys light on touch
-      there too. Sounds: Step and the others work now (Tom, 2026-10-16) -
-      still to say: any hum or hiss between sounds on the 3.5" now that
-      its amplifier stays on? If taps still land off
-      the mark, Settings - Recalibrate Touch (new on this board: tap
-      each arrow tip) and say whether it helped. Then the yellow tint:
-      the display's set-up is the same as the maker's (same gamma and
-      voltages), so please try Settings - Brightness all the way up, and
-      say which firmware looked right (Freenove's demos?) - the tint may
-      be the backlight at 78% (our default) or the engine's own colours.
-- [ ] Claude: decode any crash line in Tom's S3 logs (CI's
-      elf-cyd40s3_st7796_cap for that build, xtensa-esp32s3-elf-addr2line).
-- [ ] Claude: watch "stack left" in Tom's classic-board memory logs (QEMU:
-      1.5 KB at a fight's start); slim the deepest frames if it drops
-      under ~1 KB (fight_load_monster 1.2 KB, draw_overland 1.4 KB,
-      load_party_text 1.3 KB, save_game 1.1 KB).
 - [x] (2026-11-27: Tom needn't - PoolRad's play-through walked Phlan's gateway, temples and the unsettled areas
       and fought with Aim / Manual on empty squares) Tom: v0.104.2 - Pool's walls round Phlan's gateway / the
       temples, and Center in a fight (Aim, Manual, an empty square).
-- [ ] Tom: Secret test characters (2026-10-18, secret_itemtest.zip):
-      its files into Secret's folder on the card beside SAVGAMA.DAT
-      (README inside), then Add Character -> Secret -> ITEMTEST1 ... 6
-      (every magic item of the game between them); say what looks wrong.
 - [x] Tom (2026-10-23): the switch is **Game Fixes** (was Game Fixes) -
       the originals' behaviour in the game, the engine's fixes behind it
       (v0.139.0).
@@ -2656,242 +2936,9 @@ the Project as claude/TODO.md.
       GAME.OVR 0x1CB11 in events 0xB / 0xC): AC 1 better against blows
       and a save + 1 unless the spell cast is of class 4. PoolRad, Curse,
       Gateway, Champions have no Barkskin (no such spell / name).
-- [ ] Tom: try the new library page (v0.103.0) on a board - the art,
-      the header keys, the thirds and the triangles.
 - [x] (closed 2026-11-27: the Dev Tools are gone since v0.209.0) Tom: when you have a moment, Secret's Screen Test and Walk Test
       (Settings - Dev Tools on its page) on a board - the frame, title,
       credits and maps should look like the original's.
-
-## Done
-- [x] v0.259.2 (Tom, 2026-12-04, a player's report: "NOT IN GAME" casting Champions' god spells - the engine's "Not
-      in the engine yet."): **the gods' special spells 101-107** had no entries in Champions' tables (Death Knights'
-      lacked 101). The original's handler table (GAME.OVR, far pointers 4 x spell) gives each the handler of the
-      spell it copies - Protection from Evil 10' Radius, Silence, Detect Magic, Remove Curse, Bless, Charm Person,
-      Burning Hands - with its own row (range, time). Checked: sweep `spells` (now booting into MAREA / MBLOCK,
-      a cleric casting code-2 spells) - all seven cast by a cleric in a Champions fight, Death Knights' 101 too;
-      `campspells` - 101, 103, 104, 105 in camp (101's time from its own row: 2 a level, the base spell's 10).
-      Not checked: Bless's "not on those engaged" for 105 (the engine keeps it for spell 1 only, as for the Dark
-      Queen's and Death Knights' Bless specials); Sirrion's Burning Hands in DOSBox.
-- [x] v0.258.0 **Stacked AC Bonuses** (Tom, 2026-11-30: his answer to the ring question - "Make it a cheat called
-      'Stacked AC Bonuses' ... all armor, shield, and ring of protection (and amulet of protection ...) would add
-      together, none overlapping"): the Cheats page's fifth switch; `behave features` K12 passes in all nine games.
-- [x] v0.257.1 (Tom, 2026-11-30, the port's Character Editor): **the most hit points' game limit** was Modify
-      Character's new-character bound (PoolRad: Constitution once - a 5th-level fighter with 18 held to 54); now
-      every level's die at its highest with the Constitution bonus each (`create::hp_trained_most`: 70). Playsim
-      EDITTEST, all nine games' save A. Tom's Ring of Protection +3 in PoolRad: the engine agrees with the original
-      (DOSBox, the engine's save: banded mail +1, shield +2, the ring - AC -3 in both, the ring giving nothing over
-      magic armour; with plain armour it counts - seen in the engine only) and with DMG p.130 - his question in Tom's section.
-- [x] v0.217.0 Continue for front ends (Tom, 2026-11-24, the Android app's chooser): `play::newest_save`,
-      `play::continue_game`, `plat::file_stamp` (weak); SPEC beside Save Slot Info. Checked through the port, nine GOG copies.
-- [x] v0.215.0 AD&D 1E Level Drain & Restoration, one switch (Tom, 2026-11-23): the books' drain and Restoration
-      with the level book `_CYD/<folder>/LEVELS.TXT`; left out the time limit, 0-level, undead, ageing (SPEC 12).
-- [x] v0.202.1 (the port's sanitizer run, 2026-11-15): `panel_field_sig` shifted -1 left (no fighter's
-      turn) - undefined before C++20, the port builds C++17; the value is the same.
-- [x] v0.201.2 (the port's button test): the Dark Queen's knights read "Monk 9" on the Companion's
-      Party view - `PanelMember::knight` (the Krynn games and the Dark Queen; its magic-users stay
-      "Magic-User" as that game calls them).
-- [x] v0.201.1 (found by the PortMaster port's button test, 2026-11-15): the Dark Queen's Create
-      Character form showed TWO boxes (a choice and Done) and Select / A acted on the choice - now one
-      highlight as Modify's (Tom's rule, 2026-11-14): Done unboxed while the cursor keys are on the
-      choices; Left / Right take the highlight to the menu line (the first press lights Done), Up /
-      Down back. A tap on Done still picks it.
-- [x] v0.200.9 (Tom, 2026-11-15, from the PortMaster port's session): `play::titles()` -
-      the title screens are up (the port keeps its Companion off them). The boards don't call it.
-
-- v0.116.4: Secret's temple Raise Dead checked in DOSBox (Con - 1, own
-  and in use; the maximum HP kept) and made so.
-- v0.112.0: Secret's sound effects (Tandy / PC speaker) from its program's
-  driver, as Curse's.
-
-- v0.111.0: Secret's Create New Character (its words, races, rolls, 200,000
-  experience, silent training's spells) and Modify (Add / Subtract).
-
-- v0.110.0: Secret's Add Character - its own characters and Curse's
-  (without items or money, as the original takes them in).
-
-- v0.109.0: Secret's spells past 100 - Death Spell, Disintegrate, Globe,
-  Stone to Flesh, Flesh to Stone, Delayed Blast Fireball, Mass
-  Invisibility, Power Word Stun; its monsters' magic resistance.
-
-- v0.108.1: Secret's training - free, its own hit dice, demihuman
-  clerics' limits; the temple's list with the shop's bar.
-
-- v0.108.0: Secret's temple - free, each cure at once with its own words
-  ("can see!", "is ressurected" ...); its shops' Take / Appraise words,
-  Appraise's values (Curse's halved), the priest's / shopkeeper's coins
-  words.
-
-- v0.107.0: View Character's menu in every game - Spells, Trade, Drop,
-  the paladin's Heal and Cure (they weren't in the engine); Secret's View
-  shows its money and the readied weapon / armour.
-
-- v0.106.0: Secret's monsters - iron golem, cockatrice, remorhaz,
-  pyrohydra, umber hulk, the dragons' breaths, the giant slug's spit, the
-  dreadlord's immunities.
-
-- v0.105.0: Secret's spells say its own words ("is Blessed", "falls
-  Asleep", "is Hastened" ...) in fights and camp; its Heal, Harm, Elixir
-  of Youth and the druids' Charm Person or Mammal / Cure Light Wounds;
-  its item words (Use ... Select).
-
-- v0.104.2: Pool's area 3 walls (the "unsettled areas" round Phlan,
-  the Temple of Tyr) from their own tiles - they were drawn from other
-  areas' tiles since v0.85.2 (Tom: "made up of tiny icons"); Center in
-  fights centres the view on what's aimed at, Manual's empty squares too,
-  and the Manual square keeps the view with it (Tom).
-
-- v0.104.1: the ESP32-32E boards' amplifier stays on from Play's start
-  (its ~100 ms wake-up ate Step and Hit on Tom's 3.5").
-
-- v0.104.0: keys and game-screen words light up as the stylus touches,
-  not as it lifts (Tom); the tap still acts on the lift.
-
-- v0.103.6: the S3's touch kept in its active mode; its sound output and
-  amplifier stay awake (the amplifier's 100 ms wake-up ate short sounds);
-  every board's amplifier off only after the sound's end has played.
-
-- v0.103.5: the S3's touch read by a task of its own every 10 ms (quick
-  light taps were missed while the loop worked); Recalibrate Touch on
-  the S3 too.
-
-- v0.103.4: the S3's touch polled every time (its INT pin no longer
-  gates it) and reset as the maker does; a capacitive press starts on
-  its first reading; the S3 marked tested (Tom: Pool, Curse, Secret
-  play on it).
-
-- v0.103.3: the crash at Play on the S3 (and Secret's): loop()'s stack
-  ran out - play::open split into steps (the classic boards had under
-  200 bytes to spare there too; now 2.1 KB), 16 KB of loop stack on the
-  S3 / C5; the memory log shows the stack left.
-
-- v0.103.2: the library's pictures only from the files the scan made
-  (Tom) - a start without them for this screen makes the missing ones
-  first; the page never decodes.
-
-- v0.103.1: S3 fixes from Tom's first run - the codec set up from the
-  main task, the card's DMA kept out of the PSRAM, crash lines in the
-  Restarts log; the library page's triangles come first; the picture
-  files' problems noted in the Memory log; the S3 in QEMU (`qemus3`).
-
-- v0.103.0: the library page as Tom picked it - full-width art,
-  top-justified, Rescan / Settings in the header, tap thirds (round),
-  faint triangles.
-
-- v0.102.0: the SNEG Launcher's box art on the library pages (Tom), the
-  game's name centred over it.
-
-- v0.101.0: Secret's camp magic - 7 spell levels, spells 101-117,
-  its names, words, counts and Display as the original's.
-
-- v0.100.0: Secret's start (the opening texts, block 17), the walls of
-  Priam's house (LOAD PIECES 127 kept the set), the treasure and camp
-  screens as the original's; " CAMPING" on the position line (Curse too).
-
-- v0.99.0: Secret's fights - its tables, monsters (439-byte records),
-  their effects in its own numbers, most words; Turn left out until its
-  table is found; CALL 2DCB redraws the 3D view.
-
-- 2026-10-12 (Tom): the C5 boards work with v0.94.1 (Home, the scan, a
-  Secret Play Test) - marked tested.
-
-- v0.98.0: Secret's item names (the records' own) and its word table /
-  types.
-
-- v0.97.0: Secret's View Character in its own layout, pixel for pixel
-  the original's (DOSBox, the GOG party).
-
-- v0.96.0: Secret's scripts read and write a character through its own
-  field switch (race in its numbers, HP, levels, gems, status).
-
-- v0.95.0: Secret's rule tables in its own shapes (levels to 18, 7 spell
-  levels, 119 spells, its race order) - the GOG party's values come out
-  of them; a ranger learns only the druid spells of levels he has slots
-  for (Curse: the same, its druid spells are all 1st level).
-
-- v0.94.1: the C5 hung at Home drawing the first icon (Tom's logs, both
-  C5 boards): the drawing held the SPI bus the card shares there. Card
-  reads while drawing (icons, journal pictures, the PDF book) no longer
-  sit inside one display transaction on that board (`ui::card_draw_begin`).
-
-- v0.94.0: Secret's party menu, Load Saved Game and Begin (Priam's house
-  at 3,3 S); script blocks found across ECL1-3; the Play Test opens under
-  Dev Tools.
-
-- v0.93.1: Secret's race numbers (human 6, Curse's 7) turned into Curse's
-  when read, back when written.
-
-- v0.93.0: Secret's characters and saves - its 439-byte record in and out
-  of the engine's (Curse's) layout with an extension for what has no
-  place there; saves without the script's bytes; .STF items (67 bytes),
-  .SFX effects, .WHO characters.
-
-- v0.92.0: Secret of the Silver Blades - its scripts decode (Curse's
-  opcodes but 0x3C / 0x41), its frame bars (tiles 52-59 through a tile
-  window), font (8X8D5), title, credits; Screen Test and Walk Test work.
-
-- v0.91.1: the platform layer - the game code (src/game: play, fights,
-  Screen / Walk Tests) and the engine use only src/platform/*.h (time,
-  log, memory, files, sound, memory log); boards: hal/platform_esp32.cpp;
-  PC: tools/host (the playsim and sweeps run on it; CI builds the game
-  code with no board headers and tests the PC side).
-  Found by its tests and fixed: a script's treasure with no fight (COMBAT
-  with no monsters - Curse ECL1 block 80) crashed since v0.86.1 (the
-  fight's fighter blocks weren't made for the party).
-- v0.91.0: one Settings screen everywhere (Home, the game's page, the
-  Game menu's Settings tab): board keys + comforts + the game's own.
-- v0.90.0: Tom's questions on the Cloak of Elvenkind (95 in 100 is the
-  originals' own code - answered) and the Flame Tongue: the Game Fixes
-  switch (Pool's Flame Tongue as AD&D, files kept as the original's), the
-  Flame Tongue's blows fire in both games; Settings switches in pages.
-- v0.89.1: every item of both games tested (equip, the class / alignment
-  / Strength rules, to hit, damage, AC, saves, stats, effects, use, fights;
-  Curse 4069 checks, Pool 2738) plus the ITEMTEST characters themselves
-  through Add Character (Curse 204, Pool 176 - each item readied alone,
-  each usable one used, a fight with them all): fixed Pool's sword +3 vs
-  undead and the Cloak of Elvenkind (both did nothing extra).
-- 2026-10-12: Secret's files checked with the engine's readers: every DAX
-  block decodes, 16 colours; the differences listed in the Project's
-  claude/secret_facts.md.
-- v0.89.0: Pool's items - its own item codes (generic effects, Ogre Power,
-  the boulder, keyed swords), its item spells (0x17 higher: potions,
-  wands, the javelin, the necklace now work), Enlarge / Strength / giant
-  strength, Keoghtum's Ointment, the Manual of Bodily Health, the
-  Spiritual Hammer's item, Strength / Charisma in Pool's files. The
-  magic-user's spell pick at training was already compulsory (no Exit).
-- 2026-10-12: README.md's board table has the S3 and C5 rows (after Tom's
-  README edits); its Logs paragraph mentions Send Logs.
-- v0.88.0: ESP32-S3 4.0" capacitive and ESP32-C5 2.8" resistive builds on
-  the flasher (untested); Tom decided the C5 boards get a build.
-
-- 2026-10-12: Tom decided the boards / games question (SPEC 5d); boards'
-  facts in the Project (board_facts.md); the VGA games' own EGA modes
-  checked (Darkness in DOSBox).
-- 2026-10-12: DOSBox - the mountains in Pool's wilderness don't stop the
-  party in the original (12 hours a step, as in the engine, which already
-  matched): poolrad_overland_facts.md 7.4.
-- 2026-10-12: the other games surveyed (Project: other_games_facts.md).
-- v0.87.3: room for fighters joining mid-fight; Hit / Miss always sound.
-- v0.87.2: flasks of oil burn.
-- v0.87.0-v0.87.1: 4-bit screen (32 KB), lighter fights, heap budget.
-- v0.86.0-v0.86.1: Send Logs, Logs in the Game menu, no Esc, memory recovery.
-
-## Sequels (later, not now - Tom, 2026-11-01)
-
-- [ ] (PortMaster: started 2026-11-14 in its own repo,
-      tomtombombadil/PM-GoldBoxGameEngine - its TODO is there. v0.196.52
-      added `play::exit_point` for its Back button.)
-- [ ] A PortMaster version and an Android version of the engine. Route: an
-      SDL2 front end (desktop first - Linux / Windows / PortMaster - then
-      Android via SDL's Android project: storage access, touch layout,
-      lifecycle, packaging). The engine / game code is already portable;
-      src/ui (~8.6K lines, LovyanGFX + Arduino SD) and src/hal are the
-      board-bound parts. Keep new code portable meanwhile.
-
-## Testing method (Tom, 2026-11-06 - CLAUDE.md "Testing method")
-
-- [ ] Blind-spot checks: the cursor-key / tap layer on every list and menu
-      of every game; waits against the originals' delay rules; the frames
-      within an attack; the cheats and comforts against Tom's specs.
 - [x] Tom (2026-11-06): Modify's menu line - its highlight never moved,
       Exit only by a tap. v0.173.2: Up / Down go round the items and the
       menu line (between the last item and the first); there Left / Right
@@ -2929,23 +2976,6 @@ the Project as claude/TODO.md.
       camp Animate Dead / Blink and Death Knights' camp Blink (their fight
       handlers), the Dark Queen's 0x5F (Death Knights' scroll of
       protection); the rule tables' load failures say "Not enough memory."
-- [ ] "Not in the engine yet." left (2026-11-07 gaps sweep, every game):
-      spells with no handler only where no player can cast them - Secret's
-      row 0x6C (no name, MU 9th), Curse's / Champions' / Gateway's Animate
-      Dead rows (monster class) - an item carrying one would still say it.
-      PoolRad's Animate Dead in camp skips the original's sight check
-      (ovr23 +0x20E9 call) and its effect-allowed check (+0x21B6) as the
-      fights' version does. [Read 2026-11-27, GAME.OVR 0x29087 (ovr23 base 0x27018): +0x20E9 is 0x3E0:0x7A(member,
-      its field x, y, 1) - the corpse's square on the battlefield, which the engine's fight tests too (stand_up); in
-      camp the original reads the last fight's squares (left-over memory) - not followed. +0x21B6 is 0xB0:0x8E(member,
-      its max hit points) - the stand-up itself, which the engine does; the power is spent before it as the
-      engine's camp does. Nothing to change.] Death Knights' camp Blink taken as Gateway's
-      (its camp code not read). [v0.236.1: Knights' camp Blink as the original - DOSBox: the effect, no words.] 2026-11-15 (gaps): no item of any game
-      carries one of those spells (testchars' item lists); PoolRad's camp
-      Animate Dead stands the dead up as its own stand-up routine (ovr23
-      0xb0:0x8e - full hit points, "gets back up"); the Dark Queen's party
-      menu Exit asks "Exit to DOS? " (Darkness's asks "Quit to DOS" too since
-      v0.226.7 - its own; the others' "Quit to DOS" is the camp's save).
 - [x] Death Knights: "fighter 1's turn without Move (moves 0, rec move 6)"
       (2026-11-07): the check's blind spot, not the engine - the turn began
       while navcheck's probe settled and the next monkey action (its own
@@ -3896,9 +3926,6 @@ the Project as claude/TODO.md.
       neither difference can show there: no change. Not run in DOSBox
       (no reachable case); Curse's DOSBox starts with "start STING
       STING" (no title, no code wheel).
-- [ ] Tom (2026-11-06): the 480x320 Game / Look keys are too large - that
-      space under the Enhanced Map/Party Display panel was meant for Companion features once
-      the games run well; revisit then.
 - [x] Tom: the party list beside a menu line (exploring, camp, Magic,
       Alter) shows the chosen member in white letters, as the originals do;
       should it get the white box too ("lists' lines too")? Krynn's Modify
@@ -4001,207 +4028,215 @@ the Project as claude/TODO.md.
       Camp, View, Exit, Exit; Camp, Rest 3 hours, Exit - the map as before; screenshots set beside DOSBox's.
       host tests, navcheck (Curse, Champions, Knights; MCAMP=4) 0.
 
-## The cluebook maps (Tom, 2026-11-27: the Companion's maps from the cluebooks, with their markers)
-- [x] A checking tool (tools/cluebook): each Steam cluebook map found and matched to its game map by itself.
-- [ ] Reading each side's symbol (wall / door / secret door / archway / stairs) reliably in every book's style -
-      the dotted grid lines and room numbers fool the first tries.
-- [ ] Pools of Darkness: maps drawn as four quarters (done v0.231.0); the GOG cluebooks (Tom added them).
-- [x] v0.239.0: the Dark Queen's Steam cluebook (tools/cluebook/queen.py, pieces_QUEEN.json): 15 of 20 maps.
-- [x] v0.264.0 (Tom, 2026-12-04 22:28: "use the gamebanshee and other online resources" - GameBanshee has no Dark
-      Queen; the Electronic Gamer's walkthrough's notes used): Naulidis - map 14's rows 0 - 6 and 18 - 26 drawn in place,
-      rows 7 - 17 seven squares west (three pieces); the Passageway and Air Bubble (map 14's [0, 27, 7, 39], page 7);
-      Aldinanachru's Guest Room ([0, 0, 13, 11]) and Ground ([0, 12, 13, 28]) levels of map 58; the Tower of Flame's
-      Level 2 ([0, 0, 16, 11] + [0, 11, 12, 15]) and Level 3 ([16, 0, 28, 11]) of map 62; Hawkbluff's Level Three
-      ([14, 0, 22, 8]) and Dungeon ([24, 0, 29, 14]) of maps 46 / 47 - 77 - 100 % of each piece's walls on the page's
-      lines. Found by tools/cluebook/tiles.py (each 4 x 4 part of a map searched for over the page: the parts of one
-      piece agree on its origin) and psearch.py (a part of a map), checked by pover.py's overlays; the maps' scripts
-      read for which loads which map (op 0x21: script 26 -> map 26, 66 -> 66, 65 -> 62 and 63).
-- [x] v0.264.1: 0.264.0's kBookCount was one too many (queen.py counted kLayouts' games::Game lines after the books'
-      list): cluebook::find read past kBooks (CI's sanitizer caught it; app 0.43.0 shipped with it). The count is now
-      the array's own size (sizeof) - maketable.py and queen.py no longer write it.
-- [ ] The Dark Queen's left: Hulderfolk Wood (page 15; script 26 loads map 26, 22 x 22 - its walls drawn as trees,
-      found by neither the lines nor the darkness; by the walkable shape a fit at c 15 that doesn't hold square for
-      square - the book's maze may differ; the walkthrough's in-game points: start 7,5, the Mother of Trees 13,12,
-      Tasslehoff 1,6 - to register by in game); the Tower of Flame's Level 0 (page 25): map 62's [0, 16, 10, 22] matches
-      it 0.99 - but the same block matches Level 4's drawing on page 26 as well (the floors "line up"; script 65, the
-      tower after the Abyss, loads 62 and 63) - which floor the party is on needs the scripts, as the Mines' level
-      word; the Abyss (page 27): a schematic, not drawn to the map's scale (map 66: the Cage of Fools at 14 - 19, 1 - 5,
-      the Antechamber on the long way at 27 - 31) - left to the drawn map; maps 2 (the start) and 24 (no script loads
-      it) and 63 not in the book. Blackwater Glade's piece takes in the page's text under its map (its bounding rows).
-- [ ] The secret-door rule (play::map_secret: a passable side of a plain wall type, the step script asked) against
-      the cluebooks' S-hooks. Found 2026-11-27: the map data can't tell a secret door from a door (both door code 1,
-      the same both ways); the look is the wall type's picture. The cluebooks' symbols (Tom, 2026-11-27): a secret door is
-      an S laid over the wall line (its upper half one side, its lower half the other); an archway a U turned across
-      the line, bisecting it (which way it opens means nothing) - their
-      apparent misses were archways (Yulash's type 1, Champions map 80's type 2: arch pictures), their apparent
-      wrong ones plain walls the party walks through (Curse map 4's type 4, Champions map 64's type 2: no door in
-      the picture) - the engine right there, the cluebook drawing a door. Earlier notes: First look by eye: Curse 11 of its 18 marks on an S-hook (the rest an ordinary door,
-      plain walls, two on the map's outer edge), Champions 4 of 6 (2 ordinary doors). The script's own refusals not
-      counted in this - the game runs them.
-- [ ] Door code 2 (red, "Locked" in the Companion): an ordinary door in the cluebooks (no lock symbol in them).
-- [x] (v0.223.0; PM 0.20.0, app 0.10.0) The cluebooks' own map pictures, straightened, the party's arrow on them,
-      the areas' names (Cluebook Maps). Maps in the tables: PoolRad 17, Curse 7, Darkness 2, Champions 10, Knights 14,
-      Treasures 28 (Steam and GOG - the same scans).
-- [x] v0.260.0 (Tom, 2026-12-04, his RG DS: "That should have been done long before I announced the Android release
-      on Reddit!"): GOG Secret's and GOG Gateway's books - their own tables (Book::text false), the Steam rows carried
-      onto their pages (tools/cluebook/gog.py), the 1-bit pictures read (pdf::Image::bpc / invert); every map named.
-- [x] v0.260.1 (Tom, 2026-12-04: "open the cluebook to the right page instead of trying to OCR the contents"): GOG
-      Secret / GOG Gateway map keys - Sink::key_page, each map's key page from the Steam book's key places
-      (Book::keys_from / key_shift); the Android app opens the player's own book there.
-- [ ] Secret's 13 book maps of its big areas (Tom, 2026-12-04: "I count 32"; 18:09: "start on the Crevasses and
-      continue until you're finished with the Secret maps"): the Mines' 10 levels, the Ruins of Old Verdigris, the
-      Western / Eastern Crevasses. How they work (found 2026-12-04): one 16 x 16 map whose type-5 sides' step scripts
-      move the party across it (the square's event code - its index into the tables 9C84 ... 9DB1, which of them by
-      0x4C05 / 0x4C6B - gives the next tile square); the place is the script's counters 0x4CFD / 0x4CFE (x wraps at
-      99, as the book says) and the book draws the corridors by them, x unwrapped.
-      - [x] v0.261.0: the Western Crevasses (GEO3:80, its script 80) - play::big_pos (the counters, the laps counted
-        as x crosses 99 <-> 0, every way in at lap 0; a game read there: not known - the front end picks the lap its
-        picture draws), a Map row 255 x 92 on the book's page 37 (Steam) / the GOG scan's (carried), make()'s square
-        4 px and up for such maps. Found with the play simulator's BIGWALK (every side of every place, the encounters
-        marked done - BIGSET; places told apart by BIGKEY's words) and BIGPATH (real steps: the lap checked - 99 -> 0
-        and on to [144,82]); tools/cluebook/big.py fits the grid. The walk doesn't reach the north part (from [114,48]):
-        the book's own labels 11 - 18 lie on its lines by the same fit.
-      - [x] v0.262.0: the Eastern Crevasses (GEO3:82, script 82; the book's page 42, x 265 - 441: its ways in start
-        at laps 2 / 3 / 4 - BigArea::ways, from the script's first run) and the Ruins of Old Verdigris (GEO1:32,
-        script 32; the centre spread - a walled map, no coordinates printed: registered by the walk's refused sides
-        on its drawn walls, every walked square in a drawn room; 84 x 61 places, no wrap; its picture 16 px a square).
-      - [x] v0.263.0: the Mines' ten levels (Tom, 21:12: GameBanshee's maps and walking in game). Levels 1 - 8 run on
-        GEO2:48 (scripts 49: levels 1 - 4, 50: 5 - 8 - they don't load it: the lift's script 48 does), 9 and 10 on GEO2:49
-        (script 51); the level word 0x4C69; each level's lift at counters 50,50. The step script teleports on wall type 1
-        through tables picked by 0x4C05 (the level less the script's first) and 0x4C6B. BigArea::level / block - each
-        level's drawing its own block (201 - 210) from map_source. Registered by walks from each lift (playsim BIGWALK
-        on the right map; checked against GameBanshee's maps): 0.0 - 0.3 px off the drawn corridors, level 2 2 px (its
-        west end walks a few strays). GOG Secret (the original printed book) has Mine Level 1's map on Mine Level 3's
-        page (as a player found on VOGONS): no row for it there - the drawn map. playsim BIGFOLLOW: a wall-follower
-        walk, nothing restored between steps.
-      - [ ] The Western Crevasses' north-west: the walk (now with the block words kept - BIGWALK's init_script(true);
-        before, every probe cleared 0x4C00-0x4C1F, 0x4C05 with them) reaches it - all the book's events but the exit
-        [0,38] and the teleporter [68,27] - and runs up to 3 squares from the book's hand-drawn line there (its own
-        labels 12 [133,42], 14 [142,30] on the walked places): a local warp, or the arrow drawn on the nearest line.
-- [ ] Cluebook gaps: Gateway's Steam pages are pieced from several pictures (strips) - put together;
-      Curse's other 9 maps,
-      PoolRad's 12, Darkness's quarters, Knights' 5, the Dark Queen's (HLIB) maps.
-- [x] (v0.228.0) Maps drawn in pieces (Tom, 2026-11-28 19:15 - before the markers): Curse's Tilverton City and Thieves' Guild
-      are the halves of one 16 x 16 map (GEO2:1), its Sewers' Sections 1 - 3 the strips of another (GEO2:3, columns
-      0-5, 5-10, 10-16); "Curse has several of these partial maps ... figure out which ones go where". Found by
-      tools/cluebook/piecefind.py (every strip of a map against each page); a Map row a piece (x0, y0, x1, y1), make()
-      puts a map's pieces together into one picture, the margin's numbers the game's own; the name the piece's the
-      party is in. Curse: 6 maps from 16 pieces (GEO2:1, 2:3, 3:17 the Pit's two levels, 4:37 Dagger Falls' Dungeon
-      and Caverns, 5:50 Haptooth + the Dracolich's cave, 5:51 the Wizard's Tower's five levels) - 13 maps in all.
-      Showing a piece alone, larger: not built - the strips are the map's full height (or width), so in the square
-      room they come out no larger; only the Tower's small levels would gain (the maximised map serves).
-- [x] (v0.229.0) Pieces inside maps already shown (Tom, 2026-11-28 20:45 / 21:55): Curse's Shrine of Bane (Zhentil
-      Keep's blank corner, 0-9 x 8-15), the Grand Ruined Temple's Level 2 (Level 1's blank 8 x 8), Oxam's Tower's seven
-      levels round the Dagger Falls Dungeon (Level 2's stem at 11-12 x 0-2, apart from its body); every game reviewed
-      (tools/cluebook: a table map's squares whose walls the drawing lacks - missing; that region looked for on every
-      page; strips of each map left out, every page): Champions' Throtl Temple in Throtl (8-15 x 0-8) and Kernen Base
-      in Kernen Square (2-11 x 0-7), Knights' Cekos corner (13-15 x 0-4), PoolRad's Sorcerer's Island Level 3 in Level
-      2's map (0-6 x 0-6), Secret's Dungeon Levels 2 and 1 (GEO2:66's halves side by side - a map more).
-- [x] (v0.231.0) The rest fixed (Tom, 2026-11-28 23:00: "They need to be right, or the game will appear incomplete /
-      hacked together"): Pools of Darkness 2 -> 19 maps (the book's squares are 22 px at 100 dpi, not 20 - found again
-      at that size; names from the books' headings, its OCR put right); Secret's Dungeon Levels 3 - 6 (GEO2:65 - each
-      level's piece, Level 3's own corner inside Level 4's) and Temple of Tyr; Pool of Radiance's four Valjevo Castle
-      quarters, Valhingen Graveyard and Lizard Men Keep; Champions' Jelek, the Temples of Huerzyd and Duerghast, the
-      Throtl Catacombs (four pieces on its page); squares a book leaves blank that the game has walls in - the castles'
-      mazes, Huerzyd's foot, Kernen's corner, Manshoon's Tower's east - drawn by the engine from the game's own map in
-      the book's ink (a table row with page 0; Sink::map gives the engine the game's GEO block).
-- [x] (v0.233.0) "Solve those maps!" (Tom, 2026-11-29): 139 -> 153 of the 199 game maps. Drawn unwrapped (Knights'
-      Vingaard Keep across the map's edge), as pieces apart on a page (Pools' Tower of Marcus Levels 0 - 11, the
-      Overland Minis, Temple of Tyr's four parts, Zhentil Keep + Mulmaster; Secret's Dungeon Levels 10 - 7; PoolRad's
-      Valjevo inner tower, Nomad Camp; Champions' Gargath Keep's storeys; Knights' Fun House), Gateway's Port Llast and
-      Secomber (the second picture of a spread - Map::pic). Tools: wrapscan / wrapfind (CLUSTER=1) / autominis /
-      labelgrids / wallassign / ovp.
-- [ ] Cluebook maps not shown (46, reviewed 2026-11-29 with every tool, by eye): wildernesses and overland travel maps
-      (PoolRad 3, Treasures 13, Gateway's GEO6 10 - the book has no grid map of them); Curse's town dungeons and ruins
-      (the book's are bigger than and unlike the game's 16 x 16 blocks); Secret's Mines (tunnels, no grid), Old
-      Verdigris (a 40-square spread unlike GEO1:32), Crevasses (no map); Pools' Moander (GEO1:52 / 53 - its minis
-      matched only weakly, misregistered: left out), Limbo, the Domain, Arcam's Caves, Drow Slavers, GEO1:1;
-      Champions' Flying Citadel (its many little towers matched only in part); Knights' Graveyard, Voice Wood,
-      Temple of Takhisis (drawn unlike the game's blocks); PoolRad's Sorcerer's Island Level 1 (one half matches,
-      under heavy hatching).
-- [ ] **Portals and stairs** (Tom, 2026-11-30: Champions' Flying Citadel 5,15 E / 8,15 W and Curse's Teshwave ruins
-      (GEO6:69) - "the 'one-way doors' you have marked on the map aren't one-way doors, they're effectively
-      teleporters/portals to other places on that same 16x16 grid", and so in other maps of the series; the cluebooks
-      draw such a map as its real layout - Teshwave 24 x 15, the Citadel's Main Tower, tower levels and Second Citadel
-      apart). v0.250.0: `play::map_portal` - each door side's step script run dry (`Vm::probe(.., walk)`: prints
-      passed, a menu's first answer - the Citadel's "THERE IS A STAIRWAY HERE. DO YOU WISH TO GO UP?") that sets the
-      party's square; its words (up / down / stair) and NEWECL after it (an exit). Found: the Citadel 14 now (more as
-      the story opens the towers), Teshwave 56 (29 of them to 0,0 - the engine's step goes there too; to check in
-      DOSBox). Next: (1) the Enhanced Map/Party Display's symbols for stairs / portals / exits (mock-up to Tom first); (2) these
-      maps' cluebook pictures from their pieces - each region between portals matched on its page (Teshwave's square
-      ~17 px at 100 dpi, not 20; one region 0.91, the rest weak - the page's curve: per-region search with the warp);
-      the Citadel's 17 tower levels are alike boxes - placed by the stairs' chain (level n's up -> n + 1), the Main
-      Tower 0.57 at (610, -111) on page 25.
-- [ ] **Developer Mode** (Tom, 2026-11-30; v0.253.0 the engine's part - `play::dev_*`): checked in the playsim
-      (DEVTEST): Curse - on, 18 maps listed, the jump to Teshwave 9,10 E, a save refused by the fence, put back
-      (7,13 area 2 script 1 as before); PoolRad - on, 22 maps, refused, put back. Open: the Dark Queen's maps (HLIB) in
-      dev_maps; Secret's area for a block (a file's first area taken); Gateway's common ECL.DAX (the area in hand); No
-      Random Encounters skips every fight (scripted ones too) - Tom told; Walk Through Walls not yet walked.
-- [ ] **Maps laid out as the cluebooks lay them out** (Tom, 2026-11-30 09:39: "Let's try to lay out the maps the way
-      the cluebook has them"; stairs drawn as option A's rungs - up / down; no portal symbol unless the story calls it
-      a portal; paired letters only as a fallback). Tools: tools/cluebook/layout (README). **v0.252.0: Teshwave laid
-      out** - 15 regions on the book's page 25 (checked by eye); the Map row is the book's 24 x 15 grid, `cluebook::
-      Layout` (kLayouts, from layout/rows.json by maketable.py) puts each game square on it; the port draws the arrow
-      and its own map by it (PM). Left in Teshwave: the book's 2,7 - 2,8, its east room (21 - 23, 10 - 11) and the
-      low room (9 - 14, 12 - 13) - no region fits (the book and the game differ; another page?); g2 and g17 share
-      book 5,2 - 5,3. **v0.257.0: the Flying Citadel at the game's places** (Tom: "Game's places") - 13 pieces on page
-      25 (pieces_Champions_of_Krynn.json; tools/cluebook regfind-style fits, checked by eye: makemaps' picture beside
-      the game's map); the tower levels: three game boxes for all seventeen (script 96's tables 9C13 / 9C2B - the
-      stairs' squares - and its level / tower counts 4C05 / 4C06), named "Tower Levels" (one name for every level
-      - the table's names don't follow script variables); the 1st Sublevel's corridor 2,0 - 4,0 (the book's 8 - 10,
-      row 4; the game's 5,0 not drawn) and the Level 2 box got their grids from a neighbour's fit (piecewarp found too
-      few lines: pwarp_Champions_of_Krynn.json, a scratch file - a re-run of piecewarp.py needs the same). The rows
-      put into cluebook_tables.cpp by hand from maketable.py's output (a whole re-run differs: Pools of Darkness's
-      three added rows, the layouts' place). Next: the other packed maps.
-- [ ] Exits (Tom 20:14: a shaded square, key word "Exit"): the squares whose step leaves for another map. Tried
-      2026-11-27 (branch wip-exits: Vm::probe_exit - the arrival run (entry 1) and a step off the edge (entry 0, 0x7ED5),
-      words passed, menus' first answer, PARTYSTRENGTH / the surprise rolls followed; NEWECL / LOAD FILES of another
-      map = an exit): it finds none in PoolRad's Slums nor Curse's Tilverton - the way out there is something else
-      (PoolRad: the program's own edge handling, map.pool_edge; Curse: to trace which op a known gate runs). Next:
-      follow a known exit square's run op by op in the playsim.
-- [x] v0.241.0: the maps' keys (the words) for the Dark Queen (tools/cluebook/legend2.py, keys.py; keys_<game>.json).
-- [x] v0.242.0: Pools of Darkness's and Champions' keys (the Map Locations layout); their sections not joined to a map
-      by name (Pools: Limbo, the Huts, the Way House, Descent to the Depths, the Web Dimension minis, Moander, Cave of
-      the Beholder, Dark Phlan; Champions: the two Citadels) to be joined by hand (keys.py MAPS) once their maps are
-      known. A few entries still run on into the next (the text layer's number lost at a column's top).
-- [x] v0.246.0: Death Knights', Pool of Radiance's and Treasures' keys (Steam editions). Knights' Graveyard,
-      Dulcimer, Voice Wood, Shipwreck, Cursed Village and Father of Trees have keys but no map in the table yet.
-- [x] v0.247.0: Secret's, Curse's and Gateway's keys (Steam); the GOG books are the same scans and get them too.
-- [ ] Keys read but not shown, no map in the cluebook table yet: Secret's mines (Levels 1 - 10, their Common Events),
-      the Ruins of Old Verdigris and the Crevasses; Death Knights' Graveyard, Dulcimer, Voice Wood, Shipwreck, Cursed
-      Village, Father of Trees; Curse's Oxam's Tower Levels 3 - 7, Shadowdale; Pools' / Champions' sections not
-      joined (above). GOG Secret / GOG Gateway: no text layer and no maps (our own wording when their maps come).
-- [ ] The markers (Tom, 2026-11-28): a matrix of our own in this repo - game, map, area name, square, marker number
-      (no legend text: the scan reads each numbered entry's words from the player's PDF, as the names; our own short
-      wording only for the editions with no text layer). Positions: tools/cluebook/markers.py - the book's own digits
-      learnt from the pieces tesseract reads alone, every piece matched against them (Champions' map 80: 26 found,
-      about 4 in 5 right - a two-digit number whose second digit touches a line reads as its first); still to do:
-      check each map against its legend's numbers, then the matrix, the scan's legend reading, the key views.
-      **The design (2026-11-28)**: the matrix holds, per edition and map, each marker's number, its square(s) AND the
-      boxes on the book's pages where its entry's words are (page, x0, y0, x1, y1 - positions, no words); the scan
-      reads the words inside those boxes from the player's own PDF (pdf::TextReader, as the area names), a fix table
-      for misreads. Boxes found by tools/cluebook/legend.py (pdftotext -bbox-layout's blocks in reading order: a
-      section's MAP LOCATIONS heading, then entries 1, 2, 3 ...) - first run on Steam Champions: the run-of-the-mill
-      sections come out whole (Southern Outpost 26 of its 26+), but the text layer loses or splits numbers ("1 0",
-      a lone "0" for 10, a 6 or 7 gone), the map pages' KEY blocks and page numbers get in - so each book's result is
-      checked by hand and its gaps put right in the matrix. Then: the front end sends the marker under a tap, the
-      app shows its words; the handhelds' Key view (Map > Key > Party). Tom, 2026-11-28 12:39: a phone's map too
-      small to read the markers - the app's maximised map (APK 0.15.0) first.
-- [ ] Tom, 2026-11-27 20:14 (mock-ups): no legend under the map (Locked / Secret / One-way words gone - the symbols
-      say it); an entrance to another area a shaded square, key word "Exit"; markers' numbers in their squares, the key
-      a Companion view of its own on a handheld (Map > Key > Party), on Android a tap on a marker its text, elsewhere the
-      whole key; the cluebook pictures straightened (the scans curve near the binding), the arrow by that grid.
-- [x] (v0.222.3) One-way doors (Tom, 2026-11-27 18:05: NOT "concealed doors" - he misspoke. 19:46: a concealed door is an
-      ordinary door hidden by something - a tapestry, a curtain; a secret door is built to blend in. The cluebooks name
-      none; the map data can't tell one from a secret door.
-      They open from one side only, are often seen only from that side,
-      and there is no way back): in the maps, a side passable from one square (door code 1, a few 2 / 3) whose twin
-      on the next square is solid (door 0) - Pool 90, Curse 139, Secret 48, Darkness 111, Champions 58, Death
-      Knights 46, Gateway 73, Treasures 100 sides (Steam; the map's wrap counted). Drawn (Tom, 2026-11-27 17:58):
-      half a normal door on the side it is entered from, an arrow pointing away from the wall on the side it comes
-      out - mock-up to Tom first. Codes 2 and 3 stay one red on the map (Tom). 18:05 (Tom): the S turned 90 degrees
-      on an up-and-down wall; every door leaves a little wall at each end (the half door shows as half); 18:06 / 18:08
-      an archway's wall ends get serifs, a pixel of wall clear of the corner; 18:13 the party arrow balanced (a pixel
-      clear of each wall, a two-pixel tip in an even room). Built: viewer.cpp draw_map_grid; the port's panel.cpp. Door codes: 2 locked (Bash by strength, Pick Locks, Knock), 3 a harder lock (Bash only at
-      18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
+### Done (the earlier list)
+- [x] v0.259.2 (Tom, 2026-12-04, a player's report: "NOT IN GAME" casting Champions' god spells - the engine's "Not
+      in the engine yet."): **the gods' special spells 101-107** had no entries in Champions' tables (Death Knights'
+      lacked 101). The original's handler table (GAME.OVR, far pointers 4 x spell) gives each the handler of the
+      spell it copies - Protection from Evil 10' Radius, Silence, Detect Magic, Remove Curse, Bless, Charm Person,
+      Burning Hands - with its own row (range, time). Checked: sweep `spells` (now booting into MAREA / MBLOCK,
+      a cleric casting code-2 spells) - all seven cast by a cleric in a Champions fight, Death Knights' 101 too;
+      `campspells` - 101, 103, 104, 105 in camp (101's time from its own row: 2 a level, the base spell's 10).
+      Not checked: Bless's "not on those engaged" for 105 (the engine keeps it for spell 1 only, as for the Dark
+      Queen's and Death Knights' Bless specials); Sirrion's Burning Hands in DOSBox.
+- [x] v0.258.0 **Stacked AC Bonuses** (Tom, 2026-11-30: his answer to the ring question - "Make it a cheat called
+      'Stacked AC Bonuses' ... all armor, shield, and ring of protection (and amulet of protection ...) would add
+      together, none overlapping"): the Cheats page's fifth switch; `behave features` K12 passes in all nine games.
+- [x] v0.257.1 (Tom, 2026-11-30, the port's Character Editor): **the most hit points' game limit** was Modify
+      Character's new-character bound (PoolRad: Constitution once - a 5th-level fighter with 18 held to 54); now
+      every level's die at its highest with the Constitution bonus each (`create::hp_trained_most`: 70). Playsim
+      EDITTEST, all nine games' save A. Tom's Ring of Protection +3 in PoolRad: the engine agrees with the original
+      (DOSBox, the engine's save: banded mail +1, shield +2, the ring - AC -3 in both, the ring giving nothing over
+      magic armour; with plain armour it counts - seen in the engine only) and with DMG p.130 - his question in Tom's section.
+- [x] v0.217.0 Continue for front ends (Tom, 2026-11-24, the Android app's chooser): `play::newest_save`,
+      `play::continue_game`, `plat::file_stamp` (weak); SPEC beside Save Slot Info. Checked through the port, nine GOG copies.
+- [x] v0.215.0 AD&D 1E Level Drain & Restoration, one switch (Tom, 2026-11-23): the books' drain and Restoration
+      with the level book `_CYD/<folder>/LEVELS.TXT`; left out the time limit, 0-level, undead, ageing (SPEC 12).
+- [x] v0.202.1 (the port's sanitizer run, 2026-11-15): `panel_field_sig` shifted -1 left (no fighter's
+      turn) - undefined before C++20, the port builds C++17; the value is the same.
+- [x] v0.201.2 (the port's button test): the Dark Queen's knights read "Monk 9" on the Companion's
+      Party view - `PanelMember::knight` (the Krynn games and the Dark Queen; its magic-users stay
+      "Magic-User" as that game calls them).
+- [x] v0.201.1 (found by the PortMaster port's button test, 2026-11-15): the Dark Queen's Create
+      Character form showed TWO boxes (a choice and Done) and Select / A acted on the choice - now one
+      highlight as Modify's (Tom's rule, 2026-11-14): Done unboxed while the cursor keys are on the
+      choices; Left / Right take the highlight to the menu line (the first press lights Done), Up /
+      Down back. A tap on Done still picks it.
+- [x] v0.200.9 (Tom, 2026-11-15, from the PortMaster port's session): `play::titles()` -
+      the title screens are up (the port keeps its Companion off them). The boards don't call it.
 
+- v0.116.4: Secret's temple Raise Dead checked in DOSBox (Con - 1, own
+  and in use; the maximum HP kept) and made so.
+- v0.112.0: Secret's sound effects (Tandy / PC speaker) from its program's
+  driver, as Curse's.
+
+- v0.111.0: Secret's Create New Character (its words, races, rolls, 200,000
+  experience, silent training's spells) and Modify (Add / Subtract).
+
+- v0.110.0: Secret's Add Character - its own characters and Curse's
+  (without items or money, as the original takes them in).
+
+- v0.109.0: Secret's spells past 100 - Death Spell, Disintegrate, Globe,
+  Stone to Flesh, Flesh to Stone, Delayed Blast Fireball, Mass
+  Invisibility, Power Word Stun; its monsters' magic resistance.
+
+- v0.108.1: Secret's training - free, its own hit dice, demihuman
+  clerics' limits; the temple's list with the shop's bar.
+
+- v0.108.0: Secret's temple - free, each cure at once with its own words
+  ("can see!", "is ressurected" ...); its shops' Take / Appraise words,
+  Appraise's values (Curse's halved), the priest's / shopkeeper's coins
+  words.
+
+- v0.107.0: View Character's menu in every game - Spells, Trade, Drop,
+  the paladin's Heal and Cure (they weren't in the engine); Secret's View
+  shows its money and the readied weapon / armour.
+
+- v0.106.0: Secret's monsters - iron golem, cockatrice, remorhaz,
+  pyrohydra, umber hulk, the dragons' breaths, the giant slug's spit, the
+  dreadlord's immunities.
+
+- v0.105.0: Secret's spells say its own words ("is Blessed", "falls
+  Asleep", "is Hastened" ...) in fights and camp; its Heal, Harm, Elixir
+  of Youth and the druids' Charm Person or Mammal / Cure Light Wounds;
+  its item words (Use ... Select).
+
+- v0.104.2: Pool's area 3 walls (the "unsettled areas" round Phlan,
+  the Temple of Tyr) from their own tiles - they were drawn from other
+  areas' tiles since v0.85.2 (Tom: "made up of tiny icons"); Center in
+  fights centres the view on what's aimed at, Manual's empty squares too,
+  and the Manual square keeps the view with it (Tom).
+
+- v0.104.1: the ESP32-32E boards' amplifier stays on from Play's start
+  (its ~100 ms wake-up ate Step and Hit on Tom's 3.5").
+
+- v0.104.0: keys and game-screen words light up as the stylus touches,
+  not as it lifts (Tom); the tap still acts on the lift.
+
+- v0.103.6: the S3's touch kept in its active mode; its sound output and
+  amplifier stay awake (the amplifier's 100 ms wake-up ate short sounds);
+  every board's amplifier off only after the sound's end has played.
+
+- v0.103.5: the S3's touch read by a task of its own every 10 ms (quick
+  light taps were missed while the loop worked); Recalibrate Touch on
+  the S3 too.
+
+- v0.103.4: the S3's touch polled every time (its INT pin no longer
+  gates it) and reset as the maker does; a capacitive press starts on
+  its first reading; the S3 marked tested (Tom: Pool, Curse, Secret
+  play on it).
+
+- v0.103.3: the crash at Play on the S3 (and Secret's): loop()'s stack
+  ran out - play::open split into steps (the classic boards had under
+  200 bytes to spare there too; now 2.1 KB), 16 KB of loop stack on the
+  S3 / C5; the memory log shows the stack left.
+
+- v0.103.2: the library's pictures only from the files the scan made
+  (Tom) - a start without them for this screen makes the missing ones
+  first; the page never decodes.
+
+- v0.103.1: S3 fixes from Tom's first run - the codec set up from the
+  main task, the card's DMA kept out of the PSRAM, crash lines in the
+  Restarts log; the library page's triangles come first; the picture
+  files' problems noted in the Memory log; the S3 in QEMU (`qemus3`).
+
+- v0.103.0: the library page as Tom picked it - full-width art,
+  top-justified, Rescan / Settings in the header, tap thirds (round),
+  faint triangles.
+
+- v0.102.0: the SNEG Launcher's box art on the library pages (Tom), the
+  game's name centred over it.
+
+- v0.101.0: Secret's camp magic - 7 spell levels, spells 101-117,
+  its names, words, counts and Display as the original's.
+
+- v0.100.0: Secret's start (the opening texts, block 17), the walls of
+  Priam's house (LOAD PIECES 127 kept the set), the treasure and camp
+  screens as the original's; " CAMPING" on the position line (Curse too).
+
+- v0.99.0: Secret's fights - its tables, monsters (439-byte records),
+  their effects in its own numbers, most words; Turn left out until its
+  table is found; CALL 2DCB redraws the 3D view.
+
+- 2026-10-12 (Tom): the C5 boards work with v0.94.1 (Home, the scan, a
+  Secret Play Test) - marked tested.
+
+- v0.98.0: Secret's item names (the records' own) and its word table /
+  types.
+
+- v0.97.0: Secret's View Character in its own layout, pixel for pixel
+  the original's (DOSBox, the GOG party).
+
+- v0.96.0: Secret's scripts read and write a character through its own
+  field switch (race in its numbers, HP, levels, gems, status).
+
+- v0.95.0: Secret's rule tables in its own shapes (levels to 18, 7 spell
+  levels, 119 spells, its race order) - the GOG party's values come out
+  of them; a ranger learns only the druid spells of levels he has slots
+  for (Curse: the same, its druid spells are all 1st level).
+
+- v0.94.1: the C5 hung at Home drawing the first icon (Tom's logs, both
+  C5 boards): the drawing held the SPI bus the card shares there. Card
+  reads while drawing (icons, journal pictures, the PDF book) no longer
+  sit inside one display transaction on that board (`ui::card_draw_begin`).
+
+- v0.94.0: Secret's party menu, Load Saved Game and Begin (Priam's house
+  at 3,3 S); script blocks found across ECL1-3; the Play Test opens under
+  Dev Tools.
+
+- v0.93.1: Secret's race numbers (human 6, Curse's 7) turned into Curse's
+  when read, back when written.
+
+- v0.93.0: Secret's characters and saves - its 439-byte record in and out
+  of the engine's (Curse's) layout with an extension for what has no
+  place there; saves without the script's bytes; .STF items (67 bytes),
+  .SFX effects, .WHO characters.
+
+- v0.92.0: Secret of the Silver Blades - its scripts decode (Curse's
+  opcodes but 0x3C / 0x41), its frame bars (tiles 52-59 through a tile
+  window), font (8X8D5), title, credits; Screen Test and Walk Test work.
+
+- v0.91.1: the platform layer - the game code (src/game: play, fights,
+  Screen / Walk Tests) and the engine use only src/platform/*.h (time,
+  log, memory, files, sound, memory log); boards: hal/platform_esp32.cpp;
+  PC: tools/host (the playsim and sweeps run on it; CI builds the game
+  code with no board headers and tests the PC side).
+  Found by its tests and fixed: a script's treasure with no fight (COMBAT
+  with no monsters - Curse ECL1 block 80) crashed since v0.86.1 (the
+  fight's fighter blocks weren't made for the party).
+- v0.91.0: one Settings screen everywhere (Home, the game's page, the
+  Game menu's Settings tab): board keys + comforts + the game's own.
+- v0.90.0: Tom's questions on the Cloak of Elvenkind (95 in 100 is the
+  originals' own code - answered) and the Flame Tongue: the Game Fixes
+  switch (Pool's Flame Tongue as AD&D, files kept as the original's), the
+  Flame Tongue's blows fire in both games; Settings switches in pages.
+- v0.89.1: every item of both games tested (equip, the class / alignment
+  / Strength rules, to hit, damage, AC, saves, stats, effects, use, fights;
+  Curse 4069 checks, Pool 2738) plus the ITEMTEST characters themselves
+  through Add Character (Curse 204, Pool 176 - each item readied alone,
+  each usable one used, a fight with them all): fixed Pool's sword +3 vs
+  undead and the Cloak of Elvenkind (both did nothing extra).
+- 2026-10-12: Secret's files checked with the engine's readers: every DAX
+  block decodes, 16 colours; the differences listed in the Project's
+  claude/secret_facts.md.
+- v0.89.0: Pool's items - its own item codes (generic effects, Ogre Power,
+  the boulder, keyed swords), its item spells (0x17 higher: potions,
+  wands, the javelin, the necklace now work), Enlarge / Strength / giant
+  strength, Keoghtum's Ointment, the Manual of Bodily Health, the
+  Spiritual Hammer's item, Strength / Charisma in Pool's files. The
+  magic-user's spell pick at training was already compulsory (no Exit).
+- 2026-10-12: README.md's board table has the S3 and C5 rows (after Tom's
+  README edits); its Logs paragraph mentions Send Logs.
+- v0.88.0: ESP32-S3 4.0" capacitive and ESP32-C5 2.8" resistive builds on
+  the flasher (untested); Tom decided the C5 boards get a build.
+
+- 2026-10-12: Tom decided the boards / games question (SPEC 5d); boards'
+  facts in the Project (board_facts.md); the VGA games' own EGA modes
+  checked (Darkness in DOSBox).
+- 2026-10-12: DOSBox - the mountains in Pool's wilderness don't stop the
+  party in the original (12 hours a step, as in the engine, which already
+  matched): poolrad_overland_facts.md 7.4.
+- 2026-10-12: the other games surveyed (Project: other_games_facts.md).
+- v0.87.3: room for fighters joining mid-fight; Hit / Miss always sound.
+- v0.87.2: flasks of oil burn.
+- v0.87.0-v0.87.1: 4-bit screen (32 KB), lighter fights, heap budget.
+- v0.86.0-v0.86.1: Send Logs, Logs in the Game menu, no Esc, memory recovery.

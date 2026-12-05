@@ -40,6 +40,11 @@ int held(const party::Character& c, const classes::Tables& t, int cls, int level
 // none, any other one), less those memorized
 bool special(const classes::Tables& t, int s);
 int special_room(const party::Character& c, const classes::Tables& t);
+// A special already in the memorized list (memorized or being learnt): each
+// is memorized once - the originals' grimoire lists it no more (DOSBox,
+// 2026-12-05: Champions' KAL and the Dark Queen's Maigureigne, Mishakal's
+// three - Remove Curse gone once picked, two specials still left)
+bool special_held(const party::Character& c, const classes::Tables& t, int s);
 int room(const party::Character& c, const classes::Tables& t, int cls, int level);
 // The room at a level from its slots alone (the moon's extras left out -
 // the Krynn games show those on a line of their own)
