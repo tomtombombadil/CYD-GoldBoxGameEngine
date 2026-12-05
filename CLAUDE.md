@@ -20,6 +20,21 @@ HAL, CI, flasher and UI rules come from there; copy from it freely.
   folder, its Game.dat journals, its icons) is someone else's program and keeps its name. Older entries here and in
   SPEC say "the Companion" for both; code names (`companion.*`, `CYD_COMPANION_VIEWS`, `panel_*`) stay.
 
+- **The battle map with hit points** (Tom, 2026-12-05 15:52 - 16:07; as the Gold Box Companion's): the Map / Party
+  battle view shows every fighter's **hit points in its box**, each box **its real footprint** (1 x 1, 1 x 2 tall -
+  a troll -, 2 x 1, 2 x 2: the engine's `combat::squares` sizes 1 - 4; `play::PanelDot` had cut them to 1 / 2), the
+  walls and obstacles as now. **No switch** (the original's Aim showed any target's name, AC and hit points).
+  **Nothing the party can't see is drawn** (invisible, hidden, otherwise undetectable foes). Colours: **red foes,
+  green the party, blue allies** (the party's side, not in the party - charmed, summoned); **a box's fill drains
+  as its hit points go** (0: the outline alone) - never another colour for health; **status marks** on the box.
+  **Zoom levels**: one showing most of the field (no numbers), then levels where the numbers read. **Android: pinch
+  to zoom, drag to pan, double-tap steps the zoom; a tap on a fighter: a card with what the game's Aim tells**
+  (name, hit points, AC, the readied weapon, condition); a room too small to pinch in (a phone): zoom buttons.
+  **The view follows the action until the player pans or zooms - then it stays where they put it.** Controllers /
+  handhelds: a Select combo for zoom (Tom suggested Select + R2 / L2 - Select + R2 is already GBC music's pause:
+  to settle). The maximised map mode applies in a fight. Mock-up first, then build (engine: footprints, hidden foes,
+  the card's facts; PM: the handhelds' view and combo; app: touch, card).
+
 ## The developer
 - Tom works on **Windows** with VS Code + PlatformIO. Never give Linux/bash
   commands in instructions for him; use the PlatformIO GUI or PowerShell.
