@@ -1609,7 +1609,8 @@ bool restore(party::Character& c, const classes::Tables& t)
         const int lv = c.level(k);
         if (lv <= 0) continue;
         const int32_t need = t.exp_needed(k, lv, &c);
-        if (lv <= lim_level && need > 0 && need < lim_exp && !restore_limited(c, k, lv)) {
+        // (the Cheats' Disable Race Level Limits takes Restoration's own race limits away too - 2026-12-05)
+        if (lv <= lim_level && need > 0 && need < lim_exp && !(g_race_limits && restore_limited(c, k, lv))) {
             pick = k;
             lim_level = lv;
             lim_exp = need;

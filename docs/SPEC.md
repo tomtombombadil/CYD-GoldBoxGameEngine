@@ -3121,7 +3121,8 @@ a PC, PortMaster handhelds):
     tools/devkit/edit_all.sh (every game's edited save B loads in the original - DOSBox).
   - `CYD_NO_RACE_LIMITS` (Tom, 2026-11-21): **Disable Race Level Limits**, a cheat the
     player opts into (off by default; the Cheats page's "No Race Limits" key): no race
-    stops a class's levels; the games' own last levels stay.
+    stops a class's levels (training, and Restoration's own lower limits since v0.264.4);
+    the games' own last levels stay.
     A race's limit holds AT OR PAST its level (the originals test "level == limit", where
     nobody is past it): a character the cheat took past its limit stays stopped with the cheat
     off again - and so does an over-limit character from an edited save, which the originals

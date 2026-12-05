@@ -395,6 +395,11 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 
 ## Done
 
+- [x] v0.264.4 (the PortMaster session, 2026-12-05): **Restoration with Disable Race Level Limits on** - its own race
+      limits (`restore_limited`, the original's routine) held with the cheat on, so a character the cheat had taken
+      past its limit, drained, couldn't be restored past it. Now the cheat takes those away too. test_dax: a dwarf
+      fighter drained to 7 (Strength 16) - 7 with the cheat off, 8 on (the check fails on 0.264.3).
+
 - [x] v0.264.3 (the PortMaster session, 2026-12-05): **`play::titles()` true during Darkness's intro movie** too
       (CONTROL.EXE's "vace INTRO" before the titles) - the port's Map / Party panel stood beside the SSI logo and
       the story on a 16:9 screen (Tom's rule: nothing beside the title screens). Only the port and the app call it.

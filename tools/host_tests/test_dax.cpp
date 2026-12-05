@@ -6725,6 +6725,21 @@ static void test_class_rules()
     xp(3000000);
     CHECK(create::trainable(c, t) == 0);
     CHECK(create::restore(c, t) && c.level(classes::MagicUser) == 10);
+    // A dwarf fighter 9 (the race-limit cheat), drained to 7 with Strength 16: Restoration's own limit holds at 7
+    // with the cheat off; with it on the level comes back (2026-12-05)
+    for (int cheat = 0; cheat < 2; ++cheat) {
+        c = party::Character{};
+        c.rec[0x74] = 1;
+        c.rec[0x109 + classes::Fighter] = 7;
+        c.rec[0x10] = 16;
+        c.rec[0x11] = 16;
+        c.rec[0xE7] = 2;
+        c.rec[0xE8] = 16;
+        xp(3000000);
+        create::set_race_limits(cheat == 0);
+        CHECK(create::restore(c, t) && c.level(classes::Fighter) == (cheat ? 8 : 7) && c.rec[0xE7] == 1);
+    }
+    create::set_race_limits(true);
     // The Constitution saving bonus (dwarves, gnomes, halflings): against
     // spells and wands, Con 14-17 +4 - nothing against breath
     static combat::Facts fx{};
