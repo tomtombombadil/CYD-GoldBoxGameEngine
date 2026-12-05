@@ -233,6 +233,9 @@ const Fix kFixes[] = {
     {kTreasures, 'J', 66, "Great adventures!", "Great adventurers!"},
     {kTreasures, 'J', 71, "had no hands in", "had no hand in"},
     {kTreasures, 'J', 74, "THE NEW OF", "THE NEWS OF"},
+    // (42 has no heading in Game.dat and the PDF's is garbled - "THE (jVARDS' NOTE"; Tom, 2026-12-05: "The Guard's
+    // Note", as 41's and 43's: capitals, a blank line after)
+    {kTreasures, 'J', 42, "No one must know of your prisoner's", "THE GUARD'S NOTE\n\nNo one must know of your prisoner's"},
 };
 
 bool lower(char c) { return c >= 'a' && c <= 'z'; }

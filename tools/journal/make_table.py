@@ -331,6 +331,27 @@ def death_layout(t):
     J[45] = [J[45][0], [p, 438, 1022, 835 - 438, 1230 - 1022]] + J[45][2:]
 
 
+def queen_layout(t):
+    J = t['J']
+    # (No entry 13 in the book - Game.dat's <journal 13> is empty too)
+    # PDF page 18: the section's title over the right page's columns
+    J[2] = J[2][:1]
+    # PDF page 19: 12's map (Shards) across the left page's foot, under a
+    # rule; 10 ends at the rule, 12's heading in the right column above it
+    p = P(18)
+    J[10] = [[p, 60, J[10][0][2], 380, 700 - J[10][0][2]]] + J[10][1:]
+    J[12] = [[p, 440, J[12][0][2], 380, 700 - J[12][0][2]], [p, 50, 712, 770, 250]]
+    # PDF page 21: 25's map (the Lairs) across the left page under its heading
+    p = P(20)
+    J[25] = [[p, 50, 105, 770, 775]]
+    # PDF page 26: 64's map (Naulidis) across the left page
+    p = P(25)
+    J[64] = [[p, 50, 105, 770, 927]]
+    # PDF page 3: "A Letter from the General", the left page - the game's
+    # introduction (kind 'I', number 1: Steam's the same picture, fix_picture)
+    t['I'][1] = [[P(2), 40, 170, 796, 1066]]
+
+
 # Death Knights' picture-and-quote boxes between the columns' text (no
 # entry's): (PDF page, x0, x1, y0, y1)
 DEATH_SKIP = [(20, 0, 438, 503, 823), (22, 1250, 1650, 356, 677), (23, 0, 438, 340, 660),
@@ -412,6 +433,20 @@ LAYOUTS = {
         'stop': {'J': (27, 1)},
         'fix': death_layout,
         'skip': DEATH_SKIP,
+    },
+    'queen': {
+        'sha256': '7b67f41be2dd934aa6be2ab8d2d9f654a34eeeb23459467ee9292911acd46c18',
+        'pdf_size': 7360648,
+        'pdf_id': 'c40538cd829b5c343daf339dcafab192',
+        'game': 'QUEEN',
+        'title': "The Dark Queen of Krynn - Adventurer's Journal (GOG, the copy in the game folder)",
+        'cols': [(60, 440), (440, 820), (870, 1253), (1253, 1635)],
+        'top': 110, 'bottom': 1235,
+        'pages': range(17, 26),
+        'heads': entry_heads,
+        'split_cols': True,
+        'stop': {'J': (25, 3)},
+        'fix': queen_layout,
     },
     'poolrad': {
         'sha256': '67cbfc0c833b835494310680ad298bc4de1cdcc0168115cc3608c2f6074c737c',

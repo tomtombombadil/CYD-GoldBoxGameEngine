@@ -2609,6 +2609,11 @@ How it works (v0.12.0, Curse):
   file, opens the PDF in its slot (`ExtraText::open_pdf`), decodes the page's JPEG keeping that part
   (`write_part`) and writes it as the entry's one picture piece. When the page's picture can't be had, the
   entry's text as before. Journal ids "gbc7" (the board), the port's "gbc8": made again.
+  v0.265.1 (Tom, 2026-12-05): **GOG's Dark Queen journal has a picture table** (`make_table.py queen`, every
+  entry checked by eye; tables.json, journal_sigs k9) - it was its PDF's OCR text: the maps 12 / 25 / 64 their
+  headings alone, 52 / 68 OCR slips. 67 entries (the book has no entry 13 - Game.dat's is empty), the maps marked,
+  the Introduction the General's letter (as Steam's). Steam Treasures' entry 42 gets its heading "THE GUARD'S
+  NOTE" (a journal_fixes line; Game.dat has none, the PDF's is garbled). kRevision 4: journals made again.
   **The book view for a typeset PDF**: BOOK.TXT a PDF page at a time in
   the text-entry viewer (Zoom = Small / Medium / Large text; Prev / Next
   a screenful, then the page before / after; the label "3 of 21" - the

@@ -123,8 +123,8 @@ struct GbcPictures;
 bool make(dax::ByteSource& pdf, const Table& t, Output& out, Progress progress, void* ctx,
           GbcPictures* maps = nullptr, const int* page_at = nullptr);
 // (2: kClean entries made bigger, v0.235.0 - an older JOURNAL.DAT is made again at the next scan; 3: v0.264.6, a
-// Game.dat entry cut short finished from the book - gbc_finish)
-constexpr int kRevision = 3;
+// Game.dat entry cut short finished from the book - gbc_finish; 4: v0.265.1, the GOG Dark Queen table, Steam Treasures 42's heading)
+constexpr int kRevision = 4;
 
 // A map's scan cleaned up (kClean): idx = w x h palette indexes (grey print; changed - used as work space), written
 // as (w x kCleanScale) x (h x kCleanScale) indexes at `at`: bicubic, the levels stretched (90 and under black, 215
