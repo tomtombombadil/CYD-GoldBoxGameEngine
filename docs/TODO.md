@@ -232,8 +232,11 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       Flate-wrapped JPEGs read.
 - [x] v0.266.0 (Tom, 2026-12-05): the battle map's facts - footprints (a troll 1 x 2), allies, foes the party can't see
       left out, `play::panel_card` (the Aim's facts). Seen through the PortMaster front end (Death Knights' demo fight).
-      v0.266.1: Detect Invisibility's caster reveals them, unless asleep / held / paralysed / stunned / blind. Not yet
-      seen in a fight with an invisible foe (the effect seen cast; the rule is combat::hidden's).
+      v0.266.1: Detect Invisibility's caster reveals them, unless asleep / held / paralysed / stunned / blind; v0.266.2
+      Faerie Fire's outline too. The sweep's `visible` mode checks each case (Curse, PoolRad, Secret, Darkness,
+      Treasures - all right); Champions / Knights / Gateway: its fight from save A doesn't start (FIGHTAT / MAREA to set).
+- [ ] **Faerie Fire and the fight's to-hit** (found 2026-12-05): AD&D's outline makes an invisible creature visible -
+      the games keep -4 to hit it (the originals' code); an AD&D 1E Rules switch, Tom's call.
 - [ ] Door code 2 (red, "Locked" in the Companion): an ordinary door in the cluebooks (no lock symbol in them).
 - [x] (v0.223.0; PM 0.20.0, app 0.10.0) The cluebooks' own map pictures, straightened, the party's arrow on them,
       the areas' names (Cluebook Maps). Maps in the tables: PoolRad 17, Curse 7, Darkness 2, Champions 10, Knights 14,

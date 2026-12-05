@@ -20338,6 +20338,12 @@ bool party_cant_see(int t)
     const combat::Battle& b = fg->b;
     // (nothing hides it from anyone's eyes - not invisible, not blinked away: seen)
     if (!combat::hidden(b, -1, t)) return false;
+    // (Faerie Fire's outline shows an invisible one - AD&D's "outlining can render otherwise invisible creatures
+    // visible", Pools of Darkness's own words "outlines otherwise invisible creatures"; not one blinked away, which
+    // isn't there. The games' fight rules still count it unseen: this is the map's alone)
+    const combat::Fighter& tf = b.f[t];
+    if (b.fx && b.fx->faerie && tf.has(b.fx->faerie) && !(b.fx->blink && tf.has(b.fx->blink) && tf.delay == 0))
+        return false;
     bool any = false;
     for (int v = 0; v < b.n; ++v) {
         const combat::Fighter& m = b.f[v];

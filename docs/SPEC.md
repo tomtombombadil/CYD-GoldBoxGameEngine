@@ -3048,7 +3048,12 @@ a PC, PortMaster handhelds):
     party member standing sees it - Detect Invisibility puts effect 0x18 (`mon.detect`) on its caster (seen cast in
     camp: PoolRad, Curse, Secret, Darkness, Champions - 5 rounds a level, AD&D's) - but not when that one is asleep,
     held, paralysed, stunned or blind. AD&D's range (1" a level) and 1" path aren't kept by the games' own rule
-    either (`hidden` has none). Blink stays hidden (a teleport, not invisibility).
+    either (`hidden` has none). Blink stays hidden (a teleport, not invisibility). v0.266.2: **Faerie Fire's outline
+    shows an invisible foe** on the map (AD&D: "outlining can render otherwise invisible creatures visible"; Pools of
+    Darkness's own words "outlines otherwise invisible creatures") - not one blinked away; the fight's rules still
+    count it unseen (-4 to hit it, the originals'). Invisibility to Animals hides only from animals - the party sees
+    it. Checked by the sweep's `visible` mode (a foe given each effect, a party member Detect Invisibility, held,
+    blinded, panel_dot asked): Curse, PoolRad, Secret, Darkness, Treasures - every case as above.
   - `CYD_CAMP_FIX` (Tom, 2026-11-01: "add the Fix menu option to the
     PoolRad encamp menu (and any other game that lacks it)"): of the nine
     games only Pool of Radiance's camp lacks Fix (checked: the camp words

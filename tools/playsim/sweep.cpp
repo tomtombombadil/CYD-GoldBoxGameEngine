@@ -554,6 +554,103 @@ static void sweep_campspells()
     }
 }
 
+
+// ---- the battle map's visibility (Tom, 2026-12-05: "Did you check any other combinations of spells / abilities
+// affecting visibility / detection?"): a foe given each effect, the party member's own effects, play::panel_dot asked
+static void sweep_visible()
+{
+    if (!boot() || !start_fight()) {
+        problem("no fight");
+        return;
+    }
+    using namespace play;
+    combat::Battle& b = fg->b;
+    const combat::Facts& fx = *b.fx;
+    int foe = -1, mage = -1;
+    for (int i = 0; i < b.n; ++i) {
+        if (foe < 0 && b.f[i].team() != 0 && b.f[i].size && b.f[i].up()) foe = i;
+        if (b.f[i].member >= 0 && b.f[i].size && b.f[i].up()) mage = i;
+    }
+    if (foe < 0 || mage < 0) {
+        problem("no foe / member");
+        return;
+    }
+    auto clear = [&](combat::Fighter& f, int t) {
+        if (!t || !f.n_aff) return;
+        for (int k = 0; k < *f.n_aff;)
+            if (f.aff[k][0] == t) {
+                for (int j = k; j + 1 < *f.n_aff; ++j) memcpy(f.aff[j], f.aff[j + 1], sizeof f.aff[j]);
+                --*f.n_aff;
+            } else {
+                ++k;
+            }
+    };
+    auto reset = [&]() {
+        for (int i = 0; i < b.n; ++i) {
+            clear(b.f[i], fx.invisible);
+            clear(b.f[i], fx.mon.detect);
+            clear(b.f[i], fx.faerie);
+            clear(b.f[i], fx.blink);
+            for (int h = 0; h < 4; ++h) clear(b.f[i], fx.held[h]);
+            clear(b.f[i], fx.blinded);
+        }
+    };
+    auto shown = [&]() {
+        PanelDot d;
+        return panel_dot(foe, d);
+    };
+    auto give = [&](int who, int t) {
+        // (the effect's record as the engine keeps it: type, minutes (2 bytes), data)
+        combat::Fighter& f = b.f[who];
+        if (!t || !f.n_aff || *f.n_aff >= f.max_aff) return false;
+        if (combat::Monster* m = f.rec.monster()) {     // (a monster's effects grow as they come - give_aff's way)
+            if (!m->room_for_aff(*f.n_aff + 1)) return false;
+            f.aff = m->aff;
+        }
+        uint8_t* a = f.aff[(*f.n_aff)++];
+        memset(a, 0, party::kAffectSize);
+        a[0] = static_cast<uint8_t>(t);
+        a[1] = 10;
+        a[3] = 1;
+        return true;
+    };
+    printf("fx: invisible %02X detect %02X faerie %02X blink %02X blinded %02X held %02X animals_blind %02X\n", fx.invisible,
+           fx.mon.detect, fx.faerie, fx.blink, fx.blinded, fx.held[0], fx.animals_blind);
+    auto row = [&](const char* what, bool want) {
+        const bool got = shown();
+        printf("  %-58s %s%s\n", what, got ? "shown" : "hidden", got == want ? "" : "   <-- WRONG");
+        if (got != want) problem("visible");
+    };
+    reset();
+    row("a plain foe", true);
+    give(foe, fx.invisible);
+    row("the foe invisible", false);
+    // every party member standing: does anyone see? give the detect to one
+    give(mage, fx.mon.detect);
+    row("invisible, a party member with Detect Invisibility", true);
+    if (give(mage, fx.held[0])) row("invisible, that member held", false);
+    clear(b.f[mage], fx.held[0]);
+    if (give(mage, fx.blinded)) row("invisible, that member blinded", false);
+    clear(b.f[mage], fx.blinded);
+    row("invisible, that member well again", true);
+    clear(b.f[mage], fx.mon.detect);
+    if (give(foe, fx.faerie)) row("invisible, outlined by Faerie Fire", true);
+    clear(b.f[foe], fx.faerie);
+    clear(b.f[foe], fx.invisible);
+    if (give(foe, fx.blink)) {
+        b.f[foe].delay = 0;
+        row("blinked away", false);
+        give(mage, fx.mon.detect);
+        row("blinked away, a member with Detect Invisibility", false);
+        give(foe, fx.faerie);
+        row("blinked away, outlined", false);
+        b.f[foe].delay = 1;
+        row("blink - back on its own turn (delay)", true);
+    }
+    reset();
+    if (give(foe, fx.animals_blind)) row("Invisibility to Animals on the foe (the party aren't animals)", true);
+}
+
 // ---- monsters
 static void sweep_monsters(int only)
 {
@@ -2018,6 +2115,7 @@ int main(int argc, char** argv)
 #endif
     if (mode == "spells") sweep_spells();
     else if (mode == "campspells") sweep_campspells();
+    else if (mode == "visible") sweep_visible();
     else if (mode == "monsters") sweep_monsters(arg);
     else if (mode == "items") sweep_items(argc > 3 ? argv[3] : "items.bin");
     else if (mode == "testchars") sweep_testchars();
