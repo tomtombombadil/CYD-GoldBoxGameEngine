@@ -495,6 +495,7 @@ struct PanelField {
     int16_t round;
     int16_t tx = -1, ty = -1, ts = 1;   // the square aimed at (-1: none), its footprint
     int16_t n;                          // fighters (panel_dot's range)
+    int16_t tw = 1, th = 1;             // the aimed-at fighter's footprint across / down (Tom, 2026-12-05)
 };
 bool panel_field(PanelField& f);
 // A battlefield square: 0 off the field, 1 open, 2 an obstacle that can be
@@ -511,9 +512,25 @@ struct PanelDot {
     uint8_t  health;
     int16_t  hp, hp_max;
     char     name[16];
+    // (Tom, 2026-12-05 - the battle map with hit points, as the Gold Box Companion's)
+    uint8_t  w = 1, h = 1;              // its footprint: squares across, down (a troll 1 x 2)
+    bool     ally = false;              // on the party's side, not in the party (charmed, summoned)
 };
-// Fighter i (0 .. n-1): false when it isn't on the field
+// Fighter i (0 .. n-1): false when it isn't on the field, or is a foe none of the party can see (invisible,
+// blinked away - combat::hidden: Tom, 2026-12-05, nothing the party can't see is shown)
 bool panel_dot(int i, PanelDot& d);
+// What the game's own fight panel tells of fighter i (its Aim's: name, hit points, AC, readied weapon, the status
+// word) and the effects on it - the app's card when a fighter is tapped. False as panel_dot.
+struct PanelCard {
+    char     name[20];
+    int16_t  hp, hp_max;
+    char     ac[8];
+    char     weapon[48];                // "" none
+    char     status[24];                // the game's word when it is down ("Unconscious") - "" up
+    uint16_t fx;                        // PanelFx
+    uint8_t  side;                      // 0 the party, 1 an ally, 2 a foe
+};
+bool panel_card(int i, PanelCard& c);
 uint32_t panel_field_sig();
 
 } // namespace play

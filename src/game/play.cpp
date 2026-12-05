@@ -20309,6 +20309,8 @@ bool panel_field(PanelField& f)
             f.tx = b.f[t].x;
             f.ty = b.f[t].y;
             f.ts = b.f[t].size > 1 ? 2 : 1;
+            f.tw = b.f[t].size >= 3 ? 2 : 1;
+            f.th = b.f[t].size == 2 || b.f[t].size == 4 ? 2 : 1;
         } else if (fg->manual) {
             f.tx = static_cast<int16_t>(fg->mx);
             f.ty = static_cast<int16_t>(fg->my);
@@ -20326,6 +20328,22 @@ int panel_square(int x, int y)
     return t[0] == 0xFF ? 3 : t[2] ? 2 : 1;
 }
 
+namespace {
+// No one of the party standing sees fighter t (combat::hidden for each of them)
+bool party_cant_see(int t)
+{
+    const combat::Battle& b = fg->b;
+    bool any = false;
+    for (int v = 0; v < b.n; ++v) {
+        const combat::Fighter& m = b.f[v];
+        if (m.gone || m.member < 0 || !m.size || !m.up()) continue;
+        any = true;
+        if (!combat::hidden(b, v, t)) return false;
+    }
+    return any;
+}
+} // namespace
+
 bool panel_dot(int i, PanelDot& o)
 {
     if (!fighting() || i < 0 || i >= fg->b.n) return false;
@@ -20337,10 +20355,17 @@ bool panel_dot(int i, PanelDot& o)
                       (st == party::Unconscious || st == party::Dying || st == party::Dead || st == party::Stoned);
     if (!f.size && !body) return false;
     if (f.x < 0 || f.y < 0 || f.x >= combat::kW || f.y >= combat::kH) return false;
+    // (a foe no one of the party can see - invisible, blinked away - isn't shown: Tom, 2026-12-05)
+    if (f.team() != 0 && !body && party_cant_see(i)) return false;
     o.x = f.x;
     o.y = f.y;
     o.size = static_cast<uint8_t>(f.size > 1 ? 2 : 1);
+    // (combat::squares: size 2 one across two down, 3 two across one down, 4 two by two)
+    o.w = static_cast<uint8_t>(f.size >= 3 ? 2 : 1);
+    o.h = static_cast<uint8_t>(f.size == 2 || f.size == 4 ? 2 : 1);
+    if (body) o.w = o.h = 1;
     o.enemy = f.team() != 0;
+    o.ally = !o.enemy && f.member < 0;
     o.current = fg->cur == i;
     o.down = body;
     o.dead = body && (st == party::Dead || st == party::Stoned);
@@ -20350,6 +20375,27 @@ bool panel_dot(int i, PanelDot& o)
     o.hp = static_cast<int16_t>(f.hp());
     o.hp_max = static_cast<int16_t>(f.hp_max());
     fighter_name(f, o.name, sizeof o.name);
+    return true;
+}
+
+bool panel_card(int i, PanelCard& c)
+{
+    PanelDot pd;
+    if (!panel_dot(i, pd)) return false;
+    const combat::Fighter& f = fg->b.f[i];
+    fighter_name(f, c.name, sizeof c.name);
+    c.hp = static_cast<int16_t>(f.hp());
+    c.hp_max = static_cast<int16_t>(f.hp_max());
+    // (as the fight panel shows it: draw_panel_for)
+    const int ac = f.rec[0x19A];
+    snprintf(c.ac, sizeof c.ac, "%s%d", ac > 60 ? "-" : "", ac > 60 ? ac - 60 : 60 - ac);
+    c.weapon[0] = 0;
+    const int wi = combat::weapon(f, *names);
+    if (wi >= 0) names->name(items::Item{f.items[wi]}, c.weapon, sizeof c.weapon);
+    c.status[0] = 0;
+    if (!f.up()) snprintf(c.status, sizeof c.status, "%s", name_of(d->health[0], 13, 9, f.status()));
+    c.fx = pd.fx;
+    c.side = static_cast<uint8_t>(pd.enemy ? 2 : pd.ally ? 1 : 0);
     return true;
 }
 

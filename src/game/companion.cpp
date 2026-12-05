@@ -290,10 +290,11 @@ void field_square(Painter& p, int x, int y)
 }
 
 // A ring round squares (x, y) .. + n - 1, clipped to the field
-void ring(Painter& p, int x, int y, int n, uint16_t col)
+void ring(Painter& p, int x, int y, int n, uint16_t col, int m = 0)
 {
+    if (m <= 0) m = n;      // (n across, m down: a footprint - Tom, 2026-12-05)
     int x0 = geo.fx + (x - geo.bx) * geo.c - 1, y0 = geo.fy + (y - geo.by) * geo.c - 1;
-    int x1 = x0 + n * geo.c + 2, y1 = y0 + n * geo.c + 2;
+    int x1 = x0 + n * geo.c + 2, y1 = y0 + m * geo.c + 2;
     const int lx = geo.fx - 1, ly = geo.fy - 1, rx = geo.fx + geo.bw * geo.c + 1, ry = geo.fy + geo.bh * geo.c + 1;
     if (x1 <= lx || y1 <= ly || x0 >= rx || y0 >= ry) return;
     const bool top = y0 >= ly, bot = y1 <= ry, left = x0 >= lx, right = x1 <= rx;
@@ -311,21 +312,23 @@ bool blinks(const play::PanelDot& d) { return (d.down && !d.dead) || (d.fx & pla
 
 void dot(Painter& p, const play::PanelDot& d, bool blink_on)
 {
-    const int n = d.size;
-    for (int j = 0; j < n; ++j)
-        for (int i = 0; i < n; ++i) field_square(p, d.x + i, d.y + j);
+    // (its footprint: a troll one across, two down - Tom, 2026-12-05)
+    const int nw = d.w, nh = d.h;
+    for (int j = 0; j < nh; ++j)
+        for (int i = 0; i < nw; ++i) field_square(p, d.x + i, d.y + j);
     if (blinks(d) && !blink_on) return;
     const uint16_t col = d.dead ? kBody : d.enemy ? kFoe : kFriend;
     const int in = geo.c >= 5 ? 1 : 0;
     int x = geo.fx + (d.x - geo.bx) * geo.c + in, y = geo.fy + (d.y - geo.by) * geo.c + in;
-    int s = n * geo.c - 2 * in;
+    int sw = nw * geo.c - 2 * in, sh = nh * geo.c - 2 * in;
     if (d.down && geo.c >= 4) {
         // (a body: a smaller dot)
         x += geo.c / 4;
         y += geo.c / 4;
-        s -= geo.c / 2;
+        sw -= geo.c / 2;
+        sh -= geo.c / 2;
     }
-    p.fill(x, y, s, s, col);
+    p.fill(x, y, sw, sh, col);
 }
 
 // The marks over the dots: the window, the turn's ring, the aim's
@@ -336,9 +339,9 @@ void marks(Painter& p)
     ring(p, f.vx, f.vy, 7, kWindow);
     for (int i = 0; i < f.n; ++i) {
         play::PanelDot d;
-        if (play::panel_dot(i, d) && d.current) ring(p, d.x, d.y, d.size, kTurn);
+        if (play::panel_dot(i, d) && d.current) ring(p, d.x, d.y, d.w, kTurn, d.h);
     }
-    if (f.tx >= 0) ring(p, f.tx, f.ty, f.ts, kAim);
+    if (f.tx >= 0) ring(p, f.tx, f.ty, f.tw, kAim, f.th);
 }
 
 } // namespace
@@ -395,8 +398,8 @@ void draw_battle(Painter& p, const Area& a, bool blink_on, bool big, bool tabs)
         if (!play::panel_dot(i, d)) continue;
         if (d.x < bx0) bx0 = d.x;
         if (d.y < by0) by0 = d.y;
-        if (d.x + d.size - 1 > bx1) bx1 = d.x + d.size - 1;
-        if (d.y + d.size - 1 > by1) by1 = d.y + d.size - 1;
+        if (d.x + d.w - 1 > bx1) bx1 = d.x + d.w - 1;
+        if (d.y + d.h - 1 > by1) by1 = d.y + d.h - 1;
     }
     // The part of the field the fight uses (its ground and fighters)
     for (int y = 0; y < combat::kH; ++y)

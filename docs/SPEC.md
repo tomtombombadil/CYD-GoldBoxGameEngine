@@ -3037,6 +3037,13 @@ a PC, PortMaster handhelds):
     tap; the fight's own key row (manual Move / Aim) gets a Map key before
     Game for it (its arrows 2 px narrower). Settings key **Companion
     Views** (on by default; As Original turns it off: the map alone).
+    v0.266.0 (Tom, 2026-12-05 - the battle map with hit points, as the Gold Box Companion's): `play::PanelDot` gives
+    each fighter's **footprint** (`w` x `h` from `combat::squares`: a troll 1 x 2 - it had been cut to 1 / 2 a side)
+    and `ally` (the party's side, not in the party); **a foe none of the party can see is left out** (`combat::hidden`
+    for every party member standing - invisible, blinked away); `PanelField::tw / th` (the aimed-at footprint);
+    `play::panel_card` - what the game's fight panel tells of a fighter (name, hit points, AC, the readied weapon, the
+    status word) and its effects, for the Android app's card. The boards' Battle view draws the footprints. The
+    hit-point boxes, zoom and camera are the PortMaster front end's (its SPEC).
   - `CYD_CAMP_FIX` (Tom, 2026-11-01: "add the Fix menu option to the
     PoolRad encamp menu (and any other game that lacks it)"): of the nine
     games only Pool of Radiance's camp lacks Fix (checked: the camp words

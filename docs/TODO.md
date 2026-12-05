@@ -230,6 +230,8 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.265.0 (Tom, 2026-12-05): cluebooks and journal scans recognised by their contents (pages moved, parts, saved
       again), every attempt in the scan's log; Steam Gateway's maps white on black (one-ink pictures) put right;
       Flate-wrapped JPEGs read.
+- [x] v0.266.0 (Tom, 2026-12-05): the battle map's facts - footprints (a troll 1 x 2), allies, foes the party can't see
+      left out, `play::panel_card` (the Aim's facts). Seen through the PortMaster front end (Death Knights' demo fight).
 - [ ] Door code 2 (red, "Locked" in the Companion): an ordinary door in the cluebooks (no lock symbol in them).
 - [x] (v0.223.0; PM 0.20.0, app 0.10.0) The cluebooks' own map pictures, straightened, the party's arrow on them,
       the areas' names (Cluebook Maps). Maps in the tables: PoolRad 17, Curse 7, Darkness 2, Champions 10, Knights 14,
