@@ -3235,9 +3235,12 @@ void vault_commit(char slot, bool commit)
 
 void learn_class_spells();
 bool q_bundles_read(char slot, savegame::QueenBundles& b);
+void big_forget();
+
 bool load_game(char slot)
 {
     load_problem = nullptr;
+    big_forget();                           // (a big area's lap unknown till the party steps)
     kr_town = false;
     finish_commits();                       // (a save a power cut stopped: finished before it is read)
     cheat_drop();                           // (from the Trainer's party menu: the cheat is over)
@@ -16420,6 +16423,8 @@ void run_entry(int i, Then next)
     handle(vm->run(vm->entry(i)));
 }
 
+void big_track();
+
 void after_move_redraw(bool step = false)
 {
     // After every step the games draw the 3D view again: pictures go
@@ -16439,6 +16444,7 @@ void after_move_redraw(bool step = false)
     // (Curse's travel map stays up through a script's move - after its camp
     // breaks above all: the party list isn't drawn over it - DOSBox)
     if (!(curse_game() && bigpic >= 0)) draw_panel(*cv);
+    big_track();
 }
 
 // The step the player asked for (dir = the way the party goes)
@@ -23020,6 +23026,83 @@ int map_source(char* file, size_t cap)
     if (!map() || ov_companion() || !d || d->map_block < 0) return -1;
     strlcpy(file, d->map_file, cap);
     return d->map_block;
+}
+
+// ---- Secret of the Silver Blades' big areas (Tom, 2026-12-04: "start on the Crevasses and continue until you're
+// finished with the Secret maps")
+// The Crevasses, the Ruins of Old Verdigris and the Mines are one 16 x 16 map whose sides' step scripts move the party
+// across it as it walks: the place is the script's own counters - x in 0x4CFD, y in 0x4CFE, each step's way added
+// (its code from 0x85F0), x wrapping at 99 ("the x coordinate in the game wraps around (starts at 0 again) once it
+// reaches 99" - the cluebook). The book draws the corridors by those counters, x unwrapped (the Western Crevasses
+// 0 - 248): the place on its drawing is x + 100 * the laps made, y as it is. A lap is counted as the party crosses
+// 99 <-> 0; every way in is at lap 0 (the Crevasses' ways in: [88,90], [0,38], the Well's teleporter [68,27]); a
+// saved game read in a big area doesn't know it (big_pos says so: the front end picks the lap its picture draws)
+namespace {
+struct BigArea {
+    uint8_t script;         // the area's script block
+    uint8_t wrap;           // x's wrap (100)
+    int16_t dx, dy;         // the drawing's grid from the counters: u = x + 100 * lap - dx, v = y - dy
+};
+const BigArea kBigAreas[] = {
+    {80, 100, -2, 16},      // the Western Crevasses (GEO3:80; the book's page 37: x 0 - 248, y 27 - 97, its labels round)
+};
+int big_lap = 0, big_prev = -1, big_script = -1;
+bool big_known = false;
+
+const BigArea* big_area()
+{
+    if (!d || !d->prof || d->prof->game != games::Game::SecretOfTheSilverBlades || peek_on()) return nullptr;
+    for (const BigArea& b : kBigAreas)
+        if (d->gs.script == b.script) return &b;
+    return nullptr;
+}
+
+void big_forget()
+{
+    big_lap = 0;
+    big_prev = big_script = -1;
+    big_known = false;
+}
+
+// After every step and redraw: the lap counted (a step from another area into this one: lap 0, known)
+void big_track()
+{
+    const BigArea* b = big_area();
+    if (!b) {
+        if (d) {
+            big_script = d->gs.script;
+            big_known = true;               // (walked from here: the next big area's way in is lap 0)
+        }
+        return;
+    }
+    const int x = vm->get(0x4CFD) % b->wrap;
+    if (big_script != d->gs.script) {
+        // (into the area: from a step elsewhere lap 0; a game read here - big_script -1 - not known)
+        big_known = big_script >= 0;
+        big_script = d->gs.script;
+        big_lap = 0;
+        big_prev = x;
+        return;
+    }
+    if (big_prev >= 0) {
+        if (big_prev - x > b->wrap / 2) ++big_lap;
+        else if (x - big_prev > b->wrap / 2) --big_lap;
+    }
+    big_prev = x;
+}
+}   // namespace
+
+bool big_pos(int* u, int* v, int* wrap, bool* known)
+{
+    const BigArea* b = big_area();
+    if (!b) return false;
+    if (big_script != d->gs.script) big_track();
+    const int x = vm->get(0x4CFD) % b->wrap, y = vm->get(0x4CFE);
+    if (u) *u = x + b->wrap * big_lap - b->dx;
+    if (v) *v = y - b->dy;
+    if (wrap) *wrap = b->wrap;
+    if (known) *known = big_known;
+    return true;
 }
 
 // The stairs (and any other side a step through which lands elsewhere on the same map): each side the party could

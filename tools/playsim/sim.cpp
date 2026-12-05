@@ -19,6 +19,7 @@
 #include "host.h"
 #include "engine/rules.h"
 #include <vector>
+#include <map>
 #include <string>
 #include <execinfo.h>   // (DIEBT: backtrace)
 
@@ -2500,6 +2501,171 @@ int main(int argc, char** argv)
             for (int k = 0; k < m.n_affects; ++k) printf(" %02X", m.affects[k][0]);
             printf("\n");
         }
+    // BIGWALK=x,y (Tom, 2026-12-04: Secret's big areas - the Crevasses, the Ruins of Old Verdigris, the Mines - for the
+    // cluebook's maps of them): the party walks a few 16 x 16 blocks of corridor pieces while the scripts count its
+    // place in the area (0x4CFD / 0x4CFE, wrapping at 100). From the start (the counters set to x, y; -1 kept), every
+    // place reached is tried in each direction - the game state copied back before each step (GameState is plain
+    // data), fights off (dev_options) - and each step's result printed: "CELL x y tile tx ty" for a place first
+    // reached, "STEP x y dir -> nx ny" when the counters moved, "WALL x y dir" when not, "LEAVE x y dir script s"
+    // when the step left for another script block. BIGMAX=n: places at most (default 20000).
+    // BIGPATH=0220...: real steps that way (0 N, 2 E, 4 S, 6 W), the big area's place (play::big_pos) after each - the
+    // lap counted as the party crosses x 99 <-> 0
+    if (const char* bp = getenv("BIGPATH")) {
+        play::dev_resume();
+        play::dev_options(true, false);
+        for (const char* q = bp; *q; ++q) {
+            play::d->gs.dir = (uint8_t)(*q - '0');
+            play::after_move_redraw();
+            play::act(play::Act::Forward, C);
+            settle(0, 5000);
+            for (int k = 0; k < 6 && (play::waiting || play::then != play::Then::Idle); ++k) {
+                play::tap(0, 0, C);
+                settle(0, 2000);
+            }
+            int u = 0, v = 0, w = 0;
+            bool known = false;
+            const bool in = play::big_pos(&u, &v, &w, &known);
+            printf("PATH %c counters %d,%d big %d u %d v %d known %d\n", *q, (int)play::vm->get(0x4CFD),
+                   (int)play::vm->get(0x4CFE), (int)in, u, v, (int)known);
+        }
+        return 0;
+    }
+    if (getenv("BIGWALK")) {
+        int sx = -1, sy = -1;
+        sscanf(getenv("BIGWALK"), "%d,%d", &sx, &sy);
+        const int bigmax = getenv("BIGMAX") ? atoi(getenv("BIGMAX")) : 20000;
+        play::dev_resume();             // (Developer Mode on - its No Random Encounters - without its save)
+        play::dev_options(true, false);
+        if (sx >= 0) play::vm->set(0x4CFD, (uint16_t)sx);
+        if (sy >= 0) play::vm->set(0x4CFE, (uint16_t)sy);
+        // BIGSET=4CA5=FF,4CA6=FF: words set first (the area's encounters marked done - a fight Developer Mode turns
+        // away leaves the party held: the Crevasses' Remorhaz)
+        if (const char* bs = getenv("BIGSET"))
+            for (const char* q = bs; *q;) {
+                unsigned a = 0, v = 0;
+                int n = 0;
+                if (sscanf(q, "%x=%x%n", &a, &v, &n) != 2) break;
+                play::vm->set((uint16_t)a, (uint16_t)v);
+                q += n;
+                if (*q == ',') ++q;
+            }
+        int dumped = -1;
+        auto dump = [&] {
+            if (play::d->map_block == dumped) return;
+            dumped = play::d->map_block;
+            const auto& gm = play::d->map;
+            printf("MAP block %d %d x %d\n", dumped, gm.w, gm.h);
+            for (int y = 0; y < gm.h; ++y)
+                for (int x = 0; x < gm.w; ++x)
+                    printf("SQ %d %d f %02X  %d/%d %d/%d %d/%d %d/%d\n", x, y, geo::flags(gm, x, y), geo::wall(gm, x, y, 0),
+                           geo::passage(gm, x, y, 0), geo::wall(gm, x, y, 2), geo::passage(gm, x, y, 2), geo::wall(gm, x, y, 4),
+                           geo::passage(gm, x, y, 4), geo::wall(gm, x, y, 6), geo::passage(gm, x, y, 6));
+        };
+        const size_t gsz = sizeof(ecl::GameState);
+        std::map<std::pair<int, int>, size_t> seen;
+        std::vector<std::vector<uint8_t>> snaps;
+        std::vector<std::pair<int, int>> order;
+        // BIGKEY=4C05,4C6B: words that make a place another (the Crevasses' teleport tables follow them): x + 1000 * their
+        // low bits together
+        std::vector<uint16_t> bigkey;
+        if (const char* bk = getenv("BIGKEY"))
+            for (const char* q = bk; *q;) {
+                unsigned a = 0;
+                int n = 0;
+                if (sscanf(q, "%x%n", &a, &n) != 1) break;
+                bigkey.push_back((uint16_t)a);
+                q += n;
+                if (*q == ',') ++q;
+            }
+        auto here = [&] {
+            int st = 0;
+            for (uint16_t w : bigkey) st = st * 4 + (play::vm->get(w) & 3);
+            return std::make_pair((int)play::vm->get(0x4CFD) + 1000 * st, (int)play::vm->get(0x4CFE));
+        };
+        auto keep = [&](std::pair<int, int> k) {
+            dump();
+            std::vector<uint8_t> b(gsz);
+            memcpy(b.data(), &play::d->gs, gsz);
+            seen[k] = snaps.size();
+            snaps.push_back(std::move(b));
+            order.push_back(k);
+            {
+                const auto& gm = play::d->map;
+                const int tx = play::d->gs.x, ty = play::d->gs.y;
+                printf("WALLS blk %d %d %d  N %d/%d E %d/%d S %d/%d W %d/%d\n", play::d->map_block, tx, ty, geo::wall(gm, tx, ty, 0), geo::passage(gm, tx, ty, 0),
+                       geo::wall(gm, tx, ty, 2), geo::passage(gm, tx, ty, 2), geo::wall(gm, tx, ty, 4), geo::passage(gm, tx, ty, 4),
+                       geo::wall(gm, tx, ty, 6), geo::passage(gm, tx, ty, 6));
+            }
+            printf("CELL %d %d tile %d %d code %02X C04E %X dir %d 4C05 %X 4C6B %X 4C01 %X\n", k.first, k.second,
+                   play::d->gs.x, play::d->gs.y, (unsigned)play::vm->get(0xC04F), (unsigned)play::vm->get(0xC04E),
+                   play::d->gs.dir, (unsigned)play::vm->get(0x4C05), (unsigned)play::vm->get(0x4C6B),
+                   (unsigned)play::vm->get(0x4C01));
+        };
+        // (whatever the step left waiting - a note, a text, an encounter's menu, a fight Developer Mode turned away -
+        // answered so the next step can go: taps, then the machine's own resume / last answer)
+        auto clear = [&] {
+            for (int k = 0; k < 6 && !play::waiting && play::vm->wait() == ecl::Wait::None &&
+                            play::then != play::Then::Idle && play::screen == play::Screen::Game; ++k) {
+                play::tap(0, 0, C);
+                settle(0, 2000);
+            }
+            for (int k = 0; k < 12 && (play::waiting || play::vm->wait() != ecl::Wait::None); ++k) {
+                play::tap(2, 2, C);
+                settle(0, 2000);
+                const auto w = play::vm->wait();
+                if (w == ecl::Wait::None) break;
+                if (w == ecl::Wait::Menu || w == ecl::Wait::ListMenu) play::vm->answer(play::vm->items() - 1);
+                else if (w == ecl::Wait::Number) play::vm->answer(0);
+                else if (w == ecl::Wait::String) play::vm->answer_string("");
+                else play::vm->resume();
+                play::waiting = false;
+                settle(0, 2000);
+            }
+        };
+        clear();
+        const int script0 = play::d->gs.script;
+        const geo::Map map0 = play::d->map;         // (the area's map: a step that left the area loaded another)
+        const int block0 = play::d->map_block;
+        keep(here());
+        for (size_t i = 0; i < order.size() && order.size() < (size_t)bigmax; ++i) {
+            const auto at = order[i];
+            for (int dd = 0; dd < 8; dd += 2) {
+                memcpy(&play::d->gs, snaps[seen[at]].data(), gsz);
+                // (the script machine idle again: an encounter's menu or a text left from the step that reached
+                // this place isn't in the copy)
+                play::vm->init_script();
+                play::waiting = false;
+                play::then = play::Then::Idle;      // (a "Press button" the step that reached here left)
+                play::screen = play::Screen::Game;
+                play::d->gs.dir = dd;
+                play::after_move_redraw();
+                const bool ok = play::act(play::Act::Forward, C);
+                settle(0, 5000);
+                clear();
+                if (play::d->gs.script != script0) {
+                    printf("LEAVE %d %d %d script %d\n", at.first, at.second, dd, (int)play::d->gs.script);
+                    // (back to the area's own block: its script and map as they were)
+                    memcpy(&play::d->gs, snaps[seen[at]].data(), gsz);
+                    play::host->load_script(play::d->gs.script, play::d->gs.code, &play::d->gs.code_len);
+                    play::d->map = map0;
+                    play::d->map_block = block0;
+                    play::vm->init_script();
+                    continue;
+                }
+                const auto to = here();
+                if (!ok || to == at) {
+                    printf("WALL %d %d %d   (ok %d waiting %d wait %d screen %d tile %d,%d [%s])\n", at.first, at.second, dd, (int)ok,
+                           (int)play::waiting, (int)play::vm->wait(), (int)play::screen, play::d->gs.x, play::d->gs.y,
+                           play::vm->wait() == ecl::Wait::Print ? play::vm->text() : play::menu.s);
+                    continue;
+                }
+                printf("STEP %d %d %d -> %d %d\n", at.first, at.second, dd, to.first, to.second);
+                if (!seen.count(to)) keep(to);
+            }
+        }
+        printf("BIGWALK done: %zu places\n", order.size());
+        return 0;
+    }
     const char* yes_skip_from = nullptr;    // (#NAME;yes~no~: the no part skipped when found)
     const char* yes_skip_to = nullptr;
     for (const char* m = moves; *m || auto_next(m); tp_note(m), ++m) {

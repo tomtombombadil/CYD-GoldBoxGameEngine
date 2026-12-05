@@ -40,5 +40,48 @@
    "regions": "teshwave_regions.json"
   }
  ],
- "_": "Maps drawn by the cluebook in their real layout (larger than the game's 16 x 16, its parts placed as the book draws them - layout/README.md): the book's grid on its page (fractions of the page picture, as maketable.py's rows), the name's box (points from the page's foot), the name as printed (the text layer misreads it), the grid's size, and the files placing the game's squares on it. maketable.py adds them to their book; makelayouts.py writes src/engine/cluebook_layouts.cpp. Positions only."
+ "_": "Maps drawn by the cluebook in their real layout (larger than the game's 16 x 16, its parts placed as the book draws them - layout/README.md): the book's grid on its page (fractions of the page picture, as maketable.py's rows), the name's box (points from the page's foot), the name as printed (the text layer misreads it), the grid's size, and the files placing the game's squares on it. maketable.py adds them to their book; makelayouts.py writes src/engine/cluebook_layouts.cpp. Positions only.",
+ "SECRET": [
+  {
+   "map": "GEO3.DAX:80",
+   "page": 21,
+   "cx": [
+    0.029020762317942362,
+    0,
+    0,
+    0,
+    0.026476603656647037,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "cy": [
+    0.12876449420231909,
+    0.03633746501399441,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "name_box": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "name": "Western Crevasses",
+   "w": 255,
+   "h": 92,
+   "big": true,
+   "note": "Secret big area: the drawing by the script counters 0x4CFD/0x4CFE, x unwrapped (play::big_pos); fitted by tools/cluebook/big.py on a walk of the area (tools/playsim BIGWALK)",
+   "dx": -2,
+   "dy": 16
+  }
+ ]
 }

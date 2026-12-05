@@ -396,6 +396,10 @@ const geo::Map* map();
 // Where map() came from: its GEO file's name ("GEO3.DAX") in file and the block, returned; -1 when map() is no
 // GEO block's map (none, an overland's, the Dark Queen's) - a front end's key to pictures made for that map
 int map_source(char* file, size_t cap);
+// Secret of the Silver Blades' big areas (the Crevasses, the Ruins, the Mines): the party's place on the cluebook's
+// drawing - its grid's u, v from the script's counters and the laps made round x; wrap: the drawing's lap width
+// (another lap's place: u +- wrap); known: false after a saved game was read there (the lap a guess, 0). False: not in one
+bool big_pos(int* u, int* v, int* wrap = nullptr, bool* known = nullptr);
 int pos_x();
 int pos_y();
 int dir();

@@ -10822,7 +10822,10 @@ static void test_cluebook()
                     // (16 x 16 - but a map laid out as the book draws it: its layout's grid)
                     const cluebook::Map& m = cluebook::kBooks[b].maps[i];
                     const cluebook::Layout* l = cluebook::layout(cluebook::kBooks[b].game, m.geo, m.block);
-                    CHECK(l ? m.w == l->w && m.h == l->h : m.w == 16 && m.h == 16);
+                    // (Secret's big areas - the Crevasses, the Ruins, the Mines: the book's drawing by the game's
+                    // counters, larger than any map - play::big_pos)
+                    const bool big = cluebook::kBooks[b].game == games::Game::SecretOfTheSilverBlades && m.w > 64;
+                    CHECK(l ? m.w == l->w && m.h == l->h : big || (m.w == 16 && m.h == 16));
                 }
     }
 }

@@ -66,6 +66,7 @@ def layouts_cpp():
     for g, rs in rows.items():
         if g == '_': continue
         for r in rs:
+            if r.get('big'): continue      # (Secret's big areas: placed by the counters - play::big_pos - no squares' table)
             f, b = r['map'].split(':')
             num = int(re.search(r'(\d+)', f)[1]) if re.search(r'\d', f) else 0
             regs = json.load(open(os.path.join(here, r['regions'])))

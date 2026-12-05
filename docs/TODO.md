@@ -4031,9 +4031,21 @@ the Project as claude/TODO.md.
 - [x] v0.260.1 (Tom, 2026-12-04: "open the cluebook to the right page instead of trying to OCR the contents"): GOG
       Secret / GOG Gateway map keys - Sink::key_page, each map's key page from the Steam book's key places
       (Book::keys_from / key_shift); the Android app opens the player's own book there.
-- [ ] Secret's 13 book maps of its big areas (Tom, 2026-12-04: "I count 32"): the Mines' 10 levels, the Ruins of Old
-      Verdigris, the Western / Eastern Crevasses - the game builds them as big scrolling areas (the Crevasses' events
-      at [x,y] up to 248, "x wraps at 99") from a few 16 x 16 blocks; the party's place there isn't known to the engine.
+- [ ] Secret's 13 book maps of its big areas (Tom, 2026-12-04: "I count 32"; 18:09: "start on the Crevasses and
+      continue until you're finished with the Secret maps"): the Mines' 10 levels, the Ruins of Old Verdigris, the
+      Western / Eastern Crevasses. How they work (found 2026-12-04): one 16 x 16 map whose type-5 sides' step scripts
+      move the party across it (the square's event code - its index into the tables 9C84 ... 9DB1, which of them by
+      0x4C05 / 0x4C6B - gives the next tile square); the place is the script's counters 0x4CFD / 0x4CFE (x wraps at
+      99, as the book says) and the book draws the corridors by them, x unwrapped.
+      - [x] v0.261.0: the Western Crevasses (GEO3:80, its script 80) - play::big_pos (the counters, the laps counted
+        as x crosses 99 <-> 0, every way in at lap 0; a game read there: not known - the front end picks the lap its
+        picture draws), a Map row 255 x 92 on the book's page 37 (Steam) / the GOG scan's (carried), make()'s square
+        4 px and up for such maps. Found with the play simulator's BIGWALK (every side of every place, the encounters
+        marked done - BIGSET; places told apart by BIGKEY's words) and BIGPATH (real steps: the lap checked - 99 -> 0
+        and on to [144,82]); tools/cluebook/big.py fits the grid. The walk doesn't reach the north part (from [114,48]):
+        the book's own labels 11 - 18 lie on its lines by the same fit.
+      - [ ] the Eastern Crevasses, the Ruins of Old Verdigris (the centre spread), the Mines' levels 1 - 10 (a level
+        word picks the drawing).
 - [ ] Cluebook gaps: Gateway's Steam pages are pieced from several pictures (strips) - put together;
       Curse's other 9 maps,
       PoolRad's 12, Darkness's quarters, Knights' 5, the Dark Queen's (HLIB) maps.
