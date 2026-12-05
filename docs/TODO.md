@@ -4044,8 +4044,15 @@ the Project as claude/TODO.md.
         marked done - BIGSET; places told apart by BIGKEY's words) and BIGPATH (real steps: the lap checked - 99 -> 0
         and on to [144,82]); tools/cluebook/big.py fits the grid. The walk doesn't reach the north part (from [114,48]):
         the book's own labels 11 - 18 lie on its lines by the same fit.
-      - [ ] the Eastern Crevasses, the Ruins of Old Verdigris (the centre spread), the Mines' levels 1 - 10 (a level
-        word picks the drawing).
+      - [x] v0.262.0: the Eastern Crevasses (GEO3:82, script 82; the book's page 42, x 265 - 441: its ways in start
+        at laps 2 / 3 / 4 - BigArea::ways, from the script's first run) and the Ruins of Old Verdigris (GEO1:32,
+        script 32; the centre spread - a walled map, no coordinates printed: registered by the walk's refused sides
+        on its drawn walls, every walked square in a drawn room; 84 x 61 places, no wrap; its picture 16 px a square).
+      - [ ] the Mines' levels 1 - 10 (GEO2:49 for all; the level word 0x4C69; scripts 49 - levels 1 - 4, 0x4C05 =
+        level - 1 -, 50 - levels 5 - 8 - and 51 - 9, 10 and the temple level; each level's wheel lift at counters
+        50,50, tile 3,3). The walk of a script-49 / 50 level repeats tile patterns without end (some per-level state
+        not set yet - the teleport tables' choice); script 51's levels walk (224 places) but alike for 9 and 10.
+        Each level its own drawing: map_source to give a block per level.
 - [ ] Cluebook gaps: Gateway's Steam pages are pieced from several pictures (strips) - put together;
       Curse's other 9 maps,
       PoolRad's 12, Darkness's quarters, Knights' 5, the Dark Queen's (HLIB) maps.

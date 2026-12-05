@@ -82,6 +82,86 @@
    "note": "Secret big area: the drawing by the script counters 0x4CFD/0x4CFE, x unwrapped (play::big_pos); fitted by tools/cluebook/big.py on a walk of the area (tools/playsim BIGWALK)",
    "dx": -2,
    "dy": 16
+  },
+  {
+   "map": "GEO3.DAX:82",
+   "page": 23,
+   "cx": [
+    0.5571583514099783,
+    0,
+    0,
+    0,
+    0.027071583514099756,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "cy": [
+    0.15190723710515797,
+    0.03633746501399441,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "name_box": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "name": "Eastern Crevasses",
+   "w": 197,
+   "h": 47,
+   "big": true,
+   "dx": 258,
+   "dy": 57
+  },
+  {
+   "map": "GEO1.DAX:32",
+   "page": 17,
+   "cx": [
+    0.014979882389353138,
+    0,
+    0,
+    0,
+    0.1772825750541628,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "cy": [
+    0.026335725677830935,
+    0.22934609250398727,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "name_box": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "name": "Ruins of Old Verdigris",
+   "w": 87,
+   "h": 66,
+   "big": true,
+   "dx": -2,
+   "dy": -1
   }
  ]
 }

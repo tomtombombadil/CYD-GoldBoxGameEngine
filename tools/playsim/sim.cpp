@@ -2528,6 +2528,9 @@ int main(int argc, char** argv)
             printf("PATH %c counters %d,%d big %d u %d v %d known %d\n", *q, (int)play::vm->get(0x4CFD),
                    (int)play::vm->get(0x4CFE), (int)in, u, v, (int)known);
         }
+        if (getenv("SAVENOW")) play::dev_end();         // (the fence off: the save allowed)
+        if (getenv("SAVENOW"))
+            printf("PATH saved (%c): %s\n", getenv("SAVENOW")[0], play::save_game(getenv("SAVENOW")[0]) ? "ok" : "failed");
         return 0;
     }
     if (getenv("BIGWALK")) {
@@ -2538,6 +2541,17 @@ int main(int argc, char** argv)
         play::dev_options(true, false);
         if (sx >= 0) play::vm->set(0x4CFD, (uint16_t)sx);
         if (sy >= 0) play::vm->set(0x4CFE, (uint16_t)sy);
+        // BIGMAPLOAD=block: the area's map loaded first (the Mines' scripts 49 / 50 use the map script 51 loaded)
+        if (getenv("BIGMAPLOAD")) play::host->load_map(atoi(getenv("BIGMAPLOAD")));
+        // BIGTILE=x,y: the party's square on the area's map first (the Mines' wheel lift - the counters 50,50 on every
+        // level)
+        if (const char* bt = getenv("BIGTILE")) {
+            int tx = 0, ty = 0;
+            sscanf(bt, "%d,%d", &tx, &ty);
+            play::d->gs.x = (uint8_t)tx;
+            play::d->gs.y = (uint8_t)ty;
+            play::after_move_redraw();
+        }
         // BIGSET=4CA5=FF,4CA6=FF: words set first (the area's encounters marked done - a fight Developer Mode turns
         // away leaves the party held: the Crevasses' Remorhaz)
         if (const char* bs = getenv("BIGSET"))
@@ -2565,8 +2579,8 @@ int main(int argc, char** argv)
         std::map<std::pair<int, int>, size_t> seen;
         std::vector<std::vector<uint8_t>> snaps;
         std::vector<std::pair<int, int>> order;
-        // BIGKEY=4C05,4C6B: words that make a place another (the Crevasses' teleport tables follow them): x + 1000 * their
-        // low bits together
+        // BIGKEY=4C05,4C6B: words that make a place another (the Crevasses' teleport tables follow them; the Mines'
+        // level 0x4C69): x + 1000 * their low four bits together
         std::vector<uint16_t> bigkey;
         if (const char* bk = getenv("BIGKEY"))
             for (const char* q = bk; *q;) {
@@ -2579,7 +2593,7 @@ int main(int argc, char** argv)
             }
         auto here = [&] {
             int st = 0;
-            for (uint16_t w : bigkey) st = st * 4 + (play::vm->get(w) & 3);
+            for (uint16_t w : bigkey) st = st * 16 + (play::vm->get(w) & 15);
             return std::make_pair((int)play::vm->get(0x4CFD) + 1000 * st, (int)play::vm->get(0x4CFE));
         };
         auto keep = [&](std::pair<int, int> k) {
@@ -2660,6 +2674,14 @@ int main(int argc, char** argv)
                     continue;
                 }
                 printf("STEP %d %d %d -> %d %d\n", at.first, at.second, dd, to.first, to.second);
+                // BIGBOX=x0,y0,x1,y1: places outside not walked on (an area with no wrap - the Ruins - runs off its
+                // drawing for ever somewhere)
+                if (const char* bb = getenv("BIGBOX")) {
+                    int bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
+                    sscanf(bb, "%d,%d,%d,%d", &bx0, &by0, &bx1, &by1);
+                    const int tx = to.first % 1000, ty = to.second;
+                    if (tx < bx0 || ty < by0 || tx > bx1 || ty > by1) continue;
+                }
                 if (!seen.count(to)) keep(to);
             }
         }

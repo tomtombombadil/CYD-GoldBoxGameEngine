@@ -23042,9 +23042,21 @@ struct BigArea {
     uint8_t script;         // the area's script block
     uint8_t wrap;           // x's wrap (100)
     int16_t dx, dy;         // the drawing's grid from the counters: u = x + 100 * lap - dx, v = y - dy
+    int8_t  lap0;           // the lap a way in starts at (-1: by its place - ways)
+    // The ways in (the script's first run sets the counters): each one's place and lap
+    struct Way { uint8_t x, y; int8_t lap; } ways[3];
 };
 const BigArea kBigAreas[] = {
-    {80, 100, -2, 16},      // the Western Crevasses (GEO3:80; the book's page 37: x 0 - 248, y 27 - 97, its labels round)
+    // the Western Crevasses (GEO3:80; the book's page 37: x 0 - 248, y 27 - 97, its labels round): every way in at
+    // lap 0 ([88,90] from the Dungeon, [0,38], the Well's teleporter [68,27])
+    {80, 100, -2, 16, 0, {}},
+    // the Eastern Crevasses (GEO3:82; page 42: x 265 - 441, y 72 - 95): from the Frost Giant Village [265,85], from
+    // the Castle Entrance [406,80], the Remorhaz's teleporter's landing [349,73] (its script's first run: 0x8087,
+    // 0x81D2, 0x820C)
+    {82, 100, 258, 57, -1, {{65, 85, 2}, {6, 80, 4}, {49, 73, 3}}},
+    // the Ruins of Old Verdigris (GEO1:32; the book's centre spread, page 31: a walled map, no coordinates printed -
+    // found by the walk's refused sides on its drawn walls; x 0 - 83, y 0 - 60, never wrapping)
+    {32, 100, -2, -1, 0, {}},
 };
 int big_lap = 0, big_prev = -1, big_script = -1;
 bool big_known = false;
@@ -23077,10 +23089,18 @@ void big_track()
     }
     const int x = vm->get(0x4CFD) % b->wrap;
     if (big_script != d->gs.script) {
-        // (into the area: from a step elsewhere lap 0; a game read here - big_script -1 - not known)
+        // (into the area: from a step elsewhere its way in's lap; a game read here - big_script -1 - not known)
         big_known = big_script >= 0;
         big_script = d->gs.script;
-        big_lap = 0;
+        big_lap = b->lap0;
+        if (b->lap0 < 0) {
+            big_lap = 0;
+            bool found = false;
+            const int y = vm->get(0x4CFE);
+            for (const BigArea::Way& w : b->ways)
+                if (w.lap > 0 && w.x == x && w.y == y) big_lap = w.lap, found = true;
+            big_known = big_known && found;
+        }
         big_prev = x;
         return;
     }

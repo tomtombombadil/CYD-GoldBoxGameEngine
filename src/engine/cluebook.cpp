@@ -1219,6 +1219,7 @@ int make(dax::ByteSource& src, games::Game game, Sink& out)
                     sq = static_cast<int>(std::lround((bx - ax) * pg.w / (m.x1 - m.x0)));
                     // (Secret's big areas - 250 squares across, a few pixels each in the book: as the book drew them)
                     if (sq < (m.w > 64 || m.h > 64 ? 4 : 12)) sq = m.w > 64 || m.h > 64 ? 4 : 12;
+                    if ((m.w > 64 || m.h > 64) && sq > 16) sq = 16;      // (the Ruins - 87 x 63: a picture of 4 MB, not 22)
                     if (sq > 64) sq = 64;
                     nw = static_cast<int>((m.w + 2 * kMargin) * sq);
                     nh = static_cast<int>((m.h + 2 * kMargin) * sq);
