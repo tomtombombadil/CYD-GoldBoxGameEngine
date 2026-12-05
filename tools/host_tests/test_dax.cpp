@@ -10684,7 +10684,8 @@ static void test_cluebook()
         // the Steam books by their pages' shape and count; every row names its map, no keys read)
         const cluebook::Book* steam = cluebook::find(games::Game::SecretOfTheSilverBlades, 33, 1.2903f);
         const cluebook::Book* gog = cluebook::find(games::Game::SecretOfTheSilverBlades, 33, 1.3333f);
-        CHECK(steam && gog && steam != gog && steam->text && !gog->text && gog->n == steam->n);
+        // (GOG Secret - the original printed book - has Mine Level 1's map on Mine Level 3's page: no row for level 3)
+        CHECK(steam && gog && steam != gog && steam->text && !gog->text && gog->n == steam->n - 1);
         const cluebook::Book* gw = cluebook::find(games::Game::GatewayToTheSavageFrontier, 31, 1.30f);
         CHECK(gw && !gw->text && gw->picture == 0 && gw->n == 20);
         for (const cluebook::Book* b : {gog, gw})
@@ -10824,7 +10825,7 @@ static void test_cluebook()
                     const cluebook::Layout* l = cluebook::layout(cluebook::kBooks[b].game, m.geo, m.block);
                     // (Secret's big areas - the Crevasses, the Ruins, the Mines: the book's drawing by the game's
                     // counters, larger than any map - play::big_pos)
-                    const bool big = cluebook::kBooks[b].game == games::Game::SecretOfTheSilverBlades && m.w > 64;
+                    const bool big = cluebook::kBooks[b].game == games::Game::SecretOfTheSilverBlades && (m.w > 40 || m.h > 40);
                     CHECK(l ? m.w == l->w && m.h == l->h : big || (m.w == 16 && m.h == 16));
                 }
     }

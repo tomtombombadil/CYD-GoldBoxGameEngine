@@ -2508,6 +2508,81 @@ int main(int argc, char** argv)
     // data), fights off (dev_options) - and each step's result printed: "CELL x y tile tx ty" for a place first
     // reached, "STEP x y dir -> nx ny" when the counters moved, "WALL x y dir" when not, "LEAVE x y dir script s"
     // when the step left for another script block. BIGMAX=n: places at most (default 20000).
+    // BIGFOLLOW=n (Tom, 2026-12-04: "walk the maps in game"): n real steps by the left hand on the wall from where the
+    // party is - nothing put back between steps, as a player walks - each place printed (the counters, the square, the
+    // words that pick the teleports); with BIGMAPLOAD / BIGTILE / BIGSET / BIGWALK's start as BIGWALK takes them
+    if (const char* bf = getenv("BIGFOLLOW")) {
+        play::dev_resume();
+        play::dev_options(true, false);
+        if (getenv("BIGMAPLOAD")) play::host->load_map(atoi(getenv("BIGMAPLOAD")));
+        if (const char* bt = getenv("BIGTILE")) {
+            int tx = 0, ty = 0;
+            sscanf(bt, "%d,%d", &tx, &ty);
+            play::d->gs.x = (uint8_t)tx;
+            play::d->gs.y = (uint8_t)ty;
+        }
+        if (const char* bs = getenv("BIGSET"))
+            for (const char* q = bs; *q;) {
+                unsigned a = 0, v = 0;
+                int n = 0;
+                if (sscanf(q, "%x=%x%n", &a, &v, &n) != 2) break;
+                play::vm->set((uint16_t)a, (uint16_t)v);
+                q += n;
+                if (*q == ',') ++q;
+            }
+        int sx = -1, sy = -1;
+        if (getenv("BIGWALK")) sscanf(getenv("BIGWALK"), "%d,%d", &sx, &sy);
+        if (sx >= 0) play::vm->set(0x4CFD, (uint16_t)sx);
+        if (sy >= 0) play::vm->set(0x4CFE, (uint16_t)sy);
+        play::after_move_redraw();
+        auto clear = [&] {
+            for (int k = 0; k < 12 && (play::waiting || play::vm->wait() != ecl::Wait::None || play::then != play::Then::Idle); ++k) {
+                play::tap(0, 0, C);
+                settle(0, 2000);
+                const auto w = play::vm->wait();
+                if (w == ecl::Wait::Menu || w == ecl::Wait::ListMenu) play::vm->answer(play::vm->items() - 1);
+                else if (w == ecl::Wait::Number) play::vm->answer(0);
+                else if (w == ecl::Wait::String) play::vm->answer_string("");
+                else if (w != ecl::Wait::None) play::vm->resume();
+                play::waiting = false;
+                settle(0, 2000);
+            }
+        };
+        const int script0 = play::d->gs.script;
+        int dir = play::d->gs.dir & 6;
+        for (int i = 0, n = atoi(bf); i < n; ++i) {
+            bool moved = false;
+            for (int t : {6, 0, 2, 4}) {             // (left, ahead, right, back)
+                const int nd = (dir + t) & 6;
+                const int ox = play::vm->get(0x4CFD), oy = play::vm->get(0x4CFE), otx = play::d->gs.x, oty = play::d->gs.y;
+                play::d->gs.dir = (uint8_t)nd;
+                play::after_move_redraw();
+                play::act(play::Act::Forward, C);
+                settle(0, 5000);
+                clear();
+                if (play::d->gs.script != script0) {
+                    printf("FOLLOW leave to script %d\n", (int)play::d->gs.script);
+                    return 0;
+                }
+                if (play::vm->get(0x4CFD) != ox || play::vm->get(0x4CFE) != oy || play::d->gs.x != otx || play::d->gs.y != oty) {
+                    dir = nd;
+                    moved = true;
+                    break;
+                }
+            }
+            printf("FOLLOW %d %d tile %d %d dir %d 4C69 %X 4C6B %X 4C05 %X%s\n", (int)play::vm->get(0x4CFD),
+                   (int)play::vm->get(0x4CFE), play::d->gs.x, play::d->gs.y, dir, play::vm->get(0x4C69), play::vm->get(0x4C6B),
+                   play::vm->get(0x4C05), moved ? "" : " stuck");
+            if (!moved) break;
+        }
+        if (getenv("SAVENOW")) {
+            play::dev_end();
+            printf("FOLLOW saved (%c): %s at %d,%d tile %d,%d\n", getenv("SAVENOW")[0],
+                   play::save_game(getenv("SAVENOW")[0]) ? "ok" : "failed", (int)play::vm->get(0x4CFD),
+                   (int)play::vm->get(0x4CFE), play::d->gs.x, play::d->gs.y);
+        }
+        return 0;
+    }
     // BIGPATH=0220...: real steps that way (0 N, 2 E, 4 S, 6 W), the big area's place (play::big_pos) after each - the
     // lap counted as the party crosses x 99 <-> 0
     if (const char* bp = getenv("BIGPATH")) {

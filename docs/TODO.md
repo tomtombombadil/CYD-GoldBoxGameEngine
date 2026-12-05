@@ -4048,17 +4048,15 @@ the Project as claude/TODO.md.
         at laps 2 / 3 / 4 - BigArea::ways, from the script's first run) and the Ruins of Old Verdigris (GEO1:32,
         script 32; the centre spread - a walled map, no coordinates printed: registered by the walk's refused sides
         on its drawn walls, every walked square in a drawn room; 84 x 61 places, no wrap; its picture 16 px a square).
-      - [ ] the Mines' levels 1 - 10 (GEO2:49 for all - script 51 loads it, 49 / 50 use it; the level word 0x4C69;
-        scripts 49 - levels 1 - 4, 0x4C05 = level - 1 -, 50 - levels 5 - 8, level - 5 - and 51 - 9, 10 (level - 9) and
-        the temple level (0x4C05 2); each level's wheel lift at counters 50,50, tile 3,3). Their step script (49's
-        0x80A0) teleports on wall type 1 (the Crevasses': 5) through tables chosen by 0x4C05 and 0x4C6B (the next
-        0x4C6B from the tables' second column), wall type 3 is rubble crawled over. Walked (playsim BIGWALK from the
-        lift, BIGMAPLOAD=49 BIGTILE=3,3, BIGKEY=4C69,4C6B): levels 1 - 10 now differ (2,050 / 151 / 4,716 / 2,099 /
-        1,029 / 180 / 739 / 454 / 119 / 83 places), but level 1's walk runs off in a repeating staircase past the
-        map's edges (tile 15,14 east -> 0,0) - something the game does at those edges isn't reproduced yet. The
-        drawings: Mine Level 1 the PDF's page 9 (right half), 2 page 10, 3 - 5 page 11, 5 - 7 page 12, 8 - 9 page 13,
-        10 page 14 - walled corridors (registered as the Ruins were). Each level its own drawing: map_source to give a
-        block per level (the cluebook rows keyed so).
+      - [x] v0.263.0: the Mines' ten levels (Tom, 21:12: GameBanshee's maps and walking in game). Levels 1 - 8 run on
+        GEO2:48 (scripts 49: levels 1 - 4, 50: 5 - 8 - they don't load it: the lift's script 48 does), 9 and 10 on GEO2:49
+        (script 51); the level word 0x4C69; each level's lift at counters 50,50. The step script teleports on wall type 1
+        through tables picked by 0x4C05 (the level less the script's first) and 0x4C6B. BigArea::level / block - each
+        level's drawing its own block (201 - 210) from map_source. Registered by walks from each lift (playsim BIGWALK
+        on the right map; checked against GameBanshee's maps): 0.0 - 0.3 px off the drawn corridors, level 2 2 px (its
+        west end walks a few strays). GOG Secret (the original printed book) has Mine Level 1's map on Mine Level 3's
+        page (as a player found on VOGONS): no row for it there - the drawn map. playsim BIGFOLLOW: a wall-follower
+        walk, nothing restored between steps.
       - [ ] The Western Crevasses' north-west: the walk (now with the block words kept - BIGWALK's init_script(true);
         before, every probe cleared 0x4C00-0x4C1F, 0x4C05 with them) reaches it - all the book's events but the exit
         [0,38] and the teleporter [68,27] - and runs up to 3 squares from the book's hand-drawn line there (its own

@@ -23015,6 +23015,9 @@ int pos_y()
     return d ? d->gs.y : 0;
 }
 int dir() { return peek_on() ? peek->dir : d ? d->gs.dir : 0; }
+namespace {
+int big_block();
+}
 int map_source(char* file, size_t cap)
 {
     if (cap) *file = 0;
@@ -23025,6 +23028,8 @@ int map_source(char* file, size_t cap)
     }
     if (!map() || ov_companion() || !d || d->map_block < 0) return -1;
     strlcpy(file, d->map_file, cap);
+    // (the Mines: a block of the level's own for its drawing - the map is shared by eight levels)
+    if (const int bb = big_block()) return bb;
     return d->map_block;
 }
 
@@ -23045,6 +23050,10 @@ struct BigArea {
     int8_t  lap0;           // the lap a way in starts at (-1: by its place - ways)
     // The ways in (the script's first run sets the counters): each one's place and lap
     struct Way { uint8_t x, y; int8_t lap; } ways[3];
+    // The Mines: one map for many levels - the level (0x4C69) this row is for (-1 any), and the block the front end
+    // is told for its drawing (map_source; 0: the map's own)
+    int8_t  level = -1;
+    uint8_t block = 0;
 };
 const BigArea kBigAreas[] = {
     // the Western Crevasses (GEO3:80; the book's page 37: x 0 - 248, y 27 - 97, its labels round): every way in at
@@ -23057,6 +23066,19 @@ const BigArea kBigAreas[] = {
     // the Ruins of Old Verdigris (GEO1:32; the book's centre spread, page 31: a walled map, no coordinates printed -
     // found by the walk's refused sides on its drawn walls; x 0 - 83, y 0 - 60, never wrapping)
     {32, 100, -2, -1, 0, {}},
+    // the Mines' ten levels (the book's pages 15 - 23): GEO2:48 for levels 1 - 8 (scripts 49: 1 - 4, 50: 5 - 8), GEO2:49
+    // for 9 and 10 (script 51); the level 0x4C69, each its own drawing (blocks 201 - 210 to the front end); each
+    // level's wheel lift at 50,50; registered by walks from the lift on the drawn corridors (0.0 - 0.3 px; level 2: 2)
+    {49, 100, 15, 27, 0, {}, 1, 201},
+    {49, 100, 17, 26, 0, {}, 2, 202},
+    {49, 100, 9, 26, 0, {}, 3, 203},
+    {49, 100, 18, 27, 0, {}, 4, 204},
+    {50, 100, 16, 21, 0, {}, 5, 205},
+    {50, 100, 5, 23, 0, {}, 6, 206},
+    {50, 100, 17, 22, 0, {}, 7, 207},
+    {50, 100, 3, 26, 0, {}, 8, 208},
+    {51, 100, 23, 33, 0, {}, 9, 209},
+    {51, 100, 18, 31, 0, {}, 10, 210},
 };
 int big_lap = 0, big_prev = -1, big_script = -1;
 bool big_known = false;
@@ -23064,9 +23086,16 @@ bool big_known = false;
 const BigArea* big_area()
 {
     if (!d || !d->prof || d->prof->game != games::Game::SecretOfTheSilverBlades || peek_on()) return nullptr;
+    const int level = vm->get(0x4C69);
     for (const BigArea& b : kBigAreas)
-        if (d->gs.script == b.script) return &b;
+        if (d->gs.script == b.script && (b.level < 0 || b.level == level)) return &b;
     return nullptr;
+}
+
+int big_block()
+{
+    const BigArea* b = big_area();
+    return b ? b->block : 0;
 }
 
 void big_forget()
