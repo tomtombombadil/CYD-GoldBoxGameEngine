@@ -1016,6 +1016,7 @@ int          anim_frame = 0;
 uint32_t     anim_at = 0;           // when the frame was drawn
 int          bigpic = -1;           // the big picture shown
 int          last_pic = -1;         // the last event picture loaded
+bool         pic_over_map = false;  // a small picture drawn over the big one since it was drawn (Curse's town picture)
 int          head_shown = -1, body_shown = -1;   // a person's head and body shown
 
 // The wilderness map's blinking square
@@ -6047,7 +6048,10 @@ void leave_camp(pic::Canvas& c)
     camping = false;
     if (cheat == Cheat::Sanctuary) {
         pic_shown = false;
-        if (curse_game() && camp_bigpic >= 0) bigpic = camp_bigpic;     // (Curse's travel map is up again)
+        if (curse_game() && camp_bigpic >= 0) {
+            bigpic = camp_bigpic;       // (Curse's travel map is up again)
+            pic_over_map = false;
+        }
         camp_bigpic = -1;               // (the cheat puts back the screen it found)
         cheat_end(c);                   // (the Cheats tab's Sanctuary: back where the party was)
         return;
@@ -6066,6 +6070,7 @@ void leave_camp(pic::Canvas& c)
             host_picture(id, 0xFF);
         } else {
             bigpic = id;                // (Curse's travel map: the rows it took down, as they were)
+            pic_over_map = false;
             if (camp_restore_rows(c)) dirty(0, 17 * 8);
             else host_picture(id, 0xFF);
         }
@@ -15949,6 +15954,7 @@ struct Host : ecl::Host {
             return;
         }
         const int big = d->prof->variant.bigpic_from ? d->prof->variant.bigpic_from : 0x78;
+        pic_over_map = !(head == 0xFF && id >= big);
         if (hl()) {
             // (Dark Queen: its PIC / BIGPIC libraries - play_queen.inc)
             anim_stop();
@@ -20485,8 +20491,12 @@ const char* const kCurseTravelNames[] = {
 int map_labels(MapLabel* out, int max)
 {
     const profile::Profile& p = *d->prof;
-    if (p.game != games::Game::CurseOfTheAzureBonds || !p.wild.bigpic || bigpic != p.wild.bigpic ||
-        last_pic == p.wild.hide_pic || d->cities <= 0)
+    // (shown whenever the map itself is on screen - not the party's square's rule (last_pic == hide_pic hides it after
+    // a small town's picture, as the original's MapCursor; the names came back to no map after a town or on the
+    // northern map, whose script shows that picture first - Tom, 2026-12-06: "the place names ... do not appear");
+    // none while a picture lies over the map, as a small town's)
+    if (p.game != games::Game::CurseOfTheAzureBonds || !p.wild.bigpic || bigpic != p.wild.bigpic || pic_over_map ||
+        d->cities <= 0)
         return 0;
     const int here = vm->get(p.wild.city_var);
     int n = 0;

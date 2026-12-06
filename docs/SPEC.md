@@ -2839,7 +2839,10 @@ Essembra, Hap, Yulash, Hillsfar, Zhentil Keep, Myth Drannor - the names from
 the travel scripts (ECL1 blocks 80 and 81, "YOU ARE AT THE EDGE OF <place>":
 each block names the places it reaches and fills its other numbers with a
 neighbour's name; across the two each number has one real place). The
-front ends draw them (the CYD's screen: not drawn). The party's square
+front ends draw them (the CYD's screen: not drawn). Shown whenever the map itself is on screen and no picture lies over it
+(`pic_over_map`, v0.271.2) - never the party's square's rule (after picture 0x50 - a small town's - the original
+keeps its square hidden until another picture; the names had taken that rule and so were missing after a town and
+on the northern map, whose script shows 0x50 first - Tom, 2026-12-06). The party's square
 blinks as the original's does (coab's MapCursor: drawn, then the picture
 put back, over and over while a menu waits).
 

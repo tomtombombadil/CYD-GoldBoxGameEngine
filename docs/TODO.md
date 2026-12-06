@@ -2149,6 +2149,9 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       game's profile), platform/audio.h's audio_wide() / audio_play16()
       (weak stand-ins in play.cpp: 8-bit when absent) and play::set_music;
       the scan's music_make.cpp (make / ready) renders the files.
+- [x] v0.271.2 Tom, 2026-12-06: Curse's travel map's names missing in play (the app) - they followed the party
+      square's picture-0x50 rule; now shown whenever the map is uncovered (`pic_over_map`). Seen on the PC port: the
+      northern map (ECL1 block 81) named.
 - [x] v0.268.0 Tom, 2026-12-05: Curse's travel map names its places (`play::map_labels`; SPEC "Curse's travel
       map: the places named") - the front ends draw every name at its mark. Tom asked whether the party's square
       blinks: the original's code does (coab's MapCursor, ovr027's wait loop) and the engine's as it.
