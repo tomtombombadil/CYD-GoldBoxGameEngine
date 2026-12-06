@@ -3562,12 +3562,6 @@ bool comfort_built(int c)
     case kCAddInfo: return CYD_ADD_INFO;
     case kCThrownStr: return CYD_THROWN_STRENGTH;
     case kCBundles: return CYD_SCROLL_BUNDLES;
-    case kCCloud:
-        return "Stinking Cloud (and Pools of Darkness's Blade Barrier) fills 2 x 2 squares. The square you aim at "
-               "becomes the cloud's square nearest the caster, and the cloud spreads away from them - aim at the "
-               "front row of foes and it covers the rows behind, not your own line. Monsters' clouds the same. "
-               "Off: as the originals - the aimed square is always the cloud's top-left, the cloud spreading east "
-               "and south whatever side the caster stands on.";
     case kCAreas: return CYD_AREA_PREVIEW;
     case kCCloud: return CYD_CLOUD_NEAR;
     default: return true;
@@ -3781,6 +3775,12 @@ const char* comfort_help_text(int c)
                "dagger, hand axe or spear when thrown. The AD&D 1st edition books give missiles no Strength (DMG "
                "p.64). Off: darts and javelins get none, and with the AD&D 1E Rules' Thrown Weapons neither does a "
                "thrown dagger, axe or spear (the originals give those their Strength).";
+    case kCCloud:
+        return "Stinking Cloud (and Pools of Darkness's Blade Barrier) fills 2 x 2 squares. The square you aim at "
+               "becomes the cloud's square nearest the caster, and the cloud spreads away from them - aim at the "
+               "front row of foes and it covers the rows behind, not your own line. Monsters' clouds the same. "
+               "Off: as the originals - the aimed square is always the cloud's top-left, the cloud spreading east "
+               "and south whatever side the caster stands on.";
     case kCAreas:
         return "In a fight, while a caster aims an area spell, the squares it will take are dotted in yellow, "
                "the shape's edge drawn round them, and they follow the aim as it moves - so a Fireball, Ice "
