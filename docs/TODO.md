@@ -2149,6 +2149,9 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       game's profile), platform/audio.h's audio_wide() / audio_play16()
       (weak stand-ins in play.cpp: 8-bit when absent) and play::set_music;
       the scan's music_make.cpp (make / ready) renders the files.
+- [x] v0.268.0 Tom, 2026-12-05: Curse's travel map names its places (`play::map_labels`; SPEC "Curse's travel
+      map: the places named") - the front ends draw every name at its mark. Tom asked whether the party's square
+      blinks: the original's code does (coab's MapCursor, ovr027's wait loop) and the engine's as it.
 - [x] v0.267.0 Tom, 2026-12-05: a big monster's lower square couldn't be aimed at (the aim jumped to its head,
       out of a Fireball's reach), and area spells' targets went in the fighters' order - now the aimed square is
       the target / centre and an area goes in Tom's spiral (SPEC "An area's order and aim"). Sweeps: the original

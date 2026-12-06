@@ -533,4 +533,14 @@ struct PanelCard {
 bool panel_card(int i, PanelCard& c);
 uint32_t panel_field_sig();
 
+// Curse's travel map (BIGPIC 0x79) - its places' names at their marks (Tom, 2026-12-05: the dots and squares say
+// nothing of which place is which). While the map is up and the party's square would be shown on it: n places, each
+// its name (the game's own spelling), the mark's centre on the canvas and whether the party is there. 0 otherwise.
+struct MapLabel {
+    const char* name;
+    int16_t     x, y;                   // the mark's centre, canvas pixels
+    bool        here;
+};
+int map_labels(MapLabel* out, int max);
+
 } // namespace play

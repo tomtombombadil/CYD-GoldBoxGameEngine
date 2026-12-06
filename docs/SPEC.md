@@ -2814,6 +2814,21 @@ square); Next / Prev - the target's square nearest the caster, in sight
 first; an area spell centres on that square (before: always the monster's
 first square, out of reach or not).
 
+**Curse's travel map: the places named** (v0.268.0, Tom 2026-12-05: "it
+doesn't tell you which dot or square on the map is what"): `play::map_labels`
+gives each mark's name and centre while BIGPIC 0x79 is up and the party's
+square would show (the profile's `wild`; not after picture 0x50). The marks
+are the program's place numbers 0 - 13 (columns / rows DS 0x6D5A / 0x6D7A;
+14 - 31 are points on the roads, no mark): Tilverton, Shadowdale,
+Ashabenford, Dagger Falls, Standing Stones, Voonlar, Phlan, Teshwave,
+Essembra, Hap, Yulash, Hillsfar, Zhentil Keep, Myth Drannor - the names from
+the travel scripts (ECL1 blocks 80 and 81, "YOU ARE AT THE EDGE OF <place>":
+each block names the places it reaches and fills its other numbers with a
+neighbour's name; across the two each number has one real place). The
+front ends draw them (the CYD's screen: not drawn). The party's square
+blinks as the original's does (coab's MapCursor: drawn, then the picture
+put back, over and over while a menu waits).
+
 ## 10. Engine UI rules (carried over from CYD-Classic-Games)
 
 - Big targets, stylus taps (Tom uses a DS Lite stylus, firm presses). A tap acts

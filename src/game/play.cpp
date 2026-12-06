@@ -20391,6 +20391,34 @@ bool panel_dot(int i, PanelDot& o)
     return true;
 }
 
+// Curse's travel map: the places by the program's place number (its square's column / row - DS 0x6D5A / 0x6D7A,
+// city_x / city_y). The names are the travel scripts' own (ECL1 blocks 80 and 81: each block names the places it
+// reaches - "YOU ARE AT THE EDGE OF <place>" - and fills its other numbers with a neighbour's name; each number has
+// one real place across the two). Every mark on the picture is one of these fourteen; numbers 14 - 31 are points on
+// the roads between them (no mark).
+const char* const kCurseTravelNames[] = {
+    "TILVERTON", "SHADOWDALE", "ASHABENFORD", "DAGGER FALLS", "STANDING STONES", "VOONLAR", "PHLAN",
+    "TESHWAVE", "ESSEMBRA", "HAP", "YULASH", "HILLSFAR", "ZHENTIL KEEP", "MYTH DRANNOR"};
+
+int map_labels(MapLabel* out, int max)
+{
+    const profile::Profile& p = *d->prof;
+    if (p.game != games::Game::CurseOfTheAzureBonds || !p.wild.bigpic || bigpic != p.wild.bigpic ||
+        last_pic == p.wild.hide_pic || d->cities <= 0)
+        return 0;
+    const int here = vm->get(p.wild.city_var);
+    int n = 0;
+    const int count = static_cast<int>(sizeof kCurseTravelNames / sizeof kCurseTravelNames[0]);
+    for (int i = 0; i < count && i < d->cities && n < max; ++i) {
+        out[n].name = kCurseTravelNames[i];
+        out[n].x = static_cast<int16_t>(d->city_x[i] * 8 + 4);
+        out[n].y = static_cast<int16_t>(d->city_y[i] * 8 + 4);
+        out[n].here = i == here;
+        ++n;
+    }
+    return n;
+}
+
 bool panel_card(int i, PanelCard& c)
 {
     PanelDot pd;
