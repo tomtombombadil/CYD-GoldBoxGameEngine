@@ -3049,7 +3049,11 @@ a PC, PortMaster handhelds):
     dice (a ranger's 2d8), ages and money dice, but offers neither and has no experience
     for them. On: Create New Character offers a human Paladin and Ranger (Curse's order:
     Cleric, Fighter, Magic-User, Thief, Paladin, Ranger) and a half-elf the Ranger (after
-    its Thief; its age the half-elf fighter's - the program has none). What the tables lack
+    its Thief; its age the half-elf fighter's - the program has none) and the Cleric/Ranger
+    (after its Cleric/Fighter, Curse's place - v0.271.1, Tom: "You forgot the Cleric/Ranger
+    class combo for Half-Elves"; the program has its name and row; good alignments; each
+    class trains on its own table, so the ranger's training mask is the fighter's alone -
+    the program's would train it with the cleric). What the tables lack
     is put into the loaded copy (`classes::Tables::pool_extra`), as Curse has it and the
     Player's Handbook gives it (pp.22-25): least abilities (paladin Str 12 Int 9 Wis 13
     Con 9 Cha 17; ranger Str 13 Int 13 Wis 14 Con 14), the ranger's three good alignments,
@@ -3073,7 +3077,7 @@ a PC, PortMaster handhelds):
     saves will likely not work in the original game and the characters might not import
     into Curse outside the engine. Not done (Curse doesn't either): detect evil, immunity
     to disease, the ranger's surprise and tracking. Checks: `behave pool` ONLY=palrang
-    (162), host `test_pool_classes`.
+    (177), host `test_pool_classes`.
   - `CYD_COMPANION_VIEWS` (Tom, 2026-11-01): the Enhanced Map/Party Display panel's views
     (section 4). 480x320: a tap on the panel cycles **Map -> Party ->
     Battle** (Battle only in a fight); a fight starts on Battle and the

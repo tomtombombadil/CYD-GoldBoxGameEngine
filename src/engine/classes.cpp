@@ -56,14 +56,15 @@ void wisdom_spells(party::Character& c)
 // classes' names, to-hit rows, saves, hit dice, ages and money, but offers neither and has no experience
 // for them. What they lack is put into the loaded copy of its tables, as Curse's tables have it and the
 // Player's Handbook gives it (pp.22-25):
-//  - a human's classes: Paladin and Ranger after the four (Curse's order; a half-elf's Ranger is added by
-//    create::classes_for - its row is full);
+//  - a human's classes: Paladin and Ranger after the four (Curse's order; a half-elf's Ranger and
+//    Cleric/Ranger are added by create::classes_for - its row is full);
 //  - the least abilities: a paladin's Str 12 Int 9 Wis 13 Con 9 Cha 17 (the program's row has Str 13 Wis
 //    12), a ranger's Str 13 Int 13 Wis 14 Con 14 (its row has no Strength);
-//  - a ranger's alignments: the three good ones (its row has all nine);
+//  - a ranger's and a cleric/ranger's alignments: the three good ones (their rows have all nine);
 //  - experience for levels 2-8 (Paladins Table I, Rangers Table I), none past 8th - its fighter's last;
 //  - a paladin's saving throws 2 better than a fighter's (its rows are the fighter's);
-//  - a ranger's class bit the paladin's, as Curse's: no item of the game names the ranger's own.
+//  - a ranger's class bit the paladin's, as Curse's: no item of the game names the ranger's own;
+//  - a ranger's training mask the fighter's (trained where fighters are; apart from a cleric's).
 void Tables::pool_extra()
 {
     if (!lay.pool || lay.queen || !pool_classes() || !data_) return;
@@ -73,7 +74,10 @@ void Tables::pool_extra()
     for (int k = 0; k < 2; ++k)
         for (int i = 0; i < 6; ++i) poke(static_cast<uint16_t>(lay.class_min + (Paladin + k) * 6 + i), kMin[k][i]);
     static const uint8_t kGood[10] = {3, 0, 3, 6, 0, 0, 0, 0, 0, 0};
-    for (int i = 0; i < 10; ++i) poke(static_cast<uint16_t>(lay.class_alignments + Ranger * 10 + i), kGood[i]);
+    for (int i = 0; i < 10; ++i) {
+        poke(static_cast<uint16_t>(lay.class_alignments + Ranger * 10 + i), kGood[i]);
+        poke(static_cast<uint16_t>(lay.class_alignments + 10 * 10 + i), kGood[i]);      // (Cleric/Ranger: the same)
+    }
     static const int32_t kXp[2][8] = {{2751, 5501, 12001, 24001, 45001, 95001, 175001, -1},
                                       {2251, 4501, 10001, 20001, 40001, 90001, 150001, -1}};
     for (int k = 0; k < 2; ++k)
@@ -88,6 +92,9 @@ void Tables::pool_extra()
             poke(static_cast<uint16_t>(lay.saves + Paladin * 45 + lv * 5 + kind), static_cast<uint8_t>(f > 2 ? f - 2 : 1));
         }
     poke(static_cast<uint16_t>(lay.class_flags + Ranger), u8(static_cast<uint16_t>(lay.class_flags + Paladin)));
+    // (the ranger's training mask: the program's is the fighter's and the cleric's together, so a
+    // Cleric/Ranger's cleric level would train its ranger too - the fighter's alone)
+    poke(static_cast<uint16_t>(lay.class_masks + Ranger), u8(static_cast<uint16_t>(lay.class_masks + Fighter)));
 }
 
 bool Tables::set(const Layout& l, const uint8_t* bytes, size_t n, const uint8_t* bytes2, size_t n2)

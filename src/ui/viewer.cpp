@@ -3785,7 +3785,7 @@ const char* comfort_help_text(int c)
                    "paladin or a ranger will likely NOT work in the original game, and those characters might "
                    "not import into Curse of the Azure Bonds outside this engine. Tap the key again to turn it off.";
         return "Pool of Radiance only. Create New Character offers humans the Paladin and the Ranger (half-elves "
-               "the Ranger) - classes the game has names and tables for but never offers. As in Curse and the "
+               "the Ranger and the Cleric/Ranger) - classes the game has names and tables for but never offers. As in Curse and the "
                "1st edition books: a paladin's better saves, Protection from Evil, Heal and Cure on View, Turn "
                "Undead from 3rd level; a ranger's two hit dice and extra damage against giant-kind; both to 8th "
                "level. Saves with them will likely NOT work in the original game, and the characters might not "

@@ -2152,6 +2152,10 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.268.0 Tom, 2026-12-05: Curse's travel map names its places (`play::map_labels`; SPEC "Curse's travel
       map: the places named") - the front ends draw every name at its mark. Tom asked whether the party's square
       blinks: the original's code does (coab's MapCursor, ovr027's wait loop) and the engine's as it.
+- [x] v0.271.1 PoolRad's half-elf **Cleric/Ranger** (Tom, 2026-12-06: "You forgot the Cleric/Ranger class combo for
+      Half-Elves"): offered after the Cleric/Fighter with Paladins & Rangers on; good alignments; the ranger's
+      training mask the fighter's alone (the program's would have trained the ranger with the cleric). Checked:
+      `behave pool` ONLY=palrang (177); by the game's menus - created, trained in the hall, a fight.
 - [x] v0.271.0 **Paladins & Rangers in PoolRad** (Tom, 2026-12-06: an Enhancement, a toggle, off by default, a
       message about the saves when it is turned on): SPEC 11 `CYD_POOL_CLASSES`. Checked: `behave pool` ONLY=palrang
       (162 checks against the Player's Handbook pp.22-25 and Curse's tables; the whole PoolRad suite 591 with the

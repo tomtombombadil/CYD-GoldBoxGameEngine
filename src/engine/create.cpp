@@ -377,8 +377,12 @@ int classes_for(const classes::Tables& t, int race, int* out, int cap)
         out[k++] = t.u8(static_cast<uint16_t>(at + 1 + i));
         // (Paladins and Rangers: a half-elf's Ranger after its Thief, where Curse has it - PoolRad's row
         // of 11 is full, so it isn't in the table; PHB p.24: humans and half-elves)
-        if (t.lay.pool && !t.lay.queen && race == 4 && out[k - 1] == Thief && classes::pool_classes() && k < cap)
-            out[k++] = Ranger;
+        // ... and its Cleric/Ranger after the Cleric/Fighter (Curse's place; the program has the class's
+        // name and row, never offered)
+        if (t.lay.pool && !t.lay.queen && race == 4 && classes::pool_classes() && k < cap) {
+            if (out[k - 1] == Thief) out[k++] = Ranger;
+            else if (out[k - 1] == ClericFighter) out[k++] = ClericRanger;
+        }
     }
     return k;
 }
@@ -415,10 +419,11 @@ int con_hp_adj(const party::Character& c, const classes::Tables& t)
             const int lv = c.level(k);
             if (lv <= 0 || (!t.lay.pool && lv >= t.max_hit_dice(k))) continue;
             int v = con >= 0 && con < 26 ? kConHp[con] : 0;
-            if (t.lay.pool) v += k == Fighter ? (con > 16) + (con > 17) : 0;
+            if (t.lay.pool) v += k == Fighter || (classes::pool_classes() && k == Ranger) ? (con > 16) + (con > 17) : 0;
             else if (k == Fighter || k == Paladin || k == Ranger)
                 v += con == 17 ? 1 : con == 18 ? 2 : con == 19 || con == 20 ? 3 : con >= 21 && con <= 23 ? 4 : con >= 24 ? 5 : 0;
-            adj += !t.lay.pool && k == Ranger && lv == 1 ? v * 2 : v;   // (PoolRad has no multi-class ranger)
+            // (a 1st level ranger's two dice: PoolRad's Cleric/Ranger too, with Paladins and Rangers)
+            adj += (!t.lay.pool || classes::pool_classes()) && k == Ranger && lv == 1 ? v * 2 : v;
         }
         return adj;
     }
@@ -843,7 +848,9 @@ int multi_hp(const party::Character& c, const classes::Tables& t, const Facts& f
             // figure once, a fighter's more over 16 - create_facts.md 1.12 / 2.5)
             roll = d.roll(f.hp_dice[k], lv > 1 ? 1 : f.hp_count[k]);
             if (lv == 1 && roll < f.hp_dice[k] * 2 / 3) roll = f.hp_dice[k] * 2 / 3;
-            cf = (con >= 0 && con < 26 ? kConHp[con] : 0) + (k == Fighter ? (con > 16) + (con > 17) : 0);
+            cf = (con >= 0 && con < 26 ? kConHp[con] : 0) +
+                 (k == Fighter || (classes::pool_classes() && k == Ranger) ? (con > 16) + (con > 17) : 0);
+            if (classes::pool_classes() && k == Ranger && lv == 1) cf *= 2;       // (its two dice)
         } else if (lv < t.max_hit_dice(k)) {
             int n, sides;
             if (t.lay.queen) {

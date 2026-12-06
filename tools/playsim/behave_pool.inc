@@ -1518,7 +1518,9 @@ void palrang()
         std::string want = helf_off;
         const size_t at = want.find(" 6");
         if (at != std::string::npos) want.insert(at + 2, " 4");
-        expect(P, "paladins / rangers: a half-elf's classes - the Ranger after the Thief, the rest as before",
+        const size_t cf = want.find(" 8");
+        if (cf != std::string::npos) want.insert(cf + 2, " 10");
+        expect(P, "paladins / rangers: a half-elf's classes - the Ranger after the Thief, the Cleric/Ranger after the Cleric/Fighter (Curse's places), the rest as before",
                list(4) == want, "%s", list(4).c_str());
     }
     expect(P, "paladins / rangers: a dwarf's classes unchanged", list(1) == dwarf_off, "%s", list(1).c_str());
@@ -1615,6 +1617,42 @@ void palrang()
                 snprintf(w, sizeof w, "%s: 2 half-attacks (1 a round)", nm);
                 expect(P, w, c.rec[0x11C] == 2, "%d", c.rec[0x11C]);
             }
+    // A half-elf Cleric/Ranger (Curse offers it; PHB p.17: half-elves' multi-classes)
+    {
+        int al[16];
+        const int n = create::alignments_for(m->tables, 10, al, 16);
+        expect(P, "cleric/ranger: the three good alignments", n == 3 && al[0] == 0 && al[1] == 3 && al[2] == 6, "%d", n);
+        for (int dice = 0; dice < 2; ++dice) {
+            if (dice) dice_low();
+            else dice_high();
+            create::begin(c, m->tables, m->facts, m->dice, 4, 0, 10, 0);
+            create::roll(c, m->tables, m->facts, m->dice);
+            dice_usual();
+            bool lv = c.exp() == 0;
+            for (int j = 0; j < 8; ++j) lv = lv && c.level(j) == (j == 0 || j == 4 ? 1 : 0);
+            snprintf(w, sizeof w, "a new half-elf cleric/ranger (dice %s): 1st level in both classes, no experience", dice ? "low" : "high");
+            expect(P, w, lv);
+            snprintf(w, sizeof w, "a new half-elf cleric/ranger (dice %s): Int 13, Wis 14, Con 14 at least", dice ? "low" : "high");
+            expect(P, w, c.stat(1) >= 13 && c.stat(2) >= 14 && c.stat(4) >= 14, "%d %d %d", c.stat(1), c.stat(2), c.stat(4));
+            // (hit points: the cleric's d8 and the ranger's 2d8, halved - 1 at least, 12 and the Constitution's at most)
+            snprintf(w, sizeof w, "a new half-elf cleric/ranger (dice %s): hit points of (d8 + 2d8) / 2 and its Constitution", dice ? "low" : "high");
+            expect(P, w, c.hp_max() >= 5 && c.hp_max() <= 12 + 6 && c.hp() == c.hp_max(), "%d", c.hp_max());
+            expect(P, "a new half-elf cleric/ranger: the cleric's and the paladin's class bits", c.rec[0x12B] == (2 | 64), "%d", c.rec[0x12B]);
+            expect(P, "a new half-elf cleric/ranger: a cleric's 1st level spell slot", c.rec[0x12D] >= 1, "%d", c.rec[0x12D]);
+            expect(P, "a new half-elf cleric/ranger: age 48 (the half-elf cleric's 40 + 2 x 4, as its other cleric multi-classes)", c.age() == 48, "%d", c.age());
+        }
+        // Training: each class on its own table, the experience shared
+        put32(c.rec, 0x127, 2251u);
+        int mask = create::trainable(c, m->tables);
+        create::train_classes(c, m->tables, m->facts, m->dice, mask, false);
+        expect(P, "cleric/ranger at 2,251: both classes train (cleric 1,501, ranger 2,251) - as PoolRad trains every ready class",
+               c.level(0) == 2 && c.level(4) == 2, "C%d R%d", c.level(0), c.level(4));
+        put32(c.rec, 0x127, 3001u);
+        mask = create::trainable(c, m->tables);
+        create::train_classes(c, m->tables, m->facts, m->dice, mask, false);
+        expect(P, "cleric/ranger at 3,001: the cleric alone trains (ranger needs 4,501)", c.level(0) == 3 && c.level(4) == 2, "C%d R%d",
+               c.level(0), c.level(4));
+    }
     // Training, 1st to 8th
     for (int k = 0; k < 2; ++k) {
         const int cls = 3 + k;
