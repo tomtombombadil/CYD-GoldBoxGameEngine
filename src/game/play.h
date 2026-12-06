@@ -296,6 +296,9 @@ struct Options {
     bool auto_identify = false;   // Auto-Identify: items come into the party identified - a cheat (CYD_AUTO_IDENTIFY)
     bool weak_enemies = false;    // Weak Enemies: foes fight with 1 hit point - a cheat (CYD_WEAK_ENEMIES)
     bool stacked_ac = false;      // Stacked AC Bonuses: armour, shield, rings, cloaks all add up - a cheat (CYD_STACKED_AC)
+    // Paladins and Rangers (Tom, 2026-12-06; rules::kEnhPoolClasses): Pool of Radiance offers the two classes -
+    // OFF unless the player turns it on (its saves are then not the original's; the front end says so)
+    bool pool_classes = false;
     bool cloud_near = true;       // Cloud Placement: a 2 x 2 cloud spreads away from its caster (an Enhancement - rules::kEnhCloudNear)
     bool area_preview = true;     // Spell Areas: aiming an area spell shows the squares it will take (CYD_AREA_PREVIEW)
     uint8_t font = 0;             // the game's text (CYD_CLEAR_FONT): 0 its own (the default), 1 the engine's

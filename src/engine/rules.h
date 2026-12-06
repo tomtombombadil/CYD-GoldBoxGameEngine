@@ -475,6 +475,10 @@ enum Enh : uint8_t {
     kEnhBundles = 8,        // Scroll Bundles: Join ties scrolls into a bundle in every game, as Secret's (Tom, 2026-11-28)
     kEnhCloudNear = 16,     // Cloud Placement: a 2 x 2 cloud's aimed square its square nearest the caster (Tom, 2026-12-06)
     kEnhAll   = 31,
+    // Paladins and Rangers (Tom, 2026-12-06): Pool of Radiance offers the two classes its program has the
+    // names and most of the tables of but never offers - OFF unless the player turns it on (not in kEnhAll:
+    // its saves are not the original's any more)
+    kEnhPoolClasses = 32,
 };
 void set_enh(uint8_t bits);
 bool enh(uint8_t e);

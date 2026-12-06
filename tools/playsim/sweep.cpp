@@ -396,6 +396,8 @@ static bool boot(char slot = 0)
     const games::Game game = getenv("GAME") ? (games::Game)atoi(getenv("GAME")) : games::Game::CurseOfTheAzureBonds;
     if (getenv("PREPARE") && getenv("CACHE"))       // PREPARE=1: the card scan's step for the game's files first (the editor's catalogue)
         play::prepare_game(folder.c_str(), game, getenv("CACHE"));
+    // POOLCLASSES=1: Paladins and Rangers in Pool of Radiance (off by default)
+    if (getenv("POOLCLASSES")) play::opts.pool_classes = true;
     const char* e = play::open(folder.c_str(), game, C, getenv("CACHE"));
     if (e) {
         printf("open: %s\n", e);

@@ -52,6 +52,44 @@ void wisdom_spells(party::Character& c)
 
 } // namespace
 
+// Paladins and Rangers in Pool of Radiance (the Enhancement, Tom 2026-12-06): its program has the two
+// classes' names, to-hit rows, saves, hit dice, ages and money, but offers neither and has no experience
+// for them. What they lack is put into the loaded copy of its tables, as Curse's tables have it and the
+// Player's Handbook gives it (pp.22-25):
+//  - a human's classes: Paladin and Ranger after the four (Curse's order; a half-elf's Ranger is added by
+//    create::classes_for - its row is full);
+//  - the least abilities: a paladin's Str 12 Int 9 Wis 13 Con 9 Cha 17 (the program's row has Str 13 Wis
+//    12), a ranger's Str 13 Int 13 Wis 14 Con 14 (its row has no Strength);
+//  - a ranger's alignments: the three good ones (its row has all nine);
+//  - experience for levels 2-8 (Paladins Table I, Rangers Table I), none past 8th - its fighter's last;
+//  - a paladin's saving throws 2 better than a fighter's (its rows are the fighter's);
+//  - a ranger's class bit the paladin's, as Curse's: no item of the game names the ranger's own.
+void Tables::pool_extra()
+{
+    if (!lay.pool || lay.queen || !pool_classes() || !data_) return;
+    static const uint8_t kHuman[7] = {6, Cleric, Fighter, MagicUser, Thief, Paladin, Ranger};
+    for (int i = 0; i < 7; ++i) poke(static_cast<uint16_t>(lay.race_classes + 7 * 12 + i), kHuman[i]);
+    static const uint8_t kMin[2][6] = {{12, 9, 13, 0, 9, 17}, {13, 13, 14, 0, 14, 0}};
+    for (int k = 0; k < 2; ++k)
+        for (int i = 0; i < 6; ++i) poke(static_cast<uint16_t>(lay.class_min + (Paladin + k) * 6 + i), kMin[k][i]);
+    static const uint8_t kGood[10] = {3, 0, 3, 6, 0, 0, 0, 0, 0, 0};
+    for (int i = 0; i < 10; ++i) poke(static_cast<uint16_t>(lay.class_alignments + Ranger * 10 + i), kGood[i]);
+    static const int32_t kXp[2][8] = {{2751, 5501, 12001, 24001, 45001, 95001, 175001, -1},
+                                      {2251, 4501, 10001, 20001, 40001, 90001, 150001, -1}};
+    for (int k = 0; k < 2; ++k)
+        for (int i = 0; i < 8; ++i) {
+            const uint32_t v = static_cast<uint32_t>(kXp[k][i]);
+            const uint16_t at = static_cast<uint16_t>(lay.class_records + (Paladin + k) * 56 + i * 4);
+            for (int j = 0; j < 4; ++j) poke(static_cast<uint16_t>(at + j), static_cast<uint8_t>(v >> (8 * j)));
+        }
+    for (int lv = 1; lv <= 8; ++lv)
+        for (int kind = 0; kind < 5; ++kind) {
+            const int f = u8(static_cast<uint16_t>(lay.saves + Fighter * 45 + lv * 5 + kind));
+            poke(static_cast<uint16_t>(lay.saves + Paladin * 45 + lv * 5 + kind), static_cast<uint8_t>(f > 2 ? f - 2 : 1));
+        }
+    poke(static_cast<uint16_t>(lay.class_flags + Ranger), u8(static_cast<uint16_t>(lay.class_flags + Paladin)));
+}
+
 bool Tables::set(const Layout& l, const uint8_t* bytes, size_t n, const uint8_t* bytes2, size_t n2)
 {
     if (l.hi <= l.lo || static_cast<size_t>(l.hi - l.lo) > 8192 || n < static_cast<size_t>(l.hi - l.lo)) return false;
@@ -64,6 +102,7 @@ bool Tables::set(const Layout& l, const uint8_t* bytes, size_t n, const uint8_t*
     lay = l;
     memcpy(data_, bytes, l.hi - l.lo);
     if (m2) memcpy(data2_, bytes2, m2);
+    pool_extra();
     return true;
 }
 
@@ -79,6 +118,7 @@ bool Tables::adopt(const Layout& l, uint8_t* owned, size_t n, const uint8_t* byt
     data_ = owned;
     lay = l;
     if (m2) memcpy(data2_, bytes2, m2);
+    pool_extra();
     return true;
 }
 
@@ -641,6 +681,9 @@ void class_bonuses(party::Character& c, const Tables& t)
     if (t.lay.pool) {
         // Pool (create_facts.md 2.1): a fighter's attacks set by the level, 3 / 2 over 6
         if (c.level(Fighter) > 0) c.rec[kAttacks] = c.level(Fighter) > 6 ? 3 : 2;
+        // (Paladins and Rangers: 3 / 2 from a paladin's 7th and a ranger's 8th - PHB p.25)
+        if (pool_classes() && (c.level(Paladin) > 0 || c.level(Ranger) > 0))
+            c.rec[kAttacks] = c.level(Fighter) > 6 || c.level(Paladin) > 6 || c.level(Ranger) > 7 ? 3 : 2;
     } else if (c.level(Fighter) >= 7 || c.level(Paladin) >= 7 || c.level(Ranger) >= 8 ||
                (t.lay.krynn && c.level(Monk) >= 7)) {
         // (Champions' knights as fighters - GAME.OVR 0x3A3DE)
@@ -878,5 +921,6 @@ bool queen_pack(Tables& t, const Layout& ds, DsReader read, void* ctx)
 }
 
 bool fix_spal15() { return rules::fix(rules::kFixSPal15); }
+bool pool_classes() { return rules::enh(rules::kEnhPoolClasses); }
 
 } // namespace classes

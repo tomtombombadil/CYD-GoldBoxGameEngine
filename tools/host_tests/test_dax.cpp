@@ -6456,6 +6456,71 @@ static void make_pool_tables(classes::Tables& t)
     CHECK(t.set(l, ds, sizeof ds, ds2, sizeof ds2));
 }
 
+// Paladins and Rangers in Pool of Radiance (the Enhancement, 2026-12-06): off - the tables as read;
+// on - a human's classes with the two, a half-elf's Ranger after its Thief, the least abilities,
+// the ranger's good alignments, experience to 8th level (PHB pp.24-25), the paladin's saves 2
+// better than the fighter's, the ranger's class bit the paladin's
+static void test_pool_classes()
+{
+    const uint8_t was = static_cast<uint8_t>((rules::enh(rules::kEnhCoins) ? rules::kEnhCoins : 0) | (rules::enh(rules::kEnhOil) ? rules::kEnhOil : 0) |
+                                             (rules::enh(rules::kEnhThrownStr) ? rules::kEnhThrownStr : 0) |
+                                             (rules::enh(rules::kEnhBundles) ? rules::kEnhBundles : 0) |
+                                             (rules::enh(rules::kEnhCloudNear) ? rules::kEnhCloudNear : 0));
+    CHECK(!(rules::kEnhAll & rules::kEnhPoolClasses));                 // (off unless turned on)
+    int list[16];
+    {
+        rules::set_enh(was);
+        static classes::Tables t;
+        make_pool_tables(t);
+        CHECK(create::classes_for(t, 7, list, 16) == 4);
+        CHECK(t.u8(0x504) == 16 && t.exp_needed(3, 1) == 1000);        // (the synthetic rows, untouched)
+    }
+    {
+        rules::set_enh(static_cast<uint8_t>(was | rules::kEnhPoolClasses));
+        static classes::Tables t;
+        make_pool_tables(t);
+        CHECK(create::classes_for(t, 7, list, 16) == 6 && list[0] == 0 && list[1] == 2 && list[2] == 5 && list[3] == 6 &&
+              list[4] == classes::Paladin && list[5] == classes::Ranger);
+        CHECK(create::classes_for(t, 1, list, 16) == 0);               // (a race with no row: nothing added)
+        static const int32_t kPal[8] = {2751, 5501, 12001, 24001, 45001, 95001, 175001, -1};
+        static const int32_t kRan[8] = {2251, 4501, 10001, 20001, 40001, 90001, 150001, -1};
+        for (int lv = 1; lv <= 8; ++lv) {
+            CHECK(t.exp_needed(classes::Paladin, lv) == kPal[lv - 1]);
+            CHECK(t.exp_needed(classes::Ranger, lv) == kRan[lv - 1]);
+            for (int k = 0; k < 5; ++k) {
+                CHECK(t.save(classes::Paladin, lv, k) == t.save(classes::Fighter, lv, k) - 2);
+                CHECK(t.save(classes::Ranger, lv, k) == t.save(classes::Fighter, lv, k));
+            }
+        }
+        CHECK(t.exp_needed(classes::Fighter, 1) == 1000 && t.exp_needed(classes::Cleric, 8) == 128000);     // (the others' as read)
+        CHECK(t.u8(0x1520 + 3 * 6) == 12 && t.u8(0x1520 + 3 * 6 + 2) == 13 && t.u8(0x1520 + 3 * 6 + 5) == 17);
+        CHECK(t.u8(0x1520 + 4 * 6) == 13 && t.u8(0x1520 + 4 * 6 + 1) == 13 && t.u8(0x1520 + 4 * 6 + 2) == 14 && t.u8(0x1520 + 4 * 6 + 4) == 14);
+        CHECK(create::alignments_for(t, classes::Ranger, list, 16) == 3 && list[0] == 0 && list[1] == 3 && list[2] == 6);
+        CHECK(create::alignments_for(t, classes::Fighter, list, 16) == 9);
+        CHECK(t.u8(0x504) == t.u8(0x503) && t.u8(0x502) == 4);         // (the ranger's bit the paladin's; the fighter's its own)
+        // A half-elf's row with a Thief in it: the Ranger right after
+        static classes::Tables h;
+        h = t;
+        CHECK(create::classes_for(h, 7, list, 16) == 6);
+        // Attacks: 3 / 2 from a paladin's 7th and a ranger's 8th
+        party::Character c{};
+        c.rec[0x109 + classes::Paladin] = 6;
+        classes::class_bonuses(c, t);
+        CHECK(c.rec[0x11C] == 2);
+        c.rec[0x109 + classes::Paladin] = 7;
+        classes::class_bonuses(c, t);
+        CHECK(c.rec[0x11C] == 3);
+        c = party::Character{};
+        c.rec[0x109 + classes::Ranger] = 7;
+        classes::class_bonuses(c, t);
+        CHECK(c.rec[0x11C] == 2);
+        c.rec[0x109 + classes::Ranger] = 8;
+        classes::class_bonuses(c, t);
+        CHECK(c.rec[0x11C] == 3);
+    }
+    rules::set_enh(was);
+}
+
 // Pool's outdoor fields (poolrad_combat_facts.md 1.2): the place's flags
 // from the compare chain, and the generator's field
 static void test_pool_outdoors()
@@ -11019,6 +11084,7 @@ int main()
     test_secret_rules();
     test_secret_items();
     test_pool_outdoors();
+    test_pool_classes();
     test_class_rules();
     test_item_combat();
     test_log_pack();

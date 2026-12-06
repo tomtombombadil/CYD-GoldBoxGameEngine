@@ -1449,6 +1449,391 @@ void items_and_stats()
 }
 #endif
 
+// ---- Paladins and Rangers (the Enhancement, Tom 2026-12-06). Expected values: the Player's Handbook
+// (pp.22-25: least abilities, alignments, Paladins Table I, Rangers Table I, the paladin's +2 saves,
+// 2 hit points a level laid on once a day, a disease a week per five levels, undead as a cleric two levels
+// lower from 3rd, the ranger's two d8 at 1st level and its level in damage against the giant class in
+// melee, 3 attacks in 2 rounds from a paladin's 7th and a ranger's 8th - p.25) and Curse's own tables
+// (a human's class order, the ranger's class bit the paladin's). Never the engine's figures.
+#ifdef BEHAVE_SPELLS
+void palrang_on(bool on)
+{
+    play::opts.pool_classes = on;
+    play::apply_enh();
+}
+bool palrang_tables()
+{
+    delete m;
+    m = nullptr;
+    return play::load_rules(m);
+}
+// One blow that hits (d20 19 against AC 10, every other die its highest): the damage; -1 a miss
+int palrang_blow(int a, int c)
+{
+    using namespace play;
+    combat::Fighter& at = F(a);
+    at.rec[0x199] = 0;
+    at.attacks[0] = 1;
+    at.attacks[1] = 0;
+    at.rec[0x19E] = 1;
+    at.rec[0x1A0] = 1;
+    at.rec[0x1A2] = 0;
+    F(c).rec[0x19A] = F(c).rec[0x19B] = 10;
+    F(c).rec[0x1A4] = 200;
+    F(c).received = 0;
+    fg->b.to_hit_party = fg->b.to_hit_monsters = 0;
+    sp_dice(1, 19, 100);
+    const combat::Attack r = combat::attack(fg->b, a, c, nullptr, rng);
+    return r.n > 0 && r.hits[0].hit ? r.hits[0].damage : -1;
+}
+void palrang()
+{
+    using namespace play;
+    static party::Character c;
+    char w[160];
+    static const int kPalXp[7] = {2751, 5501, 12001, 24001, 45001, 95001, 175001};
+    static const int kRanXp[7] = {2251, 4501, 10001, 20001, 40001, 90001, 150001};
+    auto list = [&](int race) {
+        int cl[32];
+        const int n = create::classes_for(m->tables, race, cl, 32);
+        std::string got;
+        for (int i = 0; i < n; ++i) got += " " + std::to_string(cl[i]);
+        return got;
+    };
+    // Off: the original's
+    palrang_on(false);
+    if (!palrang_tables()) return;
+    expect(P, "paladins / rangers OFF: a human's classes the original's four", list(7) == " 0 2 5 6", "%s", list(7).c_str());
+    expect(P, "paladins / rangers OFF: no experience for a paladin or a ranger",
+           m->tables.exp_needed(3, 1) <= 0 && m->tables.exp_needed(4, 1) <= 0);
+    const std::string helf_off = list(4), dwarf_off = list(1);
+    const int ranger_bit_off = m->tables.u8(static_cast<uint16_t>(m->tables.lay.class_flags + 4));
+
+    palrang_on(true);
+    if (!palrang_tables()) return;
+    // The classes offered
+    expect(P, "paladins / rangers: a human's classes - Cleric Fighter Magic-User Thief Paladin Ranger (Curse's order)",
+           list(7) == " 0 2 5 6 3 4", "%s", list(7).c_str());
+    {
+        std::string want = helf_off;
+        const size_t at = want.find(" 6");
+        if (at != std::string::npos) want.insert(at + 2, " 4");
+        expect(P, "paladins / rangers: a half-elf's classes - the Ranger after the Thief, the rest as before",
+               list(4) == want, "%s", list(4).c_str());
+    }
+    expect(P, "paladins / rangers: a dwarf's classes unchanged", list(1) == dwarf_off, "%s", list(1).c_str());
+    for (int race : {2, 3, 5}) {
+        const std::string l = " " + list(race) + " ";
+        snprintf(w, sizeof w, "paladins / rangers: race %d gets neither", race);
+        expect(P, w, l.find(" 3 ") == std::string::npos && l.find(" 4 ") == std::string::npos, "%s", l.c_str());
+    }
+    // Least abilities (PHB p.22 / p.24), alignments
+    {
+        static const int kMin[2][6] = {{12, 9, 13, 0, 9, 17}, {13, 13, 14, 0, 14, 0}};
+        for (int k = 0; k < 2; ++k) {
+            bool ok = true;
+            for (int i = 0; i < 6; ++i)
+                ok = ok && m->tables.u8(static_cast<uint16_t>(m->tables.lay.class_min + (3 + k) * 6 + i)) == kMin[k][i];
+            expect(P, k ? "ranger: least Str 13 Int 13 Wis 14 Con 14" : "paladin: least Str 12 Int 9 Wis 13 Con 9 Cha 17", ok);
+        }
+        int al[16];
+        int n = create::alignments_for(m->tables, 3, al, 16);
+        expect(P, "paladin: lawful good alone", n == 1 && al[0] == 0, "%d", n);
+        n = create::alignments_for(m->tables, 4, al, 16);
+        expect(P, "ranger: the three good alignments", n == 3 && al[0] == 0 && al[1] == 3 && al[2] == 6, "%d", n);
+    }
+    // Experience and the last level
+    for (int k = 0; k < 2; ++k) {
+        bool ok = true;
+        for (int L = 1; L <= 7; ++L) ok = ok && m->tables.exp_needed(3 + k, L) == (k ? kRanXp : kPalXp)[L - 1];
+        expect(P, k ? "ranger: experience for levels 2-8 (Rangers Table I)" : "paladin: experience for levels 2-8 (Paladins Table I)", ok);
+        expect(P, k ? "ranger: no level past 8th" : "paladin: no level past 8th", m->tables.exp_needed(3 + k, 8) <= 0);
+    }
+    // To hit as a fighter; saves: the paladin 2 better, the ranger a fighter's
+    {
+        bool th = true, ps = true, rs = true;
+        for (int L = 1; L <= 8; ++L) {
+            th = th && m->tables.thac0(3, L) == m->tables.thac0(2, L) && m->tables.thac0(4, L) == m->tables.thac0(2, L);
+            for (int kind = 0; kind < 5; ++kind) {
+                ps = ps && m->tables.save(3, L, kind) == m->tables.save(2, L, kind) - 2;
+                rs = rs && m->tables.save(4, L, kind) == m->tables.save(2, L, kind);
+            }
+        }
+        expect(P, "paladin / ranger: the fighter's to-hit at every level", th);
+        expect(P, "paladin: every saving throw 2 better than a fighter's", ps);
+        expect(P, "ranger: a fighter's saving throws", rs);
+    }
+    expect(P, "ranger: its class bit the paladin's (Curse's - no item of the game names the ranger's own)",
+           m->tables.u8(static_cast<uint16_t>(m->tables.lay.class_flags + 4)) == m->tables.u8(static_cast<uint16_t>(m->tables.lay.class_flags + 3)) &&
+               ranger_bit_off != m->tables.u8(static_cast<uint16_t>(m->tables.lay.class_flags + 3)));
+    // A new character
+    for (int k = 0; k < 2; ++k)
+        for (int dice = 0; dice < 2; ++dice)
+            for (int race : {7, 4}) {
+                if (race == 4 && k == 0) continue;
+                if (dice) dice_low();
+                else dice_high();
+                create::begin(c, m->tables, m->facts, m->dice, race, 0, 3 + k, 0);
+                create::roll(c, m->tables, m->facts, m->dice);
+                dice_usual();
+                const char* nm = k ? (race == 4 ? "a new half-elf ranger" : "a new ranger") : "a new paladin";
+                bool lv = c.exp() == 0;
+                for (int j = 0; j < 8; ++j) lv = lv && c.level(j) == (j == 3 + k ? 1 : 0);
+                snprintf(w, sizeof w, "%s (dice %s): 1st level in its class alone, no experience", nm, dice ? "low" : "high");
+                expect(P, w, lv);
+                // (the dice low: 3s, raised to the least; high: 18s cut to the race's most)
+                static const int kMin[2][6] = {{12, 9, 13, 0, 9, 17}, {13, 13, 14, 0, 14, 0}};
+                bool st = true;
+                for (int i = 0; i < 6; ++i) st = st && c.stat(i) >= kMin[k][i] && c.stat(i) >= 3 && c.stat(i) <= 18;
+                snprintf(w, sizeof w, "%s (dice %s): the abilities at or over the class's least", nm, dice ? "low" : "high");
+                expect(P, w, st, "%d %d %d %d %d %d", c.stat(0), c.stat(1), c.stat(2), c.stat(3), c.stat(4), c.stat(5));
+                if (!dice) {
+                    snprintf(w, sizeof w, "%s: Strength 18 rolls its percentage (a fighter kind)", nm);
+                    expect(P, w, c.stat(0) != 18 || c.stat(6) > 0, "Str %d(%d)", c.stat(0), c.stat(6));
+                }
+                // Hit points: a paladin's d10, a ranger's two d8 - with the Constitution's figure a die
+                const int con = c.stat(4), fig = (con == 15 ? 1 : con >= 16 ? 2 : con <= 3 ? -2 : con <= 6 ? -1 : 0) + (con > 16) + (con > 17);
+                const int n = k ? 2 : 1, sides = k ? 8 : 10;
+                const int lo = std::max(1, std::max(n, sides * 2 / 3) + fig * n), hi = n * sides + fig * n;
+                snprintf(w, sizeof w, "%s (dice %s): hit points of %dd%d and Constitution %d", nm, dice ? "low" : "high", n, sides, con);
+                expect(P, w, c.hp_max() >= lo && c.hp_max() <= hi && c.hp() == c.hp_max(), "%d, %d-%d", c.hp_max(), lo, hi);
+                if (!dice && k) expect(P, "a new ranger, the dice high: more hit points than one d8 can give", c.hp_max() > 8 + fig, "%d", c.hp_max());
+                // Age: the program's own row (a human paladin 17 + 1d4, ranger 20 + 1d4; a half-elf ranger its fighter's 22 + 3d4)
+                const int a0 = race == 4 ? 22 + 3 : k ? 21 : 18, a1 = race == 4 ? 22 + 12 : k ? 24 : 21;
+                snprintf(w, sizeof w, "%s (dice %s): age %d-%d", nm, dice ? "low" : "high", a0, a1);
+                expect(P, w, c.age() >= a0 && c.age() <= a1, "%d", c.age());
+                snprintf(w, sizeof w, "%s: gold of the fighter's 5d4 x 10", nm);
+                expect(P, w, c.money(3) >= 50 && c.money(3) <= 200 && c.money(3) % 10 == 0, "%d", c.money(3));
+                if (k == 0) {
+                    expect(P, "a new paladin: Protection from Evil on it for good (PHB p.22, 6)",
+                           c.has_affect(0x08) && c.affects[spells::find_affect(c, 0x08)][1] == 0 && c.affects[spells::find_affect(c, 0x08)][2] == 0);
+                } else {
+                    expect(P, "a new ranger: no effect of the engine's own in its record", !c.has_affect(0x69) && !c.has_affect(0x8C) && !c.has_affect(0x8D));
+                }
+                snprintf(w, sizeof w, "%s: the class bits the paladin's (items a fighter kind may use)", nm);
+                expect(P, w, c.rec[0x12B] == 64, "%d", c.rec[0x12B]);
+                snprintf(w, sizeof w, "%s: 2 half-attacks (1 a round)", nm);
+                expect(P, w, c.rec[0x11C] == 2, "%d", c.rec[0x11C]);
+            }
+    // Training, 1st to 8th
+    for (int k = 0; k < 2; ++k) {
+        const int cls = 3 + k;
+        dice_high();
+        create::begin(c, m->tables, m->facts, m->dice, 7, 0, cls, 0);
+        create::roll(c, m->tables, m->facts, m->dice);
+        dice_usual();
+        bool ready_ok = true, short_ok = true, lv_ok = true, hp_ok = true, att_ok = true, th_ok = true;
+        std::string first;
+        for (int L = 1; L <= 7; ++L) {
+            const int need = (k ? kRanXp : kPalXp)[L - 1];
+            put32(c.rec, 0x127, static_cast<uint32_t>(need - 1));
+            if (create::trainable(c, m->tables)) short_ok = false;
+            put32(c.rec, 0x127, static_cast<uint32_t>(need));
+            const int mask = create::trainable(c, m->tables);
+            if (!mask) ready_ok = false;
+            const int before = c.hp_max(), con = c.stat(4);
+            const int fig = (con == 15 ? 1 : con >= 16 ? 2 : 0) + (con > 16) + (con > 17);
+            if (L & 1) dice_low();
+            else dice_high();
+            create::train_classes(c, m->tables, m->facts, m->dice, mask, false);
+            dice_usual();
+            if (c.level(cls) != L + 1) lv_ok = false;
+            const int gain = c.hp_max() - before, sides = k ? 8 : 10;
+            if (gain < 1 + fig || gain > sides + fig) {
+                hp_ok = false;
+                if (first.empty()) first = "level " + std::to_string(L + 1) + " gain " + std::to_string(gain);
+            }
+            const int want_att = (k ? L + 1 >= 8 : L + 1 >= 7) ? 3 : 2;
+            if (c.rec[0x11C] != want_att) att_ok = false;
+            if (c.rec[0x73] != m->tables.thac0(2, L + 1)) th_ok = false;
+        }
+        const char* nm = k ? "ranger" : "paladin";
+        snprintf(w, sizeof w, "%s training: ready at each level's experience (2nd to 8th)", nm);
+        expect(P, w, ready_ok);
+        snprintf(w, sizeof w, "%s training: not ready one point short", nm);
+        expect(P, w, short_ok);
+        snprintf(w, sizeof w, "%s training: one level each time, 8th reached", nm);
+        expect(P, w, lv_ok && c.level(cls) == 8, "level %d", c.level(cls));
+        snprintf(w, sizeof w, "%s training: one d%d and the Constitution's figure a level", nm, k ? 8 : 10);
+        expect(P, w, hp_ok, "%s", first.c_str());
+        snprintf(w, sizeof w, "%s training: 3 attacks in 2 rounds from %s level, 1 a round before", nm, k ? "8th" : "7th");
+        expect(P, w, att_ok, "now %d", c.rec[0x11C]);
+        snprintf(w, sizeof w, "%s training: the fighter's to-hit at each level", nm);
+        expect(P, w, th_ok);
+        put32(c.rec, 0x127, 5000000u);
+        snprintf(w, sizeof w, "%s at 8th level: no more training, whatever the experience", nm);
+        expect(P, w, create::trainable(c, m->tables) == 0);
+        for (int kind = 0; kind < 5 && k == 0; ++kind)
+            if (c.rec[0xDF + kind] != m->tables.save(2, 8, kind) - 2) {
+                expect(P, "paladin at 8th: its saving throws 2 better than a fighter of 8th's", false, "kind %d: %d", kind, c.rec[0xDF + kind]);
+                break;
+            }
+    }
+    // The paladin's Heal and Cure (View's words and rules; no fight on)
+    if (boot()) {
+        palrang_on(true);
+        party::Character& me = pt->m[0];
+        party::Character& other = pt->m[1];
+        const party::Character me_was = me, other_was = other;
+        expect(P, "View: no Heal or Cure for a party without a paladin", !can_heal(me) && !can_cure(me));
+        for (int j = 0; j < 8; ++j) me.rec[0x109 + j] = 0;
+        me.rec[0x109 + 3] = 5;
+        me.rec[0x195] = party::Okay;
+        view_by = 0;
+        expect(P, "View: a paladin has Heal and Cure", can_heal(me) && can_cure(me));
+        expect(P, "View: the words Heal and Cure are there", vword(profile::kVwHeal)[0] && vword(profile::kVwCure)[0]);
+        // Heal: 2 a level, once a day
+        other.rec[0x78] = 60;
+        other.rec[0x1A4] = 20;
+        const bool better = rules::heal(other, me.level(3) * 2);
+        spells::add_affect(me, paladin_heal_fx(), 1440, 0, false);
+        expect(P, "Heal: 2 hit points a paladin level (5th: 10)", better && other.rec[0x1A4] == 30, "%d", other.rec[0x1A4]);
+        expect(P, "Heal: not again the same day", !can_heal(me));
+        magic::tick_affects(me, 1439, paladin_cure_fx());
+        expect(P, "Heal: still not a minute short of a day", !can_heal(me));
+        magic::tick_affects(me, 1, paladin_cure_fx());
+        expect(P, "Heal: again after a day", can_heal(me));
+        // Cure: one a week to 5th level, two from 6th
+        expect(P, "Cure: a 5th level paladin has one a week", paladin_cures(me) == 1, "%d", paladin_cures(me));
+        const uint8_t dz = d->prof->cures.disease[0];
+        spells::add_affect(other, dz, 0, 0, false);
+        paladin_cure(1, C);
+        expect(P, "Cure: the disease is gone", !other.has_affect(dz));
+        expect(P, "Cure: none left that week (5th level)", paladin_cures(me) == 0 && !can_cure(me), "%d", paladin_cures(me));
+        me.rec[0x109 + 3] = 6;
+        expect(P, "Cure: a 6th level paladin has a second", paladin_cures(me) == 1 && can_cure(me), "%d", paladin_cures(me));
+        paladin_cure(1, C);
+        expect(P, "Cure: and none after it", paladin_cures(me) == 0 && !can_cure(me));
+        // (the week's count lives in the effect: a record written and read again keeps it)
+        {
+            uint8_t buf[party::kPoolRecordSize];
+            party::to_pool(me, buf);
+            party::Character back = me;
+            party::from_pool(buf, back);
+            expect(P, "Cure: the cures used survive the record's way to the file and back", paladin_cures(back) == 0, "%d", paladin_cures(back));
+        }
+        magic::tick_affects(me, 0x2760 - 1, paladin_cure_fx());
+        expect(P, "Cure: none a minute short of a week", paladin_cures(me) == 0);
+        magic::tick_affects(me, 1, paladin_cure_fx());
+        expect(P, "Cure: both back after a week", paladin_cures(me) == 2 && can_cure(me), "%d", paladin_cures(me));
+        // Off again: nothing offered
+        palrang_on(false);
+        expect(P, "paladins / rangers OFF: no Heal or Cure even for a paladin", !can_heal(me) && !can_cure(me));
+        palrang_on(true);
+        me = me_was;
+        other = other_was;
+    }
+    // In a fight: the ranger's giant class, the paladin's turning
+    struct Kind {
+        const char* name;
+        bool giant;
+    };
+    const Kind kinds[] = {{"OGRE", true},        {"GOBLIN GUARD", true},  {"HOBGOBLIN LDR", true}, {"FIRE GIANT", true},
+                          {"ETTIN", true},       {"TROLL", true},         {"GNOLL", true},         {"BUGBEAR", true},
+                          {"KOBOLD", true},      {"ORC LEADER", true},    {"GIANT LIZARD", false}, {"GIANT SKELETON", false},
+                          {"SKELETON", false},   {"WARRIOR", false},      {"LIZARDMAN", false},    {"THEURGIST", false}};
+    for (const Kind& kd : kinds)
+        for (int L : {1, 5, 8}) {
+            int dmg[2] = {0, 0};
+            for (int pass = 0; pass < 2; ++pass) {
+                if (!sp_new_fight() || !sp_pick()) return;
+                palrang_on(true);
+                sp_put(sp_c, 0, 10, 12);
+                sp_put(sp_t[0], 1, 11, 12);
+                set_name(F(sp_t[0]), kd.name);
+                for (int j = 0; j < 8; ++j) F(sp_c).rec[0x109 + j] = 0;
+                F(sp_c).rec[0x109 + (pass ? 4 : 2)] = static_cast<uint8_t>(L);      // a ranger / a fighter of that level
+                dmg[pass] = palrang_blow(sp_c, sp_t[0]);
+            }
+            snprintf(w, sizeof w, "ranger of level %d against %s: %s", L, kd.name, kd.giant ? "its level more damage" : "no more damage");
+            expect(P, w, dmg[0] > 0 && dmg[1] - dmg[0] == (kd.giant ? L : 0), "%d, a fighter's %d", dmg[1], dmg[0]);
+        }
+    {
+        // (the switch off: no bonus even with ranger levels)
+        int dmg[2] = {0, 0};
+        for (int pass = 0; pass < 2; ++pass) {
+            if (!sp_new_fight() || !sp_pick()) return;
+            palrang_on(false);
+            sp_put(sp_c, 0, 10, 12);
+            sp_put(sp_t[0], 1, 11, 12);
+            set_name(F(sp_t[0]), "OGRE");
+            for (int j = 0; j < 8; ++j) F(sp_c).rec[0x109 + j] = 0;
+            F(sp_c).rec[0x109 + (pass ? 4 : 2)] = 6;
+            dmg[pass] = palrang_blow(sp_c, sp_t[0]);
+        }
+        expect(P, "paladins / rangers OFF: ranger levels give nothing against an OGRE", dmg[0] > 0 && dmg[1] == dmg[0], "%d / %d", dmg[1], dmg[0]);
+    }
+    // Turn Undead: offered from a paladin's 3rd level; a paladin of level L turns as a cleric of L - 2
+    for (int L : {1, 2, 3, 5, 8}) {
+        if (!sp_new_fight() || !sp_pick()) return;
+        palrang_on(true);
+        sp_put(sp_c, 0, 10, 12);
+        sp_put(sp_t[0], 1, 12, 12);
+        F(sp_t[0]).rec[0xE9] = 1;                    // a skeleton's undead type
+        for (int j = 0; j < 8; ++j) F(sp_c).rec[0x109 + j] = 0;
+        F(sp_c).rec[0x109 + 3] = static_cast<uint8_t>(L);
+        F(sp_c).turned_undead = false;
+        snprintf(w, sizeof w, "Turn Undead: %s to a paladin of level %d", L >= 3 ? "offered" : "not offered", L);
+        expect(P, w, combat::can_turn(fg->b, fg->t, F(sp_c)) == (L >= 3));
+        if (L == 3) {
+            palrang_on(false);
+            expect(P, "paladins / rangers OFF: no Turn for a paladin", !combat::can_turn(fg->b, fg->t, F(sp_c)));
+            palrang_on(true);
+        }
+    }
+    for (int ut : {1, 3, 5, 7})
+        for (int L : {3, 5, 8})
+            for (int roll : {1, 4, 7, 10, 13, 16, 19, 20}) {
+                int got[2] = {0, 0};
+                for (int pass = 0; pass < 2; ++pass) {
+                    if (!sp_new_fight() || !sp_pick()) return;
+                    palrang_on(true);
+                    sp_put(sp_c, 0, 10, 12);
+                    for (int e = 0; e < 3; ++e) {
+                        sp_put(sp_t[e], 1, 12, 11 + e);
+                        F(sp_t[e]).rec[0xE9] = static_cast<uint8_t>(ut);
+                    }
+                    for (int j = 0; j < 8; ++j) F(sp_c).rec[0x109 + j] = 0;
+                    if (pass) F(sp_c).rec[0x109 + 3] = static_cast<uint8_t>(L);          // the paladin
+                    else F(sp_c).rec[0x109] = static_cast<uint8_t>(L - 2);               // the cleric two levels lower
+                    F(sp_c).turned_undead = false;
+                    sp_dice(1, roll, 100);
+                    int out[16];
+                    got[pass] = combat::turn_undead(fg->b, fg->t, sp_c, rng, out, 16) * 100;
+                    for (int e = 0; e < 3; ++e) got[pass] += F(sp_t[e]).up() ? (F(sp_t[e]).fleeing ? 1 : 0) : 10;
+                }
+                if (got[0] != got[1]) {
+                    snprintf(w, sizeof w, "Turn Undead: a paladin of %d against undead type %d (d20 %d) as a cleric of %d", L, ut, roll, L - 2);
+                    expect(P, w, false, "%d, the cleric's %d", got[1], got[0]);
+                }
+            }
+    expect(P, "Turn Undead: a paladin of 3rd / 5th / 8th turns as a cleric of 1st / 3rd / 6th (4 undead types x 8 rolls)", true);
+    // A cleric's own turning is what it was
+    {
+        int got[2] = {0, 0};
+        for (int pass = 0; pass < 2; ++pass) {
+            if (!sp_new_fight() || !sp_pick()) return;
+            palrang_on(pass != 0);
+            sp_put(sp_c, 0, 10, 12);
+            for (int e = 0; e < 3; ++e) {
+                sp_put(sp_t[e], 1, 12, 11 + e);
+                F(sp_t[e]).rec[0xE9] = 2;
+            }
+            for (int j = 0; j < 8; ++j) F(sp_c).rec[0x109 + j] = 0;
+            F(sp_c).rec[0x109] = 4;
+            F(sp_c).turned_undead = false;
+            sp_dice(1, 11, 100);
+            int out[16];
+            got[pass] = combat::turn_undead(fg->b, fg->t, sp_c, rng, out, 16);
+        }
+        expect(P, "Turn Undead: a cleric's turning the same with the switch on and off", got[0] == got[1], "%d / %d", got[1], got[0]);
+    }
+    palrang_on(false);
+    palrang_tables();
+    expect(P, "paladins / rangers OFF again: a human's classes the original's four", list(7) == " 0 2 5 6", "%s", list(7).c_str());
+}
+#endif
+
 } // namespace bpool
 
 static void behave_pool()
@@ -1480,5 +1865,6 @@ static void behave_pool()
     if (want("spells")) spells_in_fights();
     if (want("fights")) fights();
     if (want("items")) items_and_stats();
+    if (want("palrang")) palrang();
 #endif
 }

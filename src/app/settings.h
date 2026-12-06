@@ -57,6 +57,8 @@ struct Settings {
     uint8_t saved_weak_enemies = 0;
     uint8_t stacked_ac = 0;       // the Stacked AC Bonuses cheat (CYD_STACKED_AC; Tom, 2026-11-30): off unless turned on
     uint8_t saved_stacked_ac = 0;
+    uint8_t pool_classes = 0;     // Paladins and Rangers in Pool of Radiance (CYD_POOL_CLASSES; Tom, 2026-12-06): off unless turned on
+    uint8_t saved_pool_classes = 0;
 };
 
 // The Volume key (Tom, 2026-10-24): 0-100% in 5% steps, kept in the 0-255

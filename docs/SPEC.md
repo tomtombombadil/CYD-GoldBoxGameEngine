@@ -3042,6 +3042,38 @@ a PC, PortMaster handhelds):
     cloud goes west; south - north; level - east / south as the originals). The originals
     always lay it east and south of the aimed square. The computer's casters the same.
     Off: the originals'.
+  - `CYD_POOL_CLASSES` **Paladins & Rangers** (Tom, 2026-12-06: "add the Paladin and Ranger
+    classes to Pool of Radiance ... an Enhancement ... a toggle ... off by default"), an
+    Enhancement (`rules::kEnhPoolClasses`, not in `kEnhAll`), **OFF by default**, off under
+    Original Games. PoolRad's program has the two classes' names, to-hit rows, saves, hit
+    dice (a ranger's 2d8), ages and money dice, but offers neither and has no experience
+    for them. On: Create New Character offers a human Paladin and Ranger (Curse's order:
+    Cleric, Fighter, Magic-User, Thief, Paladin, Ranger) and a half-elf the Ranger (after
+    its Thief; its age the half-elf fighter's - the program has none). What the tables lack
+    is put into the loaded copy (`classes::Tables::pool_extra`), as Curse has it and the
+    Player's Handbook gives it (pp.22-25): least abilities (paladin Str 12 Int 9 Wis 13
+    Con 9 Cha 17; ranger Str 13 Int 13 Wis 14 Con 14), the ranger's three good alignments,
+    experience for levels 2-8 (Paladins Table I, Rangers Table I) and none past 8th (its
+    fighter's last level), the paladin's saves 2 better than the fighter's, the ranger's
+    class bit the paladin's (Curse's - no PoolRad item names the ranger's own bit). Rules:
+    the fighter's Constitution bonus for both, a 1st-level ranger's two dice each with it;
+    3 attacks in 2 rounds from a paladin's 7th and a ranger's 8th; a new paladin has
+    Protection from Evil for good (its effect 0x08), Heal (2 hit points a level, once a
+    day) and Cure (a disease a week per five levels) on View - the words the engine's own,
+    the day / week kept as effects 0x8C / 0x8D (Curse's numbers; PoolRad's last is 0x8B),
+    the cures used counted in the week's effect (PoolRad's record has no place for
+    Curse's 0x191); Turn Undead from 3rd level as a cleric two levels lower
+    (`combat::pool_paladins`); a ranger's level in damage in melee against the giant class
+    (`combat::pool_giant_class`: PoolRad's monsters have no class bits, so by name - the
+    program's own foe names, a first word KOBOLD GOBLIN HOBGOBLIN ORC GNOLL BUGBEAR OGRE
+    TROLL ETTIN, or a last word GIANT; no effect in the record). The party's rules as
+    Curse's (a paladin and evil never together, three rangers at most), in the engine's
+    words. A paladin or ranger brought into Curse by the engine's Add Character gets
+    Curse's own paladin / ranger effects there. **Turned on, the key says** that such
+    saves will likely not work in the original game and the characters might not import
+    into Curse outside the engine. Not done (Curse doesn't either): detect evil, immunity
+    to disease, the ranger's surprise and tracking. Checks: `behave pool` ONLY=palrang
+    (162), host `test_pool_classes`.
   - `CYD_COMPANION_VIEWS` (Tom, 2026-11-01): the Enhanced Map/Party Display panel's views
     (section 4). 480x320: a tap on the panel cycles **Map -> Party ->
     Battle** (Battle only in a fight); a fight starts on Battle and the

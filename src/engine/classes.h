@@ -143,6 +143,9 @@ constexpr int kKrynnRace = 100;
 // game's tables are)
 // The Game Fix kFixSPal15 on (rules::fix - here so this header needs no rules.h)
 bool fix_spal15();
+// The Enhancement Paladins and Rangers on (rules::enh(kEnhPoolClasses)): Pool of Radiance's tables get what
+// the two classes lack as they load (Tables::set / adopt - pool_extra below) and its rules take them in
+bool pool_classes();
 
 class Tables {
 public:
@@ -325,6 +328,12 @@ public:
     int  spell_code(int spell) const { return u8(spell_row(spell)); }     // (the game's own class code)
 
 private:
+    void poke(uint16_t ds, uint8_t v)
+    {
+        if (data_ && ds >= lay.lo && ds < lay.hi) data_[ds - lay.lo] = v;
+        else if (ds >= lay.lo2 && ds < lay.hi2) data2_[ds - lay.lo2] = v;
+    }
+    void pool_extra();                 // (Paladins and Rangers: classes.cpp)
     uint8_t* data_ = nullptr;          // lay.hi - lay.lo bytes
     uint8_t  data2_[32] = {};
 };

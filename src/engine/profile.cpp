@@ -1613,6 +1613,7 @@ constexpr combat::Facts kPoolFacts = [] {
                     {0x06, 0, 0, 0x59, 0x38, 0, 0x03, 0x48},
                     0, true, 0x32, true, true};
     f.face_n = 2;                       // (its attack set-up: received < 3 - GAME.OVR 0x1408D)
+    f.race.pool_ranger = true;          // (Paladins and Rangers: no effect of its own for the ranger's giants)
     f.mon.half_fire = 0x5D;
     f.mon.shuns = 0x7E;
     f.mon.half_elec = 0x72;
@@ -3044,7 +3045,8 @@ const Profile kProfiles[] = {
                 {0x31FA, 0x43DB, 0x31FA, 68, 0x3C7C, 0x5D6, 0x5DE, 0, 0x3CF3, 0x3D3B, 0x3D4E, 0x3DA3, 0x3E17,
                  0x3E5B, 0x3F31, 0x3F81, 0x3FE7, 0x40A3, 0x426E, true, 0x4263, 0x5D6, 0x5E6},
                 0x08B6, 0x08BE, 0x3CF6,
-                0x61, 0x1A, 0x2F, 0x12, 0x30, 0x6B, 0x7C, 0, 0,
+                // (prot_evil 0x08: its Protection from Evil - a paladin's, with Paladins and Rangers on)
+                0x61, 0x1A, 0x2F, 0x12, 0x30, 0x6B, 0x7C, 0x08, 0,
                 {0x0B, 0x12, 0x13, 0x15}, 0, {0, 0}, 0, 0,
                 0x19E70, 0x19E7E, 0x19E8A, 0x19E95, kP | 0x37E1, 0x19EC4, 0x19EDA, 0, 0,
                 {0, 0, 0, 0}, 0, 0, 0, 0, 0,

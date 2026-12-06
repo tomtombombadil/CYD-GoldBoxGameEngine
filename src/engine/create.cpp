@@ -217,7 +217,8 @@ int hp_roll(const party::Character& c, const classes::Tables& t, const Facts& f,
         if (t.lay.pool) {
             // Pool (create_facts.md 1.12): one roll of the class's dice every
             // level; at level 1 a roll under 2/3 of the die is raised to it
-            int v = d.roll(f.hp_dice[k], f.hp_count[k]);
+            // (its dice count is 1 for every class it offers; a ranger's 2 are its 1st level's alone)
+            int v = d.roll(f.hp_dice[k], lv > 1 ? 1 : f.hp_count[k]);
             const int least = f.hp_dice[k] * 2 / 3;
             if (lv == 1 && v < least) v = least;
             total += v;
@@ -372,7 +373,13 @@ int classes_for(const classes::Tables& t, int race, int* out, int cap)
     int n = t.u8(at);
     if (n > stride - 1) n = stride - 1;
     int k = 0;
-    for (int i = 0; i < n && k < cap; ++i) out[k++] = t.u8(static_cast<uint16_t>(at + 1 + i));
+    for (int i = 0; i < n && k < cap; ++i) {
+        out[k++] = t.u8(static_cast<uint16_t>(at + 1 + i));
+        // (Paladins and Rangers: a half-elf's Ranger after its Thief, where Curse has it - PoolRad's row
+        // of 11 is full, so it isn't in the table; PHB p.24: humans and half-elves)
+        if (t.lay.pool && !t.lay.queen && race == 4 && out[k - 1] == Thief && classes::pool_classes() && k < cap)
+            out[k++] = Ranger;
+    }
     return k;
 }
 
@@ -411,7 +418,7 @@ int con_hp_adj(const party::Character& c, const classes::Tables& t)
             if (t.lay.pool) v += k == Fighter ? (con > 16) + (con > 17) : 0;
             else if (k == Fighter || k == Paladin || k == Ranger)
                 v += con == 17 ? 1 : con == 18 ? 2 : con == 19 || con == 20 ? 3 : con >= 21 && con <= 23 ? 4 : con >= 24 ? 5 : 0;
-            adj += !t.lay.pool && k == Ranger && lv == 1 ? v * 2 : v;
+            adj += !t.lay.pool && k == Ranger && lv == 1 ? v * 2 : v;   // (PoolRad has no multi-class ranger)
         }
         return adj;
     }
@@ -421,6 +428,12 @@ int con_hp_adj(const party::Character& c, const classes::Tables& t)
         for (int k = 0; k <= classes::Monk; ++k)
             if (c.level(k) > 0) adj += con >= 0 && con < 26 ? kConHp[con] : 0;
         if (c.cls() == Fighter) adj += (con > 16) + (con > 17);
+        // (Paladins and Rangers: the fighter's more for the two fighter kinds, and a ranger's two dice
+        // at 1st level each with the figure - PHB p.24)
+        if (classes::pool_classes() && (c.cls() == Paladin || c.cls() == Ranger)) {
+            adj += (con > 16) + (con > 17);
+            if (c.cls() == Ranger && c.level(Ranger) == 1) adj *= 2;
+        }
         return adj;
     }
     for (int k = 0; k <= classes::Monk; ++k) {
@@ -828,7 +841,7 @@ int multi_hp(const party::Character& c, const classes::Tables& t, const Facts& f
         if (t.lay.pool) {
             // (Pool: one roll, a 1st level's at least 2/3 of the die; the
             // figure once, a fighter's more over 16 - create_facts.md 1.12 / 2.5)
-            roll = d.roll(f.hp_dice[k], f.hp_count[k]);
+            roll = d.roll(f.hp_dice[k], lv > 1 ? 1 : f.hp_count[k]);
             if (lv == 1 && roll < f.hp_dice[k] * 2 / 3) roll = f.hp_dice[k] * 2 / 3;
             cf = (con >= 0 && con < 26 ? kConHp[con] : 0) + (k == Fighter ? (con > 16) + (con > 17) : 0);
         } else if (lv < t.max_hit_dice(k)) {
@@ -1072,6 +1085,9 @@ void begin(party::Character& c, const classes::Tables& t, const Facts& f, Dice& 
     int base, count, sides;
     if (cls <= Monk) {
         age_entry(cls, &base, &count, &sides);
+        // (Paladins and Rangers: PoolRad has no age for a half-elf ranger - its fighter's)
+        if (t.lay.pool && !t.lay.queen && cls == Ranger && base == 0 && classes::pool_classes())
+            age_entry(Fighter, &base, &count, &sides);
         // (Darkness adds 10 years to a single class's - GAME.OVR 0x1528A)
         put16(r, kAge, d.roll(sides, count) + base + (t.lay.dk ? 10 : 0));
     } else {

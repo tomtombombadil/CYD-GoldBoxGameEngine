@@ -627,6 +627,14 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   plus over magic armour and adds every ring's (the originals and DMG p.130: none over magic armour, the better
   ring only). Armour against bracers stays the better (both are base AC); no game has an amulet of protection.
   Check: `behave features` K12 (PREPARE=1 - it uses the editor's catalogue).
+- **Paladins & Rangers in PoolRad** (Tom, 2026-12-06: "an Enhancement ... a toggle under the Enhancements for
+  PoolRad. When toggled on, it should present a message saying that their saves will likely NOT be compatible with
+  the original games and the characters might not import into Curse"; "off by default"): `CYD_POOL_CLASSES`,
+  `rules::kEnhPoolClasses` (NOT in `kEnhAll`), `Options::pool_classes`, `Settings::pool_classes`; the Enhancements
+  page's "Paladins & Rangers" key, whose turning on shows that message (viewer.cpp `pool_warn`; the port's
+  show_notice). What it does and where: SPEC 11. Reuse the other games' paladin / ranger code - never a second
+  implementation; PoolRad's own tables are changed only in the loaded copy (`classes::Tables::pool_extra`).
+  Check: `behave pool` ONLY=palrang.
 - Auto Join (Tom, 2026-11-16; `CYD_AUTO_JOIN`, Settings key, `comforts_off2`
   bit 32, on by default; SPEC 11): an item taken from a treasure joins a pile
   of the same its taker carries (Join's own test), needing no slot.

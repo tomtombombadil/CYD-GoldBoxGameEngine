@@ -1034,6 +1034,8 @@ int main(int argc, char** argv)
     // NOCAMPFIX=1: Pool's camp without Fix (the CYD_CAMP_FIX comfort off - the original's camp menu)
     if (getenv("NORACE") && !getenv("CREATE") && !getenv("TRAINTEST")) { play::Options o = play::opts; o.no_race_limits = true; play::set_options(o); }   // (any run: the Cheats' Disable Race Level Limits)
     if (getenv("NOCAMPFIX")) { play::Options o = play::opts; o.camp_fix = false; play::set_options(o); }
+    // POOLCLASSES=1: Paladins and Rangers in Pool of Radiance (the Enhancement, off by default)
+    if (getenv("POOLCLASSES")) { play::Options o = play::opts; o.pool_classes = true; play::set_options(o); }
     // SOUNDTEST=a-b: the game's own effects a to b, one after another, then out
     if (const char* st = getenv("SOUNDTEST")) {
         int a = 2, z = 14;
@@ -1154,7 +1156,8 @@ int main(int argc, char** argv)
             { char t[16]; snprintf(t, 16, "pick%d", stage); shot(t); }
             play::plist.index = 1 + atoi(q);
             while (*q && *q != ',') ++q; if (*q) ++q;
-            tap_word('S');
+            // (Pool: no Select word - a tap on the list's line picks it)
+            if (!tap_word('S')) play::tap((play::plist.col0 + 2) * 8 + 2, (play::plist.row0 + play::plist.index - play::plist.top) * 8 + 2, C);
         }
         for (int r = 0; r < 2; ++r) {
             const party::Character& ch = play::mk->ch;

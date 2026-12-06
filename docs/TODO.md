@@ -2152,6 +2152,13 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.268.0 Tom, 2026-12-05: Curse's travel map names its places (`play::map_labels`; SPEC "Curse's travel
       map: the places named") - the front ends draw every name at its mark. Tom asked whether the party's square
       blinks: the original's code does (coab's MapCursor, ovr027's wait loop) and the engine's as it.
+- [x] v0.271.0 **Paladins & Rangers in PoolRad** (Tom, 2026-12-06: an Enhancement, a toggle, off by default, a
+      message about the saves when it is turned on): SPEC 11 `CYD_POOL_CLASSES`. Checked: `behave pool` ONLY=palrang
+      (162 checks against the Player's Handbook pp.22-25 and Curse's tables; the whole PoolRad suite 591 with the
+      switch off); in the playsim by the game's own menus - a paladin, a human and a half-elf ranger created, added,
+      trained to 8th in the game's hall, View's Heal / Cure, a fourth ranger and evil-with-a-paladin refused, a fight,
+      saved and loaded, brought into Curse by Add Character; fightfuzz / monkey under the sanitizers with them in
+      the party.
 - [x] v0.270.0 GOG's Linux and Mac releases (Tom, 2026-12-06: a Linux player's art not found): their game folders,
       icons (support/icon.png, app.icns) and PDFs found, Clean Up keeps the icons (SPEC "GOG's Linux and Mac").
 - [ ] PortMaster / Android: the port's own icon and PDF search (art.cpp find_icon, jour.cpp documents) wants the same

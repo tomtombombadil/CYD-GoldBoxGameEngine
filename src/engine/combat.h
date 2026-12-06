@@ -637,6 +637,9 @@ struct Facts {
         // the dwarves' Constitution bonus with poison too (Darkness's /
         // Treasures' 0x5E: saves of type 0, 2, 4 - GAME.OVR 0x1CABA / 0x227D8)
         uint8_t con_save_p = 0;
+        // Pool of Radiance with Paladins and Rangers on: the ranger's bonus by its ranger level alone
+        // (the program has no effect for it, and a number of our own would mean nothing to the original)
+        bool    pool_ranger = false;
     } race{};
     ItemFx  items;
     // Berserk (the Berserker sword's effect, the listing's spl_berzerk): at
@@ -2037,6 +2040,8 @@ Morale morale(Battle& b, const Tables& t, int i);
 // flees) or destroys (0 or below; a few more may go). Out: the fighters
 // turned (+1000 when destroyed); how many.
 int turn_undead(Battle& b, const Tables& t, int cleric, create::Dice& d, int* out, int cap);
+// Pool of Radiance with Paladins and Rangers on: `r` is of the ranger's giant class (by its name)
+bool pool_giant_class(const Battle& b, const Rec& r);
 // Turn is offered to fighter f (the game's rule: Tables::turn_rule / 11
 // columns - Darkness's)
 bool can_turn(const Battle& b, const Tables& t, const Fighter& f);

@@ -189,6 +189,21 @@
 #define CYD_CLOUD_NEAR 1
 #endif
 
+// Paladins and Rangers in Pool of Radiance (Tom, 2026-12-06): the game's program
+// has the two classes' names, to-hit rows, saves, hit dice, ages and money but
+// never offers them. With the switch on (an Enhancement, rules::kEnhPoolClasses;
+// OFF by default, off under Original Games) Create New Character offers humans
+// both and half-elves the Ranger, with what the tables lack put in as Curse
+// has it and the Player's Handbook gives it (pp.22-25): experience to 8th
+// level, the paladin's saves, Protection from Evil, Heal, Cure and Turn Undead,
+// the ranger's giant-class damage. Turned on, the key says that such saves
+// will likely not work in the original game. Where: classes.cpp
+// Tables::pool_extra, create.cpp, combat.cpp (pool_paladins, pool_ranger),
+// play.cpp (paladin_heal_fx / paladin_cures), viewer.cpp (the key). SPEC 11.
+#ifndef CYD_POOL_CLASSES
+#define CYD_POOL_CLASSES 1
+#endif
+
 // The Companion panel's views (Tom, 2026-11-01): on 480x320 a tap on the
 // panel beside the game cycles Map -> Party -> (in a fight) Battle. Party:
 // each member's combat icon, name, hit points now / most with a bar (green,

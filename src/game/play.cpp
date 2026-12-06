@@ -3058,7 +3058,8 @@ void apply_enh()
     rules::set_enh(static_cast<uint8_t>((opts.coin_exchange ? rules::kEnhCoins : 0) | (opts.oil_burns ? rules::kEnhOil : 0) |
                                         (opts.thrown_str ? rules::kEnhThrownStr : 0) |
                                         (opts.scroll_bundles ? rules::kEnhBundles : 0) |
-                                        (opts.cloud_near ? rules::kEnhCloudNear : 0)));
+                                        (opts.cloud_near ? rules::kEnhCloudNear : 0) |
+                                        (opts.pool_classes ? rules::kEnhPoolClasses : 0)));
     const auto& pi = d->prof->items;
     if (pi.own_bundle_word)
         // (the Dark Queen: its own bundles always work - its program has them; Join makes them only with
@@ -3782,18 +3783,42 @@ bool any_memorized(const party::Character& ch)
     return false;
 }
 bool in_fight();
+// The paladin's effects: Heal's day and Cure's week (profile::view_facts). Pool of Radiance has neither
+// (no paladins) - with Paladins and Rangers on they are Curse's two numbers, which Pool's program has no
+// effect at (its last is 0x8B)
+bool pool_extra() { return pool_files() && rules::enh(rules::kEnhPoolClasses); }
+uint8_t paladin_heal_fx()
+{
+    const uint8_t fx = profile::view_facts(d->prof->game).paladin_heal;
+    return !fx && pool_extra() ? 0x8C : fx;
+}
+uint8_t paladin_cure_fx()
+{
+    const uint8_t fx = profile::view_facts(d->prof->game).paladin_cure;
+    return !fx && pool_extra() ? 0x8D : fx;
+}
+// The cures a paladin has left this week: the record's 0x191 - Pool's record has no place for it, so
+// there the week's effect counts the cures used (its data; none running: none used)
+int paladin_cures(const party::Character& ch)
+{
+    if (!pool_files()) return ch.rec[0x191];
+    const int most = (ch.level(3) - 1) / 5 + 1;
+    const int at = spells::find_affect(ch, paladin_cure_fx());
+    const int left = most - (at >= 0 ? ch.affects[at][3] : 0);
+    return left > 0 ? left : 0;
+}
 bool can_paladin(const party::Character& ch, uint8_t fx, int word)
 {
     return fx && vword(word)[0] && ch.level(3) > 0 && !in_fight() && ch.health() == party::Okay && !new_char;
 }
 bool can_heal(const party::Character& ch)
 {
-    const uint8_t fx = profile::view_facts(d->prof->game).paladin_heal;
+    const uint8_t fx = paladin_heal_fx();
     return can_paladin(ch, fx, profile::kVwHeal) && !ch.has_affect(fx);
 }
 bool can_cure(const party::Character& ch)
 {
-    return can_paladin(ch, profile::view_facts(d->prof->game).paladin_cure, profile::kVwCure) && ch.rec[0x191] > 0;
+    return can_paladin(ch, paladin_cure_fx(), profile::kVwCure) && paladin_cures(ch) > 0;
 }
 void view_keys(const party::Character& ch, char* keys, size_t cap)
 {
@@ -8376,6 +8401,16 @@ bool load_pool_guy(int i, party::Character& ch)
             s.close();
         }
     }
+    // A paladin or a ranger from Pool of Radiance (the engine's Paladins and Rangers - the original has
+    // none): what this game's own new paladin / ranger starts with - the cures of the week, Protection
+    // from Evil, the ranger's giants - so it is a whole one here
+    const auto& pc = d->prof->create;
+    if (ch.level(classes::Paladin) > 0) {
+        ch.rec[0x191] = static_cast<uint8_t>((ch.level(classes::Paladin) - 1) / 5 + 1);
+        if (pc.prot_evil && !ch.has_affect(pc.prot_evil)) spells::add_affect(ch, pc.prot_evil, 0, 0xFF, false);
+    }
+    if (ch.level(classes::Ranger) > 0 && pc.ranger_giant && !ch.has_affect(pc.ranger_giant))
+        spells::add_affect(ch, pc.ranger_giant, 0, 0xFF, false);
     return true;
 }
 
@@ -10075,8 +10110,13 @@ void paladin_cure(int to, pic::Canvas& c)
     for (uint8_t dz : d->prof->cures.disease)
         if (dz) rules::remove_affects(tg, dz);
     if (me.rec[0x191] > 0) --me.rec[0x191];
-    const uint8_t fx = profile::view_facts(d->prof->game).paladin_cure;
+    const uint8_t fx = paladin_cure_fx();
     if (!me.has_affect(fx)) spells::add_affect(me, fx, 0x2760, 0, true);
+    if (pool_files()) {
+        // (Pool: the week's effect counts the cures used - paladin_cures)
+        const int at = spells::find_affect(me, fx);
+        if (at >= 0 && me.affects[at][3] < 0xFF) ++me.affects[at][3];
+    }
     if (names) rules::recalc(tg, *names, d->facts);
     char nm[20], t[48];
     tg.name(nm, sizeof nm);
@@ -10129,7 +10169,7 @@ void view_who_tap(int x, int y, pic::Canvas& c)
     if (view_act == 'H') {
         // Twice the paladin level, once a day (coab's PaladinHeal)
         const bool better = rules::heal(tg, me.level(3) * 2);
-        spells::add_affect(me, profile::view_facts(d->prof->game).paladin_heal, 1440, 0, false);
+        spells::add_affect(me, paladin_heal_fx(), 1440, 0, false);
         snprintf(t, sizeof t, "%s%s", nm, vword(better ? profile::kVwFeelsBetter : profile::kVwUnaffected));
         back_to_view(c);
         note(c, t);
@@ -11976,7 +12016,7 @@ void rest_tap(int x, int y, pic::Canvas& c)
         if (rest.left <= 0) break;
         rest.running = true;
         magic::begin(rest.r);
-        rest.r.paladin_cure = profile::view_facts(d->prof->game).paladin_cure;
+        rest.r.paladin_cure = paladin_cure_fx();
         clear_menu_line(c);
         draw_rest_time(c);
         break;
@@ -12192,7 +12232,7 @@ bool gw_fix_round(pic::Canvas& c, int round)
     dirty_rows(17, 22);
     rest.running = true;
     magic::begin(rest.r);
-    rest.r.paladin_cure = profile::view_facts(d->prof->game).paladin_cure;
+    rest.r.paladin_cure = paladin_cure_fx();
     clear_menu_line(c);
     draw_rest_time(c);
     return true;
@@ -12243,7 +12283,7 @@ void fix_party(pic::Canvas& c)
     dirty_rows(17, 22);
     rest.running = true;
     magic::begin(rest.r);
-    rest.r.paladin_cure = profile::view_facts(d->prof->game).paladin_cure;
+    rest.r.paladin_cure = paladin_cure_fx();
     clear_menu_line(c);
     draw_rest_time(c);
 }
@@ -15348,6 +15388,17 @@ __attribute__((noinline)) void load_party_text(dax::ByteSource& exe, const exepa
             const profile::ViewFacts& vf = profile::view_facts(d->prof->game);
             for (int i = 0; i < profile::kViewWords; ++i)
                 if (vf.words[i]) text::read_pascal(src, vf.words[i], d->vw[i], sizeof d->vw[i]);
+            if (pool_files()) {
+                // (Paladins and Rangers: Pool's program has no words for a paladin's Heal and Cure -
+                // the engine's own, shown only to a paladin)
+                static const struct { int w; const char* s; } kOurs[] = {
+                    {profile::kVwHeal, "Heal "}, {profile::kVwCure, "Cure "}, {profile::kVwHealWhom, "Heal whom? "},
+                    {profile::kVwFeelsBetter, " feels better"}, {profile::kVwUnaffected, " is unaffected"},
+                    {profile::kVwCureWhom, "Cure whom? "}, {profile::kVwNotDiseased, "is not diseased"},
+                    {profile::kVwCureAnyway, "cure anyway: "}, {profile::kVwIsCured, " is cured"}};
+                for (const auto& o : kOurs)
+                    if (!d->vw[o.w][0]) strlcpy(d->vw[o.w], o.s, sizeof d->vw[o.w]);
+            }
             if (vf.menu) {
                 // Darkness: "Items Spells Trade Deposit Drop Lay Cure Exit" - words
                 // 2-7 are Spells ... Cure (each with its space, as the others)
@@ -15461,6 +15512,12 @@ __attribute__((noinline)) void load_party_text(dax::ByteSource& exe, const exepa
             for (int i = 0; i < Data::kRosterWords; ++i)
                 if (at[i]) text::read_pascal(rsrc, at[i], d->roster[i], sizeof d->roster[i]);
         if (!d->roster[Data::kYesNo][0]) strcpy(d->roster[Data::kYesNo], "Yes No");
+        if (pool_files()) {
+            // (Paladins and Rangers: the party's rules in the engine's own words - Pool's program has none)
+            if (!d->roster[Data::kPaladinEvil][0]) strlcpy(d->roster[Data::kPaladinEvil], "A paladin will not join evil.", sizeof d->roster[0]);
+            if (!d->roster[Data::kRangers][0]) strlcpy(d->roster[Data::kRangers], "Three rangers are the most.", sizeof d->roster[0]);
+            if (!d->roster[Data::kNoEvil][0]) strlcpy(d->roster[Data::kNoEvil], " will not travel with evil.", sizeof d->roster[0]);
+        }
         if (!d->roster[Data::kAdd][0]) strcpy(d->roster[Data::kAdd], "Add ");     // (Pool: "Add Exit")
         if (!d->roster[Data::kModify][0]) strcpy(d->roster[Data::kModify], "Modify: ");
         if (!d->roster[Data::kKeepExit][0]) strcpy(d->roster[Data::kKeepExit], "Keep Exit");
@@ -22495,7 +22552,7 @@ void effects_clock(int m, pic::Canvas& c)
                 cv = &c;
                 note(c, t);
             }
-            magic::tick_affects(pt->m[i], m, profile::view_facts(d->prof->game).paladin_cure);
+            magic::tick_affects(pt->m[i], m, paladin_cure_fx());
             if (pt->m[i].n_affects != before && names) {    // one ran out
                 rules::keep_hammer(pt->m[i], *names, d->facts);
                 rules::recalc(pt->m[i], *names, d->facts);

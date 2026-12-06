@@ -76,6 +76,7 @@ SetEntry set_help;              // the key whose help is up (set_help_on)
 extern const char* help_name;   // (a key of the pages' own - an AD&D 1E Rule, a Game Fix: its words)
 extern const char* help_body;
 bool     set_help_on = false;
+bool     pool_warn = false;      // the help up is Paladins and Rangers' warning (it was just turned on)
 const char* set_name(const SetEntry& e);
 const char* set_help_text(const SetEntry& e);
 ui::Rect game_settings_area();
@@ -3535,7 +3536,7 @@ void tap_sounds(const ui::Tap& t)
 // One set for all games (settings.h comforts_off), on the one Settings
 // screen (below); a comfort compiled out (app/features.h) isn't listed.
 enum Comfort { kCFont, kCGallery, kCBigIcon, kCMoreGuys, kCPortrait, kCRolls, kCCampFix, kCCompanion, kCMaxHp, kCQuick,
-               kCJoin, kCSaveInfo, kCKeepMem, kCCoins, kCOil, kCAddInfo, kCNoRaceLimits, kCThrownStr, kCBundles, kCAutoId, kCWeak, kCStackAc, kCAreas, kCCloud, kComforts };
+               kCJoin, kCSaveInfo, kCKeepMem, kCCoins, kCOil, kCAddInfo, kCNoRaceLimits, kCThrownStr, kCBundles, kCAutoId, kCWeak, kCStackAc, kCAreas, kCCloud, kCPoolCls, kComforts };
 
 bool comfort_built(int c)
 {
@@ -3564,6 +3565,7 @@ bool comfort_built(int c)
     case kCBundles: return CYD_SCROLL_BUNDLES;
     case kCAreas: return CYD_AREA_PREVIEW;
     case kCCloud: return CYD_CLOUD_NEAR;
+    case kCPoolCls: return CYD_POOL_CLASSES;
     default: return true;
     }
 }
@@ -3577,7 +3579,7 @@ uint32_t comfort_bit(int c)
                                               static_cast<uint32_t>(kOff3ThrownStr) << 16,
                                               static_cast<uint32_t>(kOff3Bundles) << 16, 0, 0, 0,
                                               static_cast<uint32_t>(kOff3AreaPreview) << 16,
-                                              static_cast<uint32_t>(kOff3CloudNear) << 16};
+                                              static_cast<uint32_t>(kOff3CloudNear) << 16, 0};
     return kBits[c];
 }
 uint32_t comforts_off()
@@ -3599,6 +3601,7 @@ bool comfort_on(int c)
     if (c == kCAutoId) return cfg->auto_identify != 0;
     if (c == kCWeak) return cfg->weak_enemies != 0;
     if (c == kCStackAc) return cfg->stacked_ac != 0;
+    if (c == kCPoolCls) return cfg->pool_classes != 0;                     // (off unless chosen - Tom, 2026-12-06)
     if (c == kCMaxHp) return cfg->max_hp != 0;                             // (a cheat: off unless chosen - Tom)
     return !(comforts_off() & comfort_bit(c));
 }
@@ -3637,6 +3640,7 @@ void apply_options()
     o.scroll_bundles = comfort_on(kCBundles);
     o.area_preview = comfort_on(kCAreas);
     o.cloud_near = comfort_on(kCCloud);
+    o.pool_classes = comfort_on(kCPoolCls);
     o.adnd = adnd_on();
     play::set_side_panel(ui::large() && comfort_on(kCCompanion));     // (Save Slot Info: the party in the panel)
     o.font = comfort_on(kCFont) ? cfg->game_font : kFontGame;
@@ -3647,7 +3651,7 @@ void apply_options()
 int comfort_list(int* out)
 {
     static const uint8_t kOrder[] = {kCFont, kCRolls, kCAreas, kCCompanion, kCSaveInfo, kCAddInfo, kCJoin, kCKeepMem,
-                                     kCCampFix, kCCoins, kCOil, kCThrownStr, kCBundles, kCCloud, kCMoreGuys, kCPortrait, kCGallery, kCBigIcon};
+                                     kCCampFix, kCCoins, kCOil, kCThrownStr, kCBundles, kCCloud, kCPoolCls, kCMoreGuys, kCPortrait, kCGallery, kCBigIcon};
     int n = 0;
     for (uint8_t c : kOrder)
         if (comfort_built(c)) out[n++] = c;
@@ -3676,7 +3680,7 @@ const char* const kComfortNames[kComforts] = {"Game Font",       "Icon Gallery",
                                               "Keep Memorizing", "Coin Exchange",   "Flasks of Oil",
                                               "Character Info",  "No Race Limits",  "Thrown Strength", "Scroll Bundles",
                                               "Auto-Identify",   "Weak Enemies",    "Stacked AC Bonuses", "Spell Areas",
-                                              "Cloud Placement"};
+                                              "Cloud Placement", "Paladins & Rangers"};
 
 // What each option does (sentence case; Tom, v0.84.0)
 const char* comfort_help_text(int c)
@@ -3775,6 +3779,17 @@ const char* comfort_help_text(int c)
                "dagger, hand axe or spear when thrown. The AD&D 1st edition books give missiles no Strength (DMG "
                "p.64). Off: darts and javelins get none, and with the AD&D 1E Rules' Thrown Weapons neither does a "
                "thrown dagger, axe or spear (the originals give those their Strength).";
+    case kCPoolCls:
+        if (pool_warn)
+            return "Paladins and Rangers are now offered in Pool of Radiance. Saved games and characters with a "
+                   "paladin or a ranger will likely NOT work in the original game, and those characters might "
+                   "not import into Curse of the Azure Bonds outside this engine. Tap the key again to turn it off.";
+        return "Pool of Radiance only. Create New Character offers humans the Paladin and the Ranger (half-elves "
+               "the Ranger) - classes the game has names and tables for but never offers. As in Curse and the "
+               "1st edition books: a paladin's better saves, Protection from Evil, Heal and Cure on View, Turn "
+               "Undead from 3rd level; a ranger's two hit dice and extra damage against giant-kind; both to 8th "
+               "level. Saves with them will likely NOT work in the original game, and the characters might not "
+               "import into Curse outside this engine. Off (the default): as the original.";
     case kCCloud:
         return "Stinking Cloud (and Pools of Darkness's Blade Barrier) fills 2 x 2 squares. The square you aim at "
                "becomes the cloud's square nearest the caster, and the cloud spreads away from them - aim at the "
@@ -3910,6 +3925,7 @@ bool set_help_tap()
 {
     if (!set_help_on) return false;
     set_help_on = false;
+    pool_warn = false;
     return true;
 }
 
@@ -3937,6 +3953,8 @@ void toggle_comfort(int c)
         cfg->weak_enemies = !cfg->weak_enemies;
     } else if (c == kCStackAc) {
         cfg->stacked_ac = !cfg->stacked_ac;
+    } else if (c == kCPoolCls) {
+        cfg->pool_classes = !cfg->pool_classes;
     } else {
         set_comforts_off(comforts_off() ^ comfort_bit(c));
     }
@@ -3976,6 +3994,7 @@ void toggle_original()
         cfg->saved_auto_identify = cfg->auto_identify;
         cfg->saved_weak_enemies = cfg->weak_enemies;
         cfg->saved_stacked_ac = cfg->stacked_ac;
+        cfg->saved_pool_classes = cfg->pool_classes;
         cfg->saved_game_font = cfg->game_font;
         cfg->saved_large_icons = cfg->large_icons;
         uint32_t all = 0;
@@ -3988,6 +4007,7 @@ void toggle_original()
         cfg->auto_identify = 0;
         cfg->weak_enemies = 0;
         cfg->stacked_ac = 0;
+        cfg->pool_classes = 0;
         cfg->game_font = kFontGame;
         cfg->large_icons = 0;
         cfg->original = 1;
@@ -4003,6 +4023,7 @@ void toggle_original()
         cfg->auto_identify = cfg->saved_auto_identify;
         cfg->weak_enemies = cfg->saved_weak_enemies;
         cfg->stacked_ac = cfg->saved_stacked_ac;
+        cfg->pool_classes = cfg->saved_pool_classes;
         cfg->game_font = cfg->saved_game_font;
         cfg->large_icons = cfg->saved_large_icons;
         cfg->original = 0;
@@ -5367,7 +5388,15 @@ void tap_game_menu(const ui::Tap& t)
                 dirty = true;
                 return;
             }
-            if (se.comfort) toggle_comfort(se.id);
+            if (se.comfort) {
+                toggle_comfort(se.id);
+                if (se.id == kCPoolCls && cfg->pool_classes) {
+                    // (Tom, 2026-12-06: turned on, it says what it means for the saves)
+                    pool_warn = true;
+                    set_help = se;
+                    set_help_on = true;
+                }
+            }
             else if (!tap_board_item(se.id, set_has_help(se) ? comfort_key(cell) : cell, t.x)) return;
             dirty = true;
             return;

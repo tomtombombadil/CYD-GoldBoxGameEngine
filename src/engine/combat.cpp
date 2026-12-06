@@ -3206,6 +3206,10 @@ Attack attack(Battle& b, int a, int c, const items::Names* names, create::Dice& 
             if (b.fx && hasx(at, b.fx->race.ranger_giant) && (tg.rec[0x14B] & 8) &&
                 (!b.fx->race.secret_flags || adjacent(b, a, c)))
                 dmg += at.rec[0x10D];
+            // (Pool of Radiance with Paladins and Rangers on: by its ranger level, in melee, the giant class by name)
+            if (b.fx && b.fx->race.pool_ranger && at.rec[0x10D] > 0 && classes::pool_classes() && adjacent(b, a, c) &&
+                pool_giant_class(b, tg.rec))
+                dmg += at.rec[0x10D];
             bool bane = false, bolt_bane = false;
             if (b.fx) {
                 const MonFx& m = b.fx->mon;
@@ -7411,6 +7415,45 @@ static int turn_undead_ck(Battle& b, const Tables& t, int cleric, create::Dice& 
     return n;
 }
 
+// Pool of Radiance with Paladins and Rangers on: a ranger's "giant class" (PHB p.24: bugbears, ettins,
+// giants, gnolls, goblins, hobgoblins, kobolds, ogres, ogre magi, orcs and trolls). Pool's monsters have
+// no class bits - its own race rules go by name (Tables::foe_names) - so: a name the program's table has
+// for the dwarves', gnomes' and giants' rules (rows 0-16, its named leaders among them) or the gnomes'
+// two, a name whose first word is one of the kinds, or whose last word is GIANT (a FIRE GIANT; not a
+// GIANT LIZARD)
+bool pool_giant_class(const Battle& b, const Rec& r)
+{
+    uint8_t rec[17];
+    r.read(rec, 0, 16);
+    const int n = rec[0];
+    if (n < 1 || n > 15) return false;
+    if (b.tables && b.tables->by_name) {
+        const Tables& tt = *b.tables;
+        for (int k = 0; k < 17; ++k)
+            if (tt.foe_names[k][0] && tt.foe_names[k][0] < 16 && !memcmp(rec, tt.foe_names[k], tt.foe_names[k][0] + 1))
+                return true;
+        for (const uint8_t* nm : tt.dodge_names)
+            if (nm[0] && nm[0] < 16 && !memcmp(rec, nm, nm[0] + 1)) return true;
+    }
+    char nm[16];
+    memcpy(nm, rec + 1, static_cast<size_t>(n));
+    nm[n] = 0;
+    for (char* q = nm; *q; ++q)
+        if (*q >= 'a' && *q <= 'z') *q = static_cast<char>(*q - 32);
+    const char* sp = strchr(nm, ' ');
+    const size_t first = sp ? static_cast<size_t>(sp - nm) : strlen(nm);
+    static const char* const kKinds[] = {"KOBOLD", "GOBLIN", "HOBGOBLIN", "ORC", "GNOLL", "BUGBEAR", "OGRE", "TROLL", "ETTIN"};
+    for (const char* k : kKinds)
+        if (strlen(k) == first && !memcmp(nm, k, first)) return true;
+    const char* last = strrchr(nm, ' ');
+    last = last ? last + 1 : nm;
+    return strcmp(last, "GIANT") == 0;
+}
+
+// Pool of Radiance with Paladins and Rangers on: a paladin of 3rd level and over turns undead as a cleric
+// two levels lower (PHB p.22, 7) - Gateway's rule; the program's own Turn knows clerics alone
+static bool pool_paladins(const Battle& b) { return b.fx && b.fx->race.pool_ranger && classes::pool_classes(); }
+
 bool can_turn(const Battle& b, const Tables& t, const Fighter& f)
 {
     if (!t.turn_known) return false;
@@ -7428,7 +7471,8 @@ bool can_turn(const Battle& b, const Tables& t, const Fighter& f)
         return (f.rec[0x109] > 0 || (f.rec[0x111] > 0 && past)) && f.undead_turns < b.undead_loaded;
     }
     case 1: return (skill_level(f.rec, 0) > 0 || skill_level(f.rec, 3) > 2) && !f.turned_undead;  // (Gateway GAME.OVR 0xC3A9)
-    default: return skill_level(f.rec, 0) > 0 && !f.turned_undead;    // (Curse: coab's menu, SkillLevel(Cleric))
+    default:                                                          // (Curse: coab's menu, SkillLevel(Cleric))
+        return (skill_level(f.rec, 0) > 0 || (pool_paladins(b) && skill_level(f.rec, 3) > 2)) && !f.turned_undead;
     }
 }
 
@@ -7447,8 +7491,9 @@ int turn_undead(Battle& b, const Tables& t, int cleric, create::Dice& d, int* ou
     // original's; Game Fixes: the skill level's), 9-13 the ninth, else the
     // tenth (Gateway: none at 0)
     int lv = skill_level(me.rec, 0);
-    if (t.turn_rule == 1 && skill_level(me.rec, 3) - 2 > lv) lv = skill_level(me.rec, 3) - 2;
-    const int col = lv >= 1 && lv <= 8 ? (t.turn_rule == 1 || rules::fix(rules::kFixCFormer) ? lv : me.rec[0x109]) : lv >= 9 && lv <= 13 ? 9 : 10;
+    const bool pal = pool_paladins(b) && skill_level(me.rec, 3) - 2 > lv;
+    if ((t.turn_rule == 1 || pal) && skill_level(me.rec, 3) - 2 > lv) lv = skill_level(me.rec, 3) - 2;
+    const int col = lv >= 1 && lv <= 8 ? (t.turn_rule == 1 || pal || rules::fix(rules::kFixCFormer) ? lv : me.rec[0x109]) : lv >= 9 && lv <= 13 ? 9 : 10;
     int count = d.roll(12, 1);
     const int roll = d.roll(20, 1);
     int extra = 6, n = 0;
