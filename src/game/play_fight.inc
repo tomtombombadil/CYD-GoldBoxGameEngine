@@ -821,6 +821,9 @@ struct Fx {
 // sweep's fx_check.inc: the waits against the originals' rules, the order
 // of an attack's frames; `wait` the ms set, `n` a skull frame's squares
 // drawn / a sweep's blow number). Board builds have none of it.
+// The swing before a blow's messages: the originals' Delay(100) (Curse GAME.OVR
+// 0x14E59, PoolRad 0x14132, Secret 0x1670B, Darkness 0x20013, the same in the others)
+constexpr uint32_t kAttackPauseMs = 100;
 enum class FxEv : uint8_t { Page, Frame, PageWait, AttackPause, FieldBack, SweepBlow, Quick, RollsClear };
 #ifdef CYD_TEST_HOOKS
 void (*g_fx_hook)(FxEv ev, uint32_t wait, int n) = nullptr;
@@ -927,6 +930,7 @@ struct Fight {
     int      cur = -1;
     uint32_t until = 0;
     bool     attack_pause = false;      // an attack's frame drawn: its 100 ms before the pages
+    uint32_t sound_hold = 0;            // a page's sound: nothing goes on until it has played (this time at most)
     Page     page[kPages];
     int      pages = 0, at = 0;
     char     ptext[kPageText];          // the pages' lines, one after another
@@ -2399,9 +2403,18 @@ bool fx_step(pic::Canvas& c)
 }
 
 // Starts a page's picture (its sound first); false: nothing to show
+// A page's sound heard out before the next page, blow or one a spell takes
+// (Tom, 2026-12-05: "each one completes before the next is even rolled" -
+// at speed 0 the next sound cut it off; 3 s at most)
+void heard_sound(int id)
+{
+    sfx(id);
+    fg->sound_hold = plat::now_ms() + 3000;
+}
+
 bool fx_begin(pic::Canvas& c, const Fx& e)
 {
-    if (e.sound) sfx(e.sound);
+    if (e.sound) heard_sound(e.sound);
     if (e.kind == Fx::None) return false;
     if (e.kind == Fx::Redraw) {
         draw_field(c);
@@ -2549,7 +2562,7 @@ void show_page(pic::Canvas& c)
     const Page& p = fg->page[fg->at++];
     if (log_pages) plat::log("[page %u] %s %s %s\n", static_cast<unsigned>(plat::now_ms()), p.lines > 0 ? page_line(p, 0) : "", p.lines > 1 ? page_line(p, 1) : "",
                                  p.lines > 2 ? page_line(p, 2) : "");
-    if (p.sound) sfx(p.sound);
+    if (p.sound) heard_sound(p.sound);
     if (p.weapon) {
         // Kalistes' blow (GAME.OVR 0x1D924): the weapon and "+4" in the
         // attacker's weapon rows - the window 23-38 x 7-9 cleared, colour 10
@@ -2677,13 +2690,12 @@ void say(pic::Canvas& c, FSt next)
     fg->st = FSt::Pages;
     fg->at = 0;
     if (menu_on) clear_menu_line(c);
-    // (the attack's frame: the originals' Delay(100) whatever the speed;
-    // ours 10 ms + 10 ms a speed step, 100 at 9 - Tom, 2026-11-06, SPEC 12)
+    // (the attack's frame: the originals' Delay(100) whatever the speed - Tom,
+    // 2026-12-05: the swing seen before each blow is rolled, every blow; it was
+    // 10 ms + 10 a speed step since 2026-11-06, unseen at speed 0)
     if (fg->pages && fg->attack_pause) {
-        int speed = vm ? vm->get(0x4BFC) & 0xFF : 0;
-        if (speed > 9) speed = 9;
-        fg->until = plat::now_ms() + 10 + 10 * speed;          // (the first page after it: fight_tick)
-        CYD_TEST_FX(AttackPause, 10 + 10 * speed, 0);
+        fg->until = plat::now_ms() + kAttackPauseMs;           // (the first page after it: fight_tick)
+        CYD_TEST_FX(AttackPause, kAttackPauseMs, 0);
     }
     else if (fg->pages) show_page(c);
     else fg->until = 1;
@@ -3726,14 +3738,14 @@ void melee(pic::Canvas& c, int a, int t)
     f.swept = true;
     plat::log("[play] fighter %d sweeps %d\n", a, n);
     add_page(a, fw(profile::kSweeps));
-    // (one blow now; the others each after the pages before it - the
-    // original's order: hit, fall, skull, the icon gone, then the next -
-    // Tom, 2026-11-06)
+    // (the blows each after the pages before it - "sweeps" first, then the
+    // first blow's swing: the original in DOSBox, 2026-12-05 - the
+    // original's order: swing, hit, fall, skull, the icon gone, then the next -
+    // Tom, 2026-11-06 / 2026-12-05)
     fg->sweep_by = static_cast<int8_t>(a);
     fg->sweep_n = static_cast<uint8_t>(n);
     fg->sweep_at = 0;
     for (int k = 0; k < n; ++k) fg->sweep_t[k] = static_cast<int8_t>(sw[k]);
-    sweep_next(c);
 }
 
 // A sweep's next blow, at the next one still standing; false: the sweep
@@ -6871,6 +6883,13 @@ void fight_tick(uint32_t now, pic::Canvas& c)
                 page_fx(c);
             }
             break;
+        }
+        if (fg->sound_hold) {
+            if (sfx_busy() && static_cast<int32_t>(now - fg->sound_hold) < 0) {
+                fg->until = now + 10;
+                break;
+            }
+            fg->sound_hold = 0;
         }
         if (fg->at < fg->pages) {
             show_page(c);

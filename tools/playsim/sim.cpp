@@ -33,8 +33,27 @@ void heapprof_window(size_t*, size_t*, size_t*) __attribute__((weak));
 // keeps them all in one WAV to listen to; SOUNDLOG prints them)
 static std::vector<uint8_t> g_wav;
 static int g_sounds = 0;
+// REALTIME=1: the output runs as the board's does - a filler kept and fed as the
+// game clock goes on (rt_audio, each fight tick), audio_running() true while it
+// sounds (or is held) - so a fight's pace with its sounds is the board's
+static AudioFill g_rt_fill = nullptr;
+static void* g_rt_ctx = nullptr;
+static bool g_rt_held = false;
+static uint32_t g_rt_at = 0;
+extern uint32_t g_now;
+static void rt_audio()
+{
+    if (!g_rt_fill) { g_rt_at = g_now; return; }
+    uint8_t b[512];
+    uint32_t n = (g_now - g_rt_at) * (uint32_t)kAudioHz / 1000;
+    g_rt_at = g_now;
+    bool more = true;
+    while (n > 0 && more) { const int k = n > 512 ? 512 : (int)n; more = g_rt_fill(b, k, g_rt_ctx); n -= k; }
+    if (!more && !g_rt_held) g_rt_fill = nullptr;
+}
 void audio_play(AudioFill fill, void* ctx)
 {
+    if (getenv("REALTIME")) { if (!g_rt_fill) { g_rt_fill = fill; g_rt_ctx = ctx; g_rt_at = g_now; } ++g_sounds; return; }
     ++g_sounds;
     uint8_t b[512];
     int k = 0;
@@ -43,9 +62,10 @@ void audio_play(AudioFill fill, void* ctx)
     if (getenv("SOUNDLOG")) printf("  [audio] a sound: %d x 512 samples\n", k);
 }
 void audio_stop() {}
-bool audio_running() { return false; }
+bool audio_running() { return g_rt_fill != nullptr; }
 static bool g_held = false;             // (a fight's hold on the sound output: counted, nothing else)
-void audio_hold(bool on, AudioFill, void*) { if (on != g_held && getenv("SOUNDLOG")) printf("  [audio] hold %s\n", on ? "on" : "off"); g_held = on; }
+void audio_hold(bool on, AudioFill f, void* ctx) { if (on != g_held && getenv("SOUNDLOG")) printf("  [audio] hold %s\n", on ? "on" : "off"); g_held = on;
+    if (getenv("REALTIME")) { g_rt_held = on; if (on && f) { g_rt_fill = f; g_rt_ctx = ctx; g_rt_at = g_now; } } }
 bool audio_held() { return g_held; }
 void audio_prepare() {}
 static void save_wav()
@@ -674,6 +694,7 @@ static void run_fight()
             const uint32_t ftick = getenv("FTICK") ? (uint32_t)atoi(getenv("FTICK")) : 50;     // (FTICK=ms: the fight's tick)
             for (int k = 0; k < 200000 && (play::screen == play::Screen::Fight || play::screen == play::Screen::SpellList || play::screen == play::Screen::Items || (play::fg && play::screen == play::Screen::View)); ++k) {
                 g_now += ftick;
+                rt_audio();
                 play::tick(g_now, C); music_watch();
                 if (!play::fg) continue;
                 static int marked_round = -1;
@@ -682,6 +703,11 @@ static void run_fight()
                     char lab[32];
                     snprintf(lab, sizeof lab, "round %d", marked_round);
                     heap_mark(lab);
+                }
+                static bool speed_set = false;
+                if (!speed_set && getenv("FSPEED")) {      // FSPEED=n: the fight's game speed (0 fastest)
+                    speed_set = true;
+                    play::vm->set(0x4BFC, (uint16_t)atoi(getenv("FSPEED")));
                 }
                 static bool sweep_set = false;
                 if (!sweep_set && getenv("SWEEPSET")) {
@@ -772,7 +798,7 @@ static void run_fight()
                     continue;
                 }
                 static int pages_shot = 0;
-                if (play::fg->st == play::FSt::Pages && pages_shot < 150 && play::fg->until > g_now + 10) { char t[16]; snprintf(t, 16, "fpage%d", pages_shot++); shot(t); g_now = play::fg->until; }
+                if (!getenv("REALTIME") && play::fg->st == play::FSt::Pages && pages_shot < 150 && play::fg->until > g_now + 10) { char t[16]; snprintf(t, 16, "fpage%d", pages_shot++); shot(t); g_now = play::fg->until; }
                 if (play::fg->st == play::FSt::Aim) {
                     static int aims = 0;
                     if (aims++ < 3) { char t[16]; snprintf(t, 16, "faim%d", aims); shot(t); printf("  [aim: menu %s%s]\n", play::menu.prompt, play::menu.s); }

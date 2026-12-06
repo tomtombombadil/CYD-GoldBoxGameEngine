@@ -2814,6 +2814,21 @@ square); Next / Prev - the target's square nearest the caster, in sight
 first; an area spell centres on that square (before: always the monster's
 first square, out of reach or not).
 
+**Curse's travel map: the places named** (v0.268.0, Tom 2026-12-05: "it
+doesn't tell you which dot or square on the map is what"): `play::map_labels`
+gives each mark's name and centre while BIGPIC 0x79 is up and the party's
+square would show (the profile's `wild`; not after picture 0x50). The marks
+are the program's place numbers 0 - 13 (columns / rows DS 0x6D5A / 0x6D7A;
+14 - 31 are points on the roads, no mark): Tilverton, Shadowdale,
+Ashabenford, Dagger Falls, Standing Stones, Voonlar, Phlan, Teshwave,
+Essembra, Hap, Yulash, Hillsfar, Zhentil Keep, Myth Drannor - the names from
+the travel scripts (ECL1 blocks 80 and 81, "YOU ARE AT THE EDGE OF <place>":
+each block names the places it reaches and fills its other numbers with a
+neighbour's name; across the two each number has one real place). The
+front ends draw them (the CYD's screen: not drawn). The party's square
+blinks as the original's does (coab's MapCursor: drawn, then the picture
+put back, over and over while a menu waits).
+
 ## 10. Engine UI rules (carried over from CYD-Classic-Games)
 
 - Big targets, stylus taps (Tom uses a DS Lite stylus, firm presses). A tap acts
@@ -3510,9 +3525,17 @@ the game's Settings (As Original: all of them).
   the hour 0x4BC9 against 14; seen at 22:00) fired on a side-step away and
   their No / fight held the party back.
 - **Game speed** (Tom, 2026-11-06: fights sluggish at speed 0): no
-  longer ours - except the attack frame's pause before a blow's messages:
-  10 ms + 10 ms a speed step (100 ms at 9; the originals 100 ms always - Tom,
-  2026-11-06; kept, Tom 2026-11-10: don't put the 100 ms back) - speed 0 waits nothing, as the originals' Turbo Pascal
+  longer ours - the attack frame's pause before a blow's messages is the
+  originals' 100 ms always again (v0.268.1, Tom 2026-12-05: the swing seen
+  before every blow; 10 ms + 10 a speed step from 2026-11-06), and **a fight
+  page's sound is heard out before the next page** (hit, miss, burst, the
+  fall's death sound - 3 s at most; `heard_sound`, `sfx_busy`): Tom,
+  2026-12-05, a sweep / several blows / an area spell at speed 0 - "each one
+  completes before the next is even rolled"; the originals on a period PC
+  (DOSBox's own cycles) took that long drawing, the engine draws at once, so
+  the next sound cut each off and the kobolds went "all at once". A
+  sweep's "sweeps" page now comes before the first blow's swing (the
+  original in DOSBox). Otherwise speed 0 waits nothing, as the originals' Turbo Pascal
   Delay(speed x 100 ms; Pool x 225) (until v0.170.1 the engine waited 0
   as 4). A game starts at its program's own speed - 4, Pool 1 (each
   program's start-up / per-run reset; `start_speed`) - and a saved game

@@ -898,6 +898,12 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   from the Project's zips are all it needs (GOG's Linux builds are the
   same DOS games in DOSBox). Screenshots stay in scratch. Don't kill
   processes with `pkill -f` patterns that match the shell's own command.
+  **Timing questions: run DOSBox as GOG does** (`cycles=fixed 3000` -
+  GOG's confs say cycles=auto, which is 3,000 for these real-mode games);
+  faster cycles hide the originals' drawing time (2026-12-05). The engine's
+  own pace: the playsim's `REALTIME=1 FTICK=2` (the board's clock, the
+  sound output fed as it plays) - its default 50 ms steps with no sound
+  can't show a sound cut off or a page that flashes past.
 - **Screenshots of engine screens** (2026-11-09): the S3 QEMU builds draw
   into frame buffers (the 5.0"'s Panel_Double 320x240; the 4.0" qemus3's
   `boards/qemu_fb.hpp` 480x320 under CYD_QEMU only) and TAPS.TXT's `shot

@@ -139,7 +139,7 @@ void hook(play::FxEv ev, uint32_t wait, int n)
     if (ev == FxEv::Page) {
         if (pause_on) {
             ++seen["W2 attack pause"];
-            const uint32_t want = 10 + 10 * static_cast<uint32_t>(speed);
+            const uint32_t want = play::kAttackPauseMs;
             if (g_now - pause_at != want) {
                 snprintf(t, sizeof t, "the attack's pause %u ms, the rule %u", g_now - pause_at, want);
                 bad("W2", t);

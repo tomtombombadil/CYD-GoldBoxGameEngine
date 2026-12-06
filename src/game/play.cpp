@@ -598,9 +598,16 @@ const profile::Profile* lent_prof = nullptr;    // its facts once set up (nullpt
 uint16_t lent_rates[16] = {};                   // (Gateway: each effect's rate, from its program)
 sound::ClipPlayer* lclips = nullptr;            // (made with snd; kept for the session)
 
+// A sound still sounding (set as one starts on a running output, cleared by
+// the output when it has played): a fall's sound is heard out in a fight
+std::atomic<bool> sfx_sounding{false};
+bool sfx_busy() { return sfx_sounding.load(); }
+
 bool snd_fill(uint8_t* buf, int n, void* ctx)
 {
-    return static_cast<sound::Player*>(ctx)->render(buf, n, kAudioHz, snd_volume);
+    const bool more = static_cast<sound::Player*>(ctx)->render(buf, n, kAudioHz, snd_volume);
+    sfx_sounding.store(more);
+    return more;
 }
 
 // The older games' output: the Tandy / PC speaker sound and the lent
@@ -617,12 +624,15 @@ bool lent_fill(uint8_t* buf, int n, void*)
             buf[at + i] = static_cast<uint8_t>(v < 0 ? 0 : v > 255 ? 255 : v);
         }
     }
+    sfx_sounding.store(more);
     return more;
 }
 
 bool clip_fill(uint8_t* buf, int n, void* ctx)
 {
-    return static_cast<sound::ClipPlayer*>(ctx)->render(buf, n, kAudioHz, snd_volume);
+    const bool more = static_cast<sound::ClipPlayer*>(ctx)->render(buf, n, kAudioHz, snd_volume);
+    sfx_sounding.store(more);
+    return more;
 }
 
 // ---- Music (Tom, 2026-11-14; the Project's claude/music_facts.md): the
@@ -891,13 +901,19 @@ __attribute__((noinline)) bool play_lent(int v)
 bool hl();
 void sfx(int id, bool game = false)
 {
-    if (!sound_on()) return;
+    if (!sound_on()) {
+        sfx_sounding.store(false);
+        return;
+    }
     // (the Dark Queen's step: 14 / 15 on the game byte 0x39's grounds 3 / 6 - res 0x12652)
     const bool q_step = hl() && !game && id == sound::kStep;
     if (clips && !game) id = id >= 0 && id < 16 ? d->prof->clips.ids[id] : 0;
     if (q_step && d->gs.area1[0x39] == 3) id = 14;
     else if (q_step && d->gs.area1[0x39] == 6) id = 15;
-    if (clips && !id) return;
+    if (clips && !id) {
+        sfx_sounding.store(false);
+        return;
+    }
     // (the older games with a later game's recordings: the one lent for it)
     const int lent = !clips && lent_prof && lclips && id >= 0 && id < 16 ? lent_prof->clips.lent[id] : 0;
     // A sound needs ~7 KB while it plays (its task and DAC): not when that
@@ -914,15 +930,23 @@ void sfx(int id, bool game = false)
             noted = plat::now_ms() | 1;
             memlog::note("a sound left out: memory low");
         }
+        sfx_sounding.store(false);
         return;
     }
+    // (sounding until the output says it has played - only where an output runs:
+    // the PC tools' has none, so their timings stay the game's)
     if (clips) {
         play_clip(id);
+        sfx_sounding.store(audio_running());
         return;
     }
-    if (lent && play_lent(lent)) return;
+    if (lent && play_lent(lent)) {
+        sfx_sounding.store(audio_running());
+        return;
+    }
     snd->start(id, sound_device());
     start_output();
+    sfx_sounding.store(audio_running());
 }
 
 // Turning left / right in the 3D view: Curse's step sound; Darkness's turns
@@ -20389,6 +20413,34 @@ bool panel_dot(int i, PanelDot& o)
     o.hp_max = static_cast<int16_t>(f.hp_max());
     fighter_name(f, o.name, sizeof o.name);
     return true;
+}
+
+// Curse's travel map: the places by the program's place number (its square's column / row - DS 0x6D5A / 0x6D7A,
+// city_x / city_y). The names are the travel scripts' own (ECL1 blocks 80 and 81: each block names the places it
+// reaches - "YOU ARE AT THE EDGE OF <place>" - and fills its other numbers with a neighbour's name; each number has
+// one real place across the two). Every mark on the picture is one of these fourteen; numbers 14 - 31 are points on
+// the roads between them (no mark).
+const char* const kCurseTravelNames[] = {
+    "TILVERTON", "SHADOWDALE", "ASHABENFORD", "DAGGER FALLS", "STANDING STONES", "VOONLAR", "PHLAN",
+    "TESHWAVE", "ESSEMBRA", "HAP", "YULASH", "HILLSFAR", "ZHENTIL KEEP", "MYTH DRANNOR"};
+
+int map_labels(MapLabel* out, int max)
+{
+    const profile::Profile& p = *d->prof;
+    if (p.game != games::Game::CurseOfTheAzureBonds || !p.wild.bigpic || bigpic != p.wild.bigpic ||
+        last_pic == p.wild.hide_pic || d->cities <= 0)
+        return 0;
+    const int here = vm->get(p.wild.city_var);
+    int n = 0;
+    const int count = static_cast<int>(sizeof kCurseTravelNames / sizeof kCurseTravelNames[0]);
+    for (int i = 0; i < count && i < d->cities && n < max; ++i) {
+        out[n].name = kCurseTravelNames[i];
+        out[n].x = static_cast<int16_t>(d->city_x[i] * 8 + 4);
+        out[n].y = static_cast<int16_t>(d->city_y[i] * 8 + 4);
+        out[n].here = i == here;
+        ++n;
+    }
+    return n;
 }
 
 bool panel_card(int i, PanelCard& c)

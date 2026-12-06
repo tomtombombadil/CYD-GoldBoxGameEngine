@@ -2149,13 +2149,20 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       game's profile), platform/audio.h's audio_wide() / audio_play16()
       (weak stand-ins in play.cpp: 8-bit when absent) and play::set_music;
       the scan's music_make.cpp (make / ready) renders the files.
+- [x] v0.268.0 Tom, 2026-12-05: Curse's travel map names its places (`play::map_labels`; SPEC "Curse's travel
+      map: the places named") - the front ends draw every name at its mark. Tom asked whether the party's square
+      blinks: the original's code does (coab's MapCursor, ovr027's wait loop) and the engine's as it.
 - [x] v0.267.0 Tom, 2026-12-05: a big monster's lower square couldn't be aimed at (the aim jumped to its head,
       out of a Fireball's reach), and area spells' targets went in the fighters' order - now the aimed square is
       the target / centre and an area goes in Tom's spiral (SPEC "An area's order and aim"). Sweeps: the original
       recorded in DOSBox (PoolRad, kobold caves): speed 5 - SWEEPS, attack pose, hit, skull with "goes down",
       field back, the next blow, as the engine; speed 0 - the original's messages and skulls also pass in a few
-      frames (a 20-kobold fight over in ~25 s). Left as Tom decided 2026-11-10: our swing 10 ms + 10 a speed step
-      (the original's a fixed 100 ms) - his call if he wants the 100 back.
+      frames (a 20-kobold fight over in ~25 s). Tom (22:38): wrong - the engine's sweep is not the original's. v0.268.1:
+      the swing back to the original's 100 ms, every page's sound heard out before the next (a kill at speed 0 now
+      ~1.9 s: swing, hit, fall + skull + death sound, then the next swing), "sweeps" before the first swing. Why the
+      checks missed it: the playsim ran a fight in 50 ms steps with no sound playing, so nothing could cut off; it
+      now has REALTIME=1 (the board's clock in 2 ms steps with FTICK=2, the sound output fed as it goes) and FSPEED.
+      And DOSBox here ran at 20,000 cycles - GOG's games run at 3,000 (cycles=auto, real mode).
 - [x] Sweeps' order (Tom, 2026-11-10, 5.0", PoolRad, Podol Plaza goblins:
       one swing, the first skull, then all the swept goblins gone at once,
       no more sounds or rolls). Not reproduced: Tom's own party (his save
