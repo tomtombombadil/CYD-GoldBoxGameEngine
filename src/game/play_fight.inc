@@ -4895,6 +4895,111 @@ void aim_square(int t, int* x, int* y)
     }
 }
 
+// Spell Areas (CYD_AREA_PREVIEW, Tom 2026-12-06: "the squares affected to be
+// highlighted a different color as the target square is moved around so the
+// caster can line up their spell"): while an area, cloud, cone or bolt spell
+// aims, the squares it would take from the square aimed at - worked out as
+// the cast works them out (combat::shape_squares) - dotted in yellow, the
+// shape's edge drawn round them
+void aim_preview(pic::Canvas& c, int t, int ax, int ay)
+{
+    if (!opts.area_preview || !fg->spell) return;
+    combat::Battle& b = fg->b;
+    const combat::FightSpell* fs = fight_spell(fg->spell);
+    if (!fs) return;
+    combat::ShapeAsk a;
+    const combat::Fighter& me = b.f[fg->cur];
+    const int pw = fg->use_item >= 0 ? combat::power_of(me, mrules->tables, fg->spell, true) : spell_power(me);
+    using D = combat::SpellDoes;
+    if (fs->does == D::Cloud || fs->does == D::Blade) {
+        a.kind = combat::Shape::Cloud;
+    } else if (fs->does == D::Poison) {
+        a.kind = combat::Shape::Poison;
+    } else if (fs->does == D::Cone || fs->does == D::Fear || fs->does == D::Defoliate) {
+        // (cast: from the caster through the target's own square - Fear 3 rays
+        // of 6, Cone of Cold 2 of (level + 1) / 2, Defoliate 1 of 3)
+        if (t < 0 && !fg->manual) return;
+        if (t >= 0) {
+            ax = b.f[t].x;
+            ay = b.f[t].y;
+        }
+        a.kind = combat::Shape::Cone;
+        if (fs->does == D::Fear) {
+            a.reach = 6;
+            a.rays = 3;
+        } else if (fs->does == D::Defoliate) {
+            a.reach = 3;
+            a.rays = 1;
+        } else {
+            a.reach = (pw + 1) / 2 > 1 ? (pw + 1) / 2 : 1;
+            a.rays = 2;
+        }
+    } else if (fs->does == D::Bolt) {
+        a.kind = combat::Shape::Bolt;
+        a.reach = fs->reach;
+        a.near_rule = fs->per != 0;
+    } else if (fg->sp_area >= 0) {
+        a.kind = combat::Shape::Area;
+        a.r = fg->sp_area;
+    } else {
+        return;
+    }
+    // (only from a square the spell can go to: not a wall, not off the field)
+    if (ax < 0 || ay < 0 || ax >= combat::kW || ay >= combat::kH || !b.ground[ay][ax] ||
+        combat::tile(b, fg->t, ax, ay)[0] == 0xFF)
+        return;
+    uint8_t xy[2 * 96];
+    const int n = combat::shape_squares(b, fg->t, fg->cur, a, ax, ay, xy, 96);
+    auto in = [&](int x, int y) {
+        for (int k = 0; k < n; ++k)
+            if (xy[2 * k] == x && xy[2 * k + 1] == y) return true;
+        return false;
+    };
+    const uint8_t col = 14;
+    for (int k = 0; k < n; ++k) {
+        const int x = xy[2 * k], y = xy[2 * k + 1];
+        if (x < b.vx || x >= b.vx + 7 || y < b.vy || y >= b.vy + 7) continue;
+        const int px = kViewX + (x - b.vx) * kSq, py = kViewY + (y - b.vy) * kSq;
+        for (int j = 1; j < kSq; j += 4)
+            for (int i = 1; i < kSq; i += 4) c.set(px + i + (j / 4 & 1) * 2, py + j, col);
+        if (!in(x, y - 1))
+            for (int i = 0; i < kSq; ++i) c.set(px + i, py, col);
+        if (!in(x, y + 1))
+            for (int i = 0; i < kSq; ++i) c.set(px + i, py + kSq - 1, col);
+        if (!in(x - 1, y))
+            for (int j = 0; j < kSq; ++j) c.set(px, py + j, col);
+        if (!in(x + 1, y))
+            for (int j = 0; j < kSq; ++j) c.set(px + kSq - 1, py + j, col);
+    }
+    // Sleep (Tom, 2026-12-06: "include sleep as well"): who it can take - its
+    // 4d4 Hit Dice spent in the area's order - each a frame 2 pixels in on its
+    // squares: green asleep whatever the dice, yellow on some rolls, red never
+    // (a resistance - an elf's, magic's - aside)
+    if (fs->does != D::Sleep || a.kind != combat::Shape::Area) return;
+    int who[combat::kMaxFighters];
+    const int m = combat::in_area(b, fg->t, ax, ay, a.r, who, combat::kMaxFighters);
+    uint8_t odds[combat::kMaxFighters];
+    combat::sleep_chances(b, who, m, static_cast<uint8_t>(spells::entry(mrules->tables, fg->spell).affect), odds);
+    for (int k = 0; k < m; ++k) {
+        const combat::Fighter& f = b.f[who[k]];
+        if (!f.up() && odds[k] == 0) continue;
+        const uint8_t fc = odds[k] == 2 ? 10 : odds[k] == 1 ? 14 : 12;
+        int sx[4], sy[4];
+        const int ns = combat::squares(f.size, sx, sy);
+        for (int q = 0; q < ns; ++q) {
+            const int x = f.x + sx[q], y = f.y + sy[q];
+            if (x < b.vx || x >= b.vx + 7 || y < b.vy || y >= b.vy + 7) continue;
+            const int px = kViewX + (x - b.vx) * kSq, py = kViewY + (y - b.vy) * kSq;
+            for (int i = 2; i < kSq - 2; ++i) {
+                c.set(px + i, py + 2, fc);
+                c.set(px + i, py + kSq - 3, fc);
+                c.set(px + 2, py + i, fc);
+                c.set(px + kSq - 3, py + i, fc);
+            }
+        }
+    }
+}
+
 void aim_menu(pic::Canvas& c)
 {
     fg->st = FSt::Aim;                  // (also back from "Abort Spell?" - No / Esc)
@@ -4916,6 +5021,7 @@ void aim_menu(pic::Canvas& c)
         // square under the cursor, not its first)
         int ax, ay;
         aim_square(t, &ax, &ay);
+        aim_preview(c, t, ax, ay);
         if (hl() && fg->cursor) {
             // (the Dark Queen: what's aimed at on the turn's grey square, as
             // the one whose turn it is - DOSBox)
@@ -7603,6 +7709,7 @@ void cast_now(pic::Canvas& c, bool forgotten)
         // the caster's level in rounds; those in it breathe it
         const bool poison = fs->does == combat::SpellDoes::Poison;
         const int rounds = from_item ? pw : combat::power_of(f, mrules->tables, sp, false);
+        if (!poison) combat::cloud_corner(b, i, &ax, &ay);       // (Cloud Placement)
         if (combat::lay_cloud(b, fg->t, ax, ay, rounds, poison)) {
             // (Darkness and the Dark Queen have no such words: no page of them)
             if (fw(poison ? profile::kPoisonCloud : profile::kNoxiousCloud)[0]) {
@@ -7618,6 +7725,7 @@ void cast_now(pic::Canvas& c, bool forgotten)
         // Darkness's Blade Barrier (R2): Stinking Cloud's 2 x 2 squares of
         // knives for 3 rounds a level; those in it get cut (a save at the cast)
         const int lv = from_item ? pw : combat::power_of(f, mrules->tables, sp, false);
+        combat::cloud_corner(b, i, &ax, &ay);                     // (Cloud Placement)
         if (combat::lay_cloud(b, fg->t, ax, ay, 3 * lv, false, true)) {
             Fx e;
             e.kind = Fx::Redraw;

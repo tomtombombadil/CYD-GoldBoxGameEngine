@@ -6687,7 +6687,9 @@ enemy:
         *n_targets = bolt_line(b, t, i, b.f[tg].x, b.f[tg].y, 7, targets, kMaxFighters);
     } else if ((aim >= 8 && aim <= 14) || fs.does == SpellDoes::Cloud) {
         int in[kMaxFighters];
-        const int ni = fs.does == SpellDoes::Cloud ? cloud_fighters(b, b.f[tg].x, b.f[tg].y, in, kMaxFighters)
+        int cx = b.f[tg].x, cy = b.f[tg].y;
+        if (fs.does == SpellDoes::Cloud) cloud_corner(b, i, &cx, &cy);
+        const int ni = fs.does == SpellDoes::Cloud ? cloud_fighters(b, cx, cy, in, kMaxFighters)
                                                    : in_area(b, t, b.f[tg].x, b.f[tg].y, e.aim & 7, in, kMaxFighters);
         for (int k = 0; k < ni; ++k)
             if ((b.f[in[k]].team() ? 1 : 0) == my && !saving_throw(b.f[in[k]], e.save, my ? 8 : -2, d)) return false;
@@ -7041,8 +7043,12 @@ int ai_targets(Battle& b, const Tables& t, const classes::Tables& st, int i, con
         if (ai_area_centre(b, t, st, i, sp, reach, r, own, d, &cx, &cy)) {
             b.ai_cx = static_cast<int8_t>(cx);
             b.ai_cy = static_cast<int8_t>(cy);
-            return fs.does == SpellDoes::Cloud ? cloud_fighters(b, cx, cy, targets, kMaxFighters)
-                                               : in_area(b, t, cx, cy, e.aim & 7, targets, kMaxFighters);
+            if (fs.does == SpellDoes::Cloud) {
+                int kx = cx, ky = cy;
+                cloud_corner(b, i, &kx, &ky);
+                return cloud_fighters(b, kx, ky, targets, kMaxFighters);
+            }
+            return in_area(b, t, cx, cy, e.aim & 7, targets, kMaxFighters);
         }
         if (cx != -2) return 0;
     }
@@ -7071,9 +7077,12 @@ int ai_targets(Battle& b, const Tables& t, const classes::Tables& st, int i, con
     const int tg = pick();
     if (tg < 0) return 0;
     if (fs.does == SpellDoes::Bolt) return bolt_line(b, t, i, b.f[tg].x, b.f[tg].y, 7, targets, kMaxFighters);
-    if ((aim >= 8 && aim <= 14) || fs.does == SpellDoes::Cloud)
-        return fs.does == SpellDoes::Cloud ? cloud_fighters(b, b.f[tg].x, b.f[tg].y, targets, kMaxFighters)
-                                           : in_area(b, t, b.f[tg].x, b.f[tg].y, e.aim & 7, targets, kMaxFighters);
+    if (fs.does == SpellDoes::Cloud) {
+        int kx = b.f[tg].x, ky = b.f[tg].y;
+        cloud_corner(b, i, &kx, &ky);
+        return cloud_fighters(b, kx, ky, targets, kMaxFighters);
+    }
+    if (aim >= 8 && aim <= 14) return in_area(b, t, b.f[tg].x, b.f[tg].y, e.aim & 7, targets, kMaxFighters);
     if (aim == 15) {                        // (Curse 0x15599 +0x214: the one picked)
         targets[n++] = tg;
         return n;
@@ -8231,7 +8240,9 @@ template <typename F> void line_squares(int x0, int y0, int x1, int y1, F each)
 }
 } // namespace
 
-int cone(const Battle& b, const Tables& t, int caster, int tx, int ty, int reach, int rays, int* out, int cap)
+namespace {
+// The cone's squares, each given to `each(x, y)`: its rays from the caster
+template <typename F> bool cone_walk(const Battle& b, const Tables& t, int caster, int tx, int ty, int reach, int rays, F each)
 {
     const Fighter& me = b.f[caster];
     const int x0 = me.x, y0 = me.y;
@@ -8265,23 +8276,14 @@ int cone(const Battle& b, const Tables& t, int caster, int tx, int ty, int reach
             if (kDx[dd] == dx2 && kDy[dd] == dy2) last_dir = dd;
         return true;
     });
-    if (lx == x0 && ly == y0) return 0;
-    int n = 0;
-    auto take = [&](int x, int y) {
-        if (!on_field(x, y) || !b.who[y][x]) return;
-        const int f = b.who[y][x] - 1;
-        if (f == caster) return;
-        for (int j = 0; j < n; ++j)
-            if (out[j] == f) return;
-        if (n < cap) out[n++] = f;
-    };
+    if (lx == x0 && ly == y0) return false;
     auto ray = [&](int x1, int y1) {
         if (x1 < 0) x1 = 0;
         if (x1 >= kW) x1 = kW - 1;
         if (y1 < 0) y1 = 0;
         if (y1 >= kH) y1 = kH - 1;
         line_squares(x0, y0, x1, y1, [&](int x, int y, int, int) {
-            take(x, y);
+            if (on_field(x, y)) each(x, y);
             return true;
         });
     };
@@ -8290,6 +8292,106 @@ int cone(const Battle& b, const Tables& t, int caster, int tx, int ty, int reach
         const int right = ((last_dir & ~1) + 2) & 7, left = (((last_dir + 1) & ~1) + 6) & 7;
         if (rays >= 2) ray(lx + kDx[right], ly + kDy[right]);
         if (rays >= 3) ray(lx + kDx[left], ly + kDy[left]);
+    }
+    return true;
+}
+} // namespace
+
+int cone(const Battle& b, const Tables& t, int caster, int tx, int ty, int reach, int rays, int* out, int cap)
+{
+    int n = 0;
+    cone_walk(b, t, caster, tx, ty, reach, rays, [&](int x, int y) {
+        if (!b.who[y][x]) return;
+        const int f = b.who[y][x] - 1;
+        if (f == caster) return;
+        for (int j = 0; j < n; ++j)
+            if (out[j] == f) return;
+        if (n < cap) out[n++] = f;
+    });
+    return n;
+}
+
+void cloud_corner(const Battle& b, int caster, int* x, int* y)
+{
+    if (!rules::enh(rules::kEnhCloudNear) || caster < 0 || caster >= b.n) return;
+    const Fighter& c = b.f[caster];
+    if (c.x > *x && *x > 0) --*x;               // (the caster east of it: the cloud goes west)
+    if (c.y > *y && *y > 0) --*y;               // (south of it: the cloud goes north)
+}
+
+void sleep_chances(const Battle& b, const int* who, int m, uint8_t affect, uint8_t* out)
+{
+    int taken[kMaxFighters] = {};
+    const int lo = 4, hi = 16;                  // (4d4's least and most)
+    for (int budget = lo; budget <= hi; ++budget) {
+        int left = budget;
+        for (int k = 0; k < m && k < kMaxFighters; ++k) {
+            const Fighter& f = b.f[who[k]];
+            const int cost = sleep_cost(f, b.fx && b.fx->secret);
+            if (!f.up() || f.status() == party::Animated || (affect && f.has(affect)) || cost > left) continue;
+            left -= cost;
+            ++taken[k];
+        }
+    }
+    for (int k = 0; k < m && k < kMaxFighters; ++k)
+        out[k] = static_cast<uint8_t>(taken[k] == hi - lo + 1 ? 2 : taken[k] ? 1 : 0);
+}
+
+int shape_squares(const Battle& b, const Tables& t, int caster, const ShapeAsk& a, int ax, int ay, uint8_t* xy, int cap)
+{
+    int n = 0;
+    auto add = [&](int x, int y) {
+        if (!on_field(x, y) || n >= cap) return;
+        for (int k = 0; k < n; ++k)
+            if (xy[2 * k] == x && xy[2 * k + 1] == y) return;
+        xy[2 * n] = static_cast<uint8_t>(x);
+        xy[2 * n + 1] = static_cast<uint8_t>(y);
+        ++n;
+    };
+    if (!on_field(ax, ay)) return 0;
+    switch (a.kind) {
+    case Shape::Area: {
+        // (in_area's test, square by square)
+        for (int y = ay - a.r; y <= ay + a.r; ++y)
+            for (int x = ax - a.r; x <= ax + a.r; ++x) {
+                int len;
+                if (on_field(x, y) && b.ground[y][x] && tile(b, t, x, y)[0] != 0xFF &&
+                    path_xy(b, t, ax, ay, x, y, false, &len) && len <= 2 * a.r + 1)
+                    add(x, y);
+            }
+        break;
+    }
+    case Shape::Cloud:
+    case Shape::Poison: {
+        const bool poison = a.kind == Shape::Poison;
+        if (!poison) cloud_corner(b, caster, &ax, &ay);
+        for (int k = 0; k < cloud_squares(poison); ++k) {
+            const int x = ax + sq_dx(poison, k), y = ay + sq_dy(poison, k);
+            if (on_field(x, y) && b.ground[y][x] && tile(b, t, x, y)[0] != 0xFF) add(x, y);
+        }
+        break;
+    }
+    case Shape::Cone:
+        cone_walk(b, t, caster, ax, ay, a.reach, a.rays, [&](int x, int y) {
+            if (!(x == b.f[caster].x && y == b.f[caster].y)) add(x, y);
+        });
+        break;
+    case Shape::Bolt: {
+        int hits[kMaxFighters], ns = 0;
+        BoltSeg segs[16];
+        bolt_path(b, t, caster, ax, ay, a.reach, a.near_rule, hits, kMaxFighters, segs, &ns, 16);
+        add(ax, ay);
+        for (int k = 0; k < ns; ++k) {
+            const BoltSeg& sg = segs[k];
+            // (the bolt's own stepping along the segment)
+            Stepper p(sg.x0, sg.y0, sg.x1, sg.y1);
+            while (p.step())
+                if (on_field(p.x, p.y) && b.ground[p.y][p.x] && tile(b, t, p.x, p.y)[0] != 0xFF) add(p.x, p.y);
+        }
+        break;
+    }
+    default:
+        break;
     }
     return n;
 }

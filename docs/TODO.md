@@ -2152,6 +2152,11 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.268.0 Tom, 2026-12-05: Curse's travel map names its places (`play::map_labels`; SPEC "Curse's travel
       map: the places named") - the front ends draw every name at its mark. Tom asked whether the party's square
       blinks: the original's code does (coab's MapCursor, ovr027's wait loop) and the engine's as it.
+- [x] v0.269.0 Spell Areas (Tom, 2026-12-06): the squares an area / cloud / cone / bolt spell takes shown while
+      aiming, Sleep's chances framed (SPEC 11 CYD_AREA_PREVIEW); Cloud Placement - a 2 x 2 cloud spreads away from
+      its caster (CYD_CLOUD_NEAR, an Enhancement).
+- [ ] PortMaster / Android: `play::Options::area_preview` (Spell Areas) and `cloud_near` (Cloud Placement), both on
+      by default, want their Enhancements lines there when the pin moves past 0.269.0 (their sessions).
 - [x] v0.267.0 Tom, 2026-12-05: a big monster's lower square couldn't be aimed at (the aim jumped to its head,
       out of a Fireball's reach), and area spells' targets went in the fighters' order - now the aimed square is
       the target / centre and an area goes in Tom's spiral (SPEC "An area's order and aim"). Sweeps: the original

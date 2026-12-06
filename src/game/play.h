@@ -296,6 +296,8 @@ struct Options {
     bool auto_identify = false;   // Auto-Identify: items come into the party identified - a cheat (CYD_AUTO_IDENTIFY)
     bool weak_enemies = false;    // Weak Enemies: foes fight with 1 hit point - a cheat (CYD_WEAK_ENEMIES)
     bool stacked_ac = false;      // Stacked AC Bonuses: armour, shield, rings, cloaks all add up - a cheat (CYD_STACKED_AC)
+    bool cloud_near = true;       // Cloud Placement: a 2 x 2 cloud spreads away from its caster (an Enhancement - rules::kEnhCloudNear)
+    bool area_preview = true;     // Spell Areas: aiming an area spell shows the squares it will take (CYD_AREA_PREVIEW)
     uint8_t font = 0;             // the game's text (CYD_CLEAR_FONT): 0 its own (the default), 1 the engine's
                                   // Clear font, 2 the player's Pools of Darkness font (set_darkness_dir),
                                   // 3 Clear Caps (the Clear capitals only)

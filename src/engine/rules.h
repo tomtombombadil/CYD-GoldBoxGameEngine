@@ -473,7 +473,8 @@ enum Enh : uint8_t {
     kEnhOil   = 2,          // Flasks of Oil: a thrown flask burns (fire damage - ordinary, not magic)
     kEnhThrownStr = 4,      // Thrown Strength: a hurled weapon adds Strength's damage bonus (Tom, 2026-11-27)
     kEnhBundles = 8,        // Scroll Bundles: Join ties scrolls into a bundle in every game, as Secret's (Tom, 2026-11-28)
-    kEnhAll   = 15,
+    kEnhCloudNear = 16,     // Cloud Placement: a 2 x 2 cloud's aimed square its square nearest the caster (Tom, 2026-12-06)
+    kEnhAll   = 31,
 };
 void set_enh(uint8_t bits);
 bool enh(uint8_t e);

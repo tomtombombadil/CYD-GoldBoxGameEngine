@@ -8640,6 +8640,47 @@ static void test_combat()
         CHECK(combat::clouds_round(sb) == 1 && sb.n_clouds == 0);
         CHECK(sb.ground[10][10] == 0x37 && sb.ground[10][11] == 0x37 && sb.ground[11][10] == 0x01);
         sb.ground[11][10] = 0x37;
+        {
+            // Spell Areas (2026-12-06): a 2 x 2 cloud's squares from the square aimed at - the originals'
+            // east and south; Cloud Placement: away from the caster (here at 10,10, south-east of 9,9:
+            // aimed at 9,9 the cloud is 9,9 10,9 9,10 10,10 either way; aimed at 12,12 from 10,10 the
+            // caster is north-west - east and south too; a caster at 14,14 makes it 11-12 x 11-12)
+            uint8_t xy[2 * 16];
+            combat::ShapeAsk a;
+            a.kind = combat::Shape::Cloud;
+            const uint8_t enh_was = rules::enh(rules::kEnhCloudNear) ? rules::kEnhAll : 0;
+            rules::set_enh(0);
+            sb.f[0].x = 14; sb.f[0].y = 14;
+            combat::occupancy(sb);
+            int n2 = combat::shape_squares(sb, t, 0, a, 12, 12, xy, 16);
+            CHECK(n2 == 4 && xy[0] == 12 && xy[1] == 12);
+            bool far = false;
+            for (int k = 0; k < n2; ++k) far = far || (xy[2 * k] == 13 && xy[2 * k + 1] == 13);
+            CHECK(far);                                         // (the originals: 12-13 x 12-13)
+            rules::set_enh(rules::kEnhCloudNear);
+            n2 = combat::shape_squares(sb, t, 0, a, 12, 12, xy, 16);
+            bool near = false, nfar = false;
+            for (int k = 0; k < n2; ++k) {
+                near = near || (xy[2 * k] == 11 && xy[2 * k + 1] == 11);
+                nfar = nfar || (xy[2 * k] == 13 && xy[2 * k + 1] == 13);
+            }
+            CHECK(n2 == 4 && near && !nfar);                    // (away from the caster: 11-12 x 11-12)
+            int cx = 12, cy = 12;
+            combat::cloud_corner(sb, 0, &cx, &cy);
+            CHECK(cx == 11 && cy == 11);
+            sb.f[0].x = 12; sb.f[0].y = 16;                     // (straight south: the cloud goes north, east as ever)
+            cx = 12; cy = 12;
+            combat::cloud_corner(sb, 0, &cx, &cy);
+            CHECK(cx == 12 && cy == 11);
+            rules::set_enh(enh_was ? rules::kEnhAll : 0);
+            sb.f[0].x = 10; sb.f[0].y = 10;
+            combat::occupancy(sb);
+            // the spiral: the centre, then N, NE, E, SE, S, SW, W, NW, then the next ring from its N
+            CHECK(combat::spiral_key(0, 0) < combat::spiral_key(0, -1));
+            CHECK(combat::spiral_key(0, -1) < combat::spiral_key(1, -1) && combat::spiral_key(1, -1) < combat::spiral_key(1, 0));
+            CHECK(combat::spiral_key(1, 1) < combat::spiral_key(0, 1) && combat::spiral_key(-1, 0) < combat::spiral_key(-1, -1));
+            CHECK(combat::spiral_key(-1, -1) < combat::spiral_key(0, -2) && combat::spiral_key(0, -2) < combat::spiral_key(1, -2));
+        }
         // Cloudkill: 3 x 3 round the square; Hit Dice 4 dies, 7 is unaffected
         t.ground[0x1C][0] = 1; t.ground[0x1C][1] = 1;
         CHECK(combat::cloud_fighters(sb, 11, 11, inside, 8, true) == 2);

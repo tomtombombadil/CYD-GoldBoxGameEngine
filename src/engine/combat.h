@@ -1932,6 +1932,35 @@ int bolt_line(const Battle& b, const Tables& t, int caster, int tx, int ty, int 
 int bolt_path(const Battle& b, const Tables& t, int caster, int tx, int ty, int length, bool near_rule, int* hits,
               int hit_cap, BoltSeg* segs, int* n_segs, int seg_cap);
 
+// The squares a spell's shape covers from the square aimed at (Tom,
+// 2026-12-06: shown while the caster aims - CYD_AREA_PREVIEW): the squares
+// whoever stands on is taken, worked out as the cast works them out (area:
+// in_area's walk round the centre; cloud: lay_cloud's 2 x 2 / 3 x 3; cone:
+// cone()'s rays; bolt: bolt_path's segments). `xy` gets x, y pairs; their count back.
+enum class Shape : uint8_t { None, Area, Cloud, Poison, Cone, Bolt };
+struct ShapeAsk {
+    Shape kind = Shape::None;
+    int   r = 0;                        // Area: the radius
+    int   reach = 0;                    // Cone: its reach; Bolt: its length
+    int   rays = 1;                     // Cone: 1-3
+    bool  near_rule = false;            // Bolt: Lightning Bolt's near rule
+};
+int shape_squares(const Battle& b, const Tables& t, int caster, const ShapeAsk& a, int ax, int ay, uint8_t* xy, int cap);
+// A 2 x 2 cloud's top-left square for the square aimed at (Stinking Cloud,
+// Blade Barrier): the originals' - the aimed square its top-left, the cloud
+// going east and south whatever side the caster is on; with Cloud Placement
+// (rules::kEnhCloudNear, Tom 2026-12-06) the aimed square is the cloud's
+// square nearest the caster - it spreads away from them (a caster level with
+// the square: east / south, as the originals)
+void cloud_corner(const Battle& b, int caster, int* x, int* y);
+
+// Sleep's chances for the fighters an area takes (`who`, in_area's order):
+// cast() spends a 4d4 budget on them in that order, each its sleep cost,
+// skipping the fallen, the animated dead, those asleep already (`affect`)
+// and those it can't pay for. out[k]: 2 asleep whatever the dice (short of a
+// resistance), 1 asleep on some rolls, 0 never.
+void sleep_chances(const Battle& b, const int* who, int m, uint8_t affect, uint8_t* out);
+
 // Picking creatures one by one (spell aim 5: Faerie Fire, Charm Monsters;
 // curse_finish_facts.md 7): a budget - Faerie Fire the caster's level,
 // the others 2d4 - and each pick's cost: by size (1 -> 1, 2 / 3 -> 2, 4 ->

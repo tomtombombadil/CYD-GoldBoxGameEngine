@@ -3535,7 +3535,7 @@ void tap_sounds(const ui::Tap& t)
 // One set for all games (settings.h comforts_off), on the one Settings
 // screen (below); a comfort compiled out (app/features.h) isn't listed.
 enum Comfort { kCFont, kCGallery, kCBigIcon, kCMoreGuys, kCPortrait, kCRolls, kCCampFix, kCCompanion, kCMaxHp, kCQuick,
-               kCJoin, kCSaveInfo, kCKeepMem, kCCoins, kCOil, kCAddInfo, kCNoRaceLimits, kCThrownStr, kCBundles, kCAutoId, kCWeak, kCStackAc, kComforts };
+               kCJoin, kCSaveInfo, kCKeepMem, kCCoins, kCOil, kCAddInfo, kCNoRaceLimits, kCThrownStr, kCBundles, kCAutoId, kCWeak, kCStackAc, kCAreas, kCCloud, kComforts };
 
 bool comfort_built(int c)
 {
@@ -3562,6 +3562,14 @@ bool comfort_built(int c)
     case kCAddInfo: return CYD_ADD_INFO;
     case kCThrownStr: return CYD_THROWN_STRENGTH;
     case kCBundles: return CYD_SCROLL_BUNDLES;
+    case kCCloud:
+        return "Stinking Cloud (and Pools of Darkness's Blade Barrier) fills 2 x 2 squares. The square you aim at "
+               "becomes the cloud's square nearest the caster, and the cloud spreads away from them - aim at the "
+               "front row of foes and it covers the rows behind, not your own line. Monsters' clouds the same. "
+               "Off: as the originals - the aimed square is always the cloud's top-left, the cloud spreading east "
+               "and south whatever side the caster stands on.";
+    case kCAreas: return CYD_AREA_PREVIEW;
+    case kCCloud: return CYD_CLOUD_NEAR;
     default: return true;
     }
 }
@@ -3573,7 +3581,9 @@ uint32_t comfort_bit(int c)
                                               kOff2AutoJoin << 8, kOff2SaveInfo << 8, kOff2KeepMem << 8, kOffCoins,
                                               kOffOil, static_cast<uint32_t>(kOff3AddInfo) << 16, 0,
                                               static_cast<uint32_t>(kOff3ThrownStr) << 16,
-                                              static_cast<uint32_t>(kOff3Bundles) << 16, 0, 0, 0};
+                                              static_cast<uint32_t>(kOff3Bundles) << 16, 0, 0, 0,
+                                              static_cast<uint32_t>(kOff3AreaPreview) << 16,
+                                              static_cast<uint32_t>(kOff3CloudNear) << 16};
     return kBits[c];
 }
 uint32_t comforts_off()
@@ -3631,6 +3641,8 @@ void apply_options()
     o.oil_burns = comfort_on(kCOil);
     o.thrown_str = comfort_on(kCThrownStr);
     o.scroll_bundles = comfort_on(kCBundles);
+    o.area_preview = comfort_on(kCAreas);
+    o.cloud_near = comfort_on(kCCloud);
     o.adnd = adnd_on();
     play::set_side_panel(ui::large() && comfort_on(kCCompanion));     // (Save Slot Info: the party in the panel)
     o.font = comfort_on(kCFont) ? cfg->game_font : kFontGame;
@@ -3640,8 +3652,8 @@ void apply_options()
 // The Enhancements page's switches, in Tom's order
 int comfort_list(int* out)
 {
-    static const uint8_t kOrder[] = {kCFont, kCRolls, kCCompanion, kCSaveInfo, kCAddInfo, kCJoin, kCKeepMem,
-                                     kCCampFix, kCCoins, kCOil, kCThrownStr, kCBundles, kCMoreGuys, kCPortrait, kCGallery, kCBigIcon};
+    static const uint8_t kOrder[] = {kCFont, kCRolls, kCAreas, kCCompanion, kCSaveInfo, kCAddInfo, kCJoin, kCKeepMem,
+                                     kCCampFix, kCCoins, kCOil, kCThrownStr, kCBundles, kCCloud, kCMoreGuys, kCPortrait, kCGallery, kCBigIcon};
     int n = 0;
     for (uint8_t c : kOrder)
         if (comfort_built(c)) out[n++] = c;
@@ -3669,7 +3681,8 @@ const char* const kComfortNames[kComforts] = {"Game Font",       "Icon Gallery",
                                               "Max Hit Points",  "Quick Actions",   "Auto Join Items", "Savegame Info",
                                               "Keep Memorizing", "Coin Exchange",   "Flasks of Oil",
                                               "Character Info",  "No Race Limits",  "Thrown Strength", "Scroll Bundles",
-                                              "Auto-Identify",   "Weak Enemies"};
+                                              "Auto-Identify",   "Weak Enemies",    "Stacked AC Bonuses", "Spell Areas",
+                                              "Cloud Placement"};
 
 // What each option does (sentence case; Tom, v0.84.0)
 const char* comfort_help_text(int c)
@@ -3768,6 +3781,12 @@ const char* comfort_help_text(int c)
                "dagger, hand axe or spear when thrown. The AD&D 1st edition books give missiles no Strength (DMG "
                "p.64). Off: darts and javelins get none, and with the AD&D 1E Rules' Thrown Weapons neither does a "
                "thrown dagger, axe or spear (the originals give those their Strength).";
+    case kCAreas:
+        return "In a fight, while a caster aims an area spell, the squares it will take are dotted in yellow, "
+               "the shape's edge drawn round them, and they follow the aim as it moves - so a Fireball, Ice "
+               "Storm or Stinking Cloud can be lined up on the foes and off your own side. Cones (Cone of "
+               "Cold, Fear) show their rays from the caster, a Lightning Bolt its path, bounces off walls "
+               "included. Off: as the original - only the aim's box.";
     case kCBundles:
         return "Join on a scroll ties the character's scrolls into one item, a Bundle of Scrolls (up to 10), as "
                "Secret of the Silver Blades does in every game: one slot for them all, Use lists every spell in it, "

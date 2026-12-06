@@ -3057,7 +3057,8 @@ void apply_enh()
 {
     rules::set_enh(static_cast<uint8_t>((opts.coin_exchange ? rules::kEnhCoins : 0) | (opts.oil_burns ? rules::kEnhOil : 0) |
                                         (opts.thrown_str ? rules::kEnhThrownStr : 0) |
-                                        (opts.scroll_bundles ? rules::kEnhBundles : 0)));
+                                        (opts.scroll_bundles ? rules::kEnhBundles : 0) |
+                                        (opts.cloud_near ? rules::kEnhCloudNear : 0)));
     const auto& pi = d->prof->items;
     if (pi.own_bundle_word)
         // (the Dark Queen: its own bundles always work - its program has them; Join makes them only with

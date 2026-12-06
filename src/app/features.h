@@ -162,6 +162,33 @@
 #define CYD_COMBAT_ROLLS 1
 #endif
 
+// Spell Areas (Tom, 2026-12-06): while a caster aims an area spell - an
+// area round a square (Fireball, Ice Storm, Dispel Magic ...), a cloud
+// (Stinking Cloud, Cloudkill, Blade Barrier), a cone (Cone of Cold, Fear) or
+// a bolt (Lightning Bolt, bounces and all) - the squares it would take from
+// the square aimed at are dotted in yellow with the shape's edge round them,
+// following the aim as it moves, so the spell can be lined up. Worked out as
+// the cast works them out (combat::shape_squares). On by default; 0: as the
+// originals (the aim's box alone). Where: engine/combat.* (shape_squares),
+// play_fight.inc (aim_preview), viewer.cpp (the Spell Areas key).
+#ifndef CYD_AREA_PREVIEW
+#define CYD_AREA_PREVIEW 1
+#endif
+
+// Cloud Placement (Tom, 2026-12-06: "the target square shouldn't always be
+// the NW square ... it should be the closest square to the caster"): a 2 x 2
+// cloud (Stinking Cloud, Darkness's Blade Barrier) has the aimed square as
+// its square nearest the caster and spreads away from them - the originals
+// always spread it east and south of the aimed square, so a caster south of
+// the foes had to aim a row deeper, at the edge of the spell's short range,
+// not to gas their own line. The computer's casters too. An Enhancement
+// (rules::kEnhCloudNear), on by default; 0: as the originals. Where:
+// combat::cloud_corner (the cast, the computer's choice, Spell Areas' preview),
+// viewer.cpp (the Cloud Placement key).
+#ifndef CYD_CLOUD_NEAR
+#define CYD_CLOUD_NEAR 1
+#endif
+
 // The Companion panel's views (Tom, 2026-11-01): on 480x320 a tap on the
 // panel beside the game cycles Map -> Party -> (in a fight) Battle. Party:
 // each member's combat icon, name, hit points now / most with a bar (green,

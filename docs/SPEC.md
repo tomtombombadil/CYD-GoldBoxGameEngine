@@ -389,9 +389,9 @@ stay in the session's scratch space, never in the repo.
     set, given back when it goes off; any switch can still be turned on by
     itself meanwhile; the board's settings and the Cheats page's cheats are
     never touched.
-  - Enhancements: Game Font, Show Rolls, Enhanced Map/Party Display Views, Savegame Info,
+  - Enhancements: Game Font, Show Rolls, Spell Areas, Enhanced Map/Party Display Views, Savegame Info,
     Auto Join Items, Keep Memorizing, Camp Fix, Coin Exchange, Flasks of
-    Oil, Thrown Strength, Scroll Bundles, More Characters, Icon Portrait, Icon Gallery, Large Icon (320x240).
+    Oil, Thrown Strength, Scroll Bundles, Cloud Placement, More Characters, Icon Portrait, Icon Gallery, Large Icon (320x240).
     (Scroll Bundles - Tom, 2026-11-28, `rules::kEnhBundles`: Secret's bundles
     in every other game (Tom, 2026-11-29: "for all games"); in the DAX games
     a bundle is its first scroll's record marked in its name bytes, saved as
@@ -3007,6 +3007,27 @@ a PC, PortMaster handhelds):
     the switch on (`combat::g_rolls`; nothing reads them back - fights are
     the same roll for roll either way; 656 bytes while a fight runs).
     Settings key **Show Rolls** (on by default; As Original turns it off).
+  - `CYD_AREA_PREVIEW` (Tom, 2026-12-06: "the squares affected ... highlighted a
+    different color as the target square is moved around so the caster can line up
+    their spell"): while a caster aims a spell with a shape - an area round a square
+    (Fireball, Ice Storm, Sleep ...), a cloud (Stinking Cloud's 2 x 2 with the aimed
+    square its top-left, Cloudkill's 3 x 3, Blade Barrier), a cone (Cone of Cold,
+    Fear, Defoliate) or a bolt (Lightning Bolt, its bounces) - the squares it would
+    take are dotted yellow with the shape's edge round them (`combat::shape_squares`,
+    the cast's own geometry; play_fight.inc `aim_preview`); nothing from a wall.
+    **Sleep** also frames each creature in its area (Tom OK'd from a mock-up): green
+    asleep whatever 4d4 rolls, yellow on some rolls, red never - the cast's own spending
+    of the dice in the area's order (`combat::sleep_chances`; resistances not shown).
+    Settings key **Spell Areas** (on by default; As Original turns it off).
+    `tools/devkit/aim_shots.sh` snapshots an aim (scratch only).
+  - `CYD_CLOUD_NEAR` **Cloud Placement** (Tom, 2026-12-06: "the target square shouldn't
+    always be the NW square ... it should be the closest square to the caster"), an
+    Enhancement (`rules::kEnhCloudNear`), on by default: a 2 x 2 cloud (Stinking Cloud,
+    Darkness's Blade Barrier) has the aimed square as its square nearest the caster and
+    spreads away from them (`combat::cloud_corner`: the caster east of the square - the
+    cloud goes west; south - north; level - east / south as the originals). The originals
+    always lay it east and south of the aimed square. The computer's casters the same.
+    Off: the originals'.
   - `CYD_COMPANION_VIEWS` (Tom, 2026-11-01): the Enhanced Map/Party Display panel's views
     (section 4). 480x320: a tap on the panel cycles **Map -> Party ->
     Battle** (Battle only in a fight); a fight starts on Battle and the
