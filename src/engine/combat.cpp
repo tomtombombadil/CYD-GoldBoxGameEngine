@@ -4684,21 +4684,46 @@ bool flee(Battle& b, const Tables& t, int i, create::Dice& d)
     return true;
 }
 
+int spiral_key(int dx, int dy)
+{
+    const int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+    const int r = ax > ay ? ax : ay;
+    if (!r) return 0;
+    int p;                              // (round the ring from its north square, clockwise)
+    if (dy == -r && dx >= 0) p = dx;
+    else if (dx == r) p = r + (dy + r);
+    else if (dy == r) p = 3 * r + (r - dx);
+    else if (dx == -r) p = 5 * r + (r - dy);
+    else p = 7 * r + (dx + r);
+    return r * 1024 + p;
+}
+
 int in_area(const Battle& b, const Tables& t, int x, int y, int r, int* out, int cap)
 {
-    int n = 0;
-    for (int i = 0; i < b.n && n < cap; ++i) {
+    int n = 0, key[kMaxFighters];
+    for (int i = 0; i < b.n && n < cap && n < kMaxFighters; ++i) {
         const Fighter& f = b.f[i];
         if (!f.size || f.gone) continue;
         int sx[4], sy[4];
         const int m = squares(f.size, sx, sy);
+        int best = -1;
         for (int k = 0; k < m; ++k) {
             int len;
             if (path_xy(b, t, x, y, f.x + sx[k], f.y + sy[k], false, &len) && len <= 2 * r + 1) {
-                out[n++] = i;
-                break;
+                const int kk = spiral_key(f.x + sx[k] - x, f.y + sy[k] - y);
+                if (best < 0 || kk < best) best = kk;
             }
         }
+        if (best < 0) continue;
+        // (in the spiral's order; the same square's fighters by their number)
+        int at = n++;
+        while (at > 0 && key[at - 1] > best) {
+            out[at] = out[at - 1];
+            key[at] = key[at - 1];
+            --at;
+        }
+        out[at] = i;
+        key[at] = best;
     }
     return n;
 }

@@ -2801,6 +2801,19 @@ square aimed at, rings 1 .. 3 x area + 1 of the spell's COMSPR picture (2k -
 the field back after. 40 ms a ring (the original waits nothing; its own
 dice there, ours separate so play never depends on them).
 
+**An area's order and aim** (v0.267.0, Tom 2026-12-05): everyone an area
+spell or burst takes is taken in a spiral (`combat::in_area`,
+`spiral_key`): the centre square first, then each ring outward, a ring
+clockwise from its north square (N, NE, E, SE, S, SW, W, NW, then the next
+ring from its N) - each one's save, damage, burst, fall and skull on its
+own pages before the next. A fighter of several squares counts from its
+square earliest in that order. The aim is on a square (`aim_square`):
+Manual - the cursor's square, also one of a big monster's (a troll's lower
+square in reach, its head not: the spell goes there; the box stays on that
+square); Next / Prev - the target's square nearest the caster, in sight
+first; an area spell centres on that square (before: always the monster's
+first square, out of reach or not).
+
 ## 10. Engine UI rules (carried over from CYD-Classic-Games)
 
 - Big targets, stylus taps (Tom uses a DS Lite stylus, firm presses). A tap acts

@@ -4852,6 +4852,37 @@ void start_aim(pic::Canvas& c)
     aim_menu(c);
 }
 
+// The square an aim is on (Tom, 2026-12-05: a troll's lower square in
+// reach, its head not - the aim went to the head and the spell wouldn't go):
+// Manual - the cursor's square, whoever stands there; else the target's square
+// nearest the one aiming (one in sight first) - an area spell centres there
+void aim_square(int t, int* x, int* y)
+{
+    combat::Battle& b = fg->b;
+    if (fg->manual || t < 0) {
+        *x = fg->mx;
+        *y = fg->my;
+        return;
+    }
+    const combat::Fighter& f = b.f[t];
+    *x = f.x;
+    *y = f.y;
+    if (t == fg->cur || f.size <= 1) return;
+    int sx[4], sy[4], best = 9999;
+    bool best_seen = false;
+    const int n = combat::squares(f.size, sx, sy);
+    for (int k = 0; k < n; ++k) {
+        int len = 9999;
+        const bool seen = combat::path(b, fg->t, fg->cur, f.x + sx[k], f.y + sy[k], false, &len);
+        if ((seen && !best_seen) || (seen == best_seen && len < best)) {
+            best = len;
+            best_seen = seen;
+            *x = f.x + sx[k];
+            *y = f.y + sy[k];
+        }
+    }
+}
+
 void aim_menu(pic::Canvas& c)
 {
     fg->st = FSt::Aim;                  // (also back from "Abort Spell?" - No / Esc)
@@ -4869,8 +4900,10 @@ void aim_menu(pic::Canvas& c)
         q_aim_unmarked = false;
         if (!hl()) mark(c, fg->cur);
         if (t >= 0) draw_panel_for(c, t);
-        // The box round what's aimed at
-        const int ax = t >= 0 ? b.f[t].x : fg->mx, ay = t >= 0 ? b.f[t].y : fg->my;
+        // The box round what's aimed at: the square itself (a big monster's
+        // square under the cursor, not its first)
+        int ax, ay;
+        aim_square(t, &ax, &ay);
         if (hl() && fg->cursor) {
             // (the Dark Queen: what's aimed at on the turn's grey square, as
             // the one whose turn it is - DOSBox)
@@ -4886,8 +4919,9 @@ void aim_menu(pic::Canvas& c)
     }
     int sq = 0;
     bool ok = t >= 0 && can_target(t, &sq);
-    if (fg->spell && fg->manual && t < 0 && fg->sp_area >= 0) {
-        // An area spell may go to an empty square in reach and sight
+    if (fg->spell && fg->manual && fg->sp_area >= 0) {
+        // An area spell goes to the cursor's square - empty or not - in reach
+        // and sight (a big monster: the square aimed at, not its nearest)
         int len;
         const bool seen = combat::path(b, fg->t, fg->cur, fg->mx, fg->my, false, &len);
         sq = len / 2;
@@ -7128,7 +7162,8 @@ void spell_target(pic::Canvas& c, int t)
     const combat::FightSpell* bfs = fight_spell(fg->spell);
     if (bfs && bfs->does == combat::SpellDoes::Bolt) {
         // A bolt: from the target on, away from the caster
-        const int x = t >= 0 ? b.f[t].x : fg->mx, y = t >= 0 ? b.f[t].y : fg->my;
+        int x, y;
+        aim_square(t, &x, &y);
         fg->aim_x = x;
         fg->aim_y = y;
         fg->sp_n = combat::bolt_line(b, fg->t, fg->cur, x, y, 7, fg->sp_t, combat::kMaxFighters);
@@ -7137,8 +7172,9 @@ void spell_target(pic::Canvas& c, int t)
         return;
     }
     if (fg->sp_area >= 0) {
-        // The area's centre: the fighter or the square
-        const int x = t >= 0 ? b.f[t].x : fg->mx, y = t >= 0 ? b.f[t].y : fg->my;
+        // The area's centre: the square aimed at
+        int x, y;
+        aim_square(t, &x, &y);
         fg->aim_x = x;
         fg->aim_y = y;
         int in[combat::kMaxFighters];

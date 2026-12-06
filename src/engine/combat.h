@@ -1844,7 +1844,12 @@ bool jump_to(Battle& b, int i, int x, int y);
 // An effect of that type off fighter f (the first found); false: none
 bool lose_aff(Fighter& f, uint8_t type);
 
-// The fighters in an area: within r squares of (x, y)
+// The fighters in an area: within r squares of (x, y), in the order an area
+// spell takes them - the centre square first, then each ring outward, a ring
+// clockwise from its north square (N, NE, E, SE, S, SW, W, NW on the first;
+// Tom, 2026-12-05: "an expanding spiral"); a fighter of several squares by
+// its square earliest in that order
+int spiral_key(int dx, int dy);
 int in_area(const Battle& b, const Tables& t, int x, int y, int r, int* out, int cap);
 // Champions' bozak dying (GAME.OVR 0x124A1): each fighter within a square
 // of it takes 3d6 and, failing a save against spells, is stunned (its

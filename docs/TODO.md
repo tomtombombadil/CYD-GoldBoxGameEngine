@@ -2149,6 +2149,13 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       game's profile), platform/audio.h's audio_wide() / audio_play16()
       (weak stand-ins in play.cpp: 8-bit when absent) and play::set_music;
       the scan's music_make.cpp (make / ready) renders the files.
+- [x] v0.267.0 Tom, 2026-12-05: a big monster's lower square couldn't be aimed at (the aim jumped to its head,
+      out of a Fireball's reach), and area spells' targets went in the fighters' order - now the aimed square is
+      the target / centre and an area goes in Tom's spiral (SPEC "An area's order and aim"). Sweeps: the original
+      recorded in DOSBox (PoolRad, kobold caves): speed 5 - SWEEPS, attack pose, hit, skull with "goes down",
+      field back, the next blow, as the engine; speed 0 - the original's messages and skulls also pass in a few
+      frames (a 20-kobold fight over in ~25 s). Left as Tom decided 2026-11-10: our swing 10 ms + 10 a speed step
+      (the original's a fixed 100 ms) - his call if he wants the 100 back.
 - [x] Sweeps' order (Tom, 2026-11-10, 5.0", PoolRad, Podol Plaza goblins:
       one swing, the first skull, then all the swept goblins gone at once,
       no more sounds or rolls). Not reproduced: Tom's own party (his save
