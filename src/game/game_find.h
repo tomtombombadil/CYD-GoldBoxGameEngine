@@ -41,8 +41,12 @@ inline bool ends_with(const char* name, const char* ext)
     const size_t n = strlen(name), m = strlen(ext);
     return n > m && strcasecmp(name + n - m, ext) == 0;
 }
-inline bool is_dax(const char* name) { return ends_with(name, ".DAX"); }
-inline bool is_hlib(const char* name) { return ends_with(name, ".TLB") || ends_with(name, ".GLB"); }
+// (a Mac's "._NAME" files - its AppleDouble notes on a FAT card - are no game files)
+inline bool is_dax(const char* name) { return strncmp(name, "._", 2) != 0 && ends_with(name, ".DAX"); }
+inline bool is_hlib(const char* name)
+{
+    return strncmp(name, "._", 2) != 0 && (ends_with(name, ".TLB") || ends_with(name, ".GLB"));
+}
 
 // (some file systems' names are the whole path)
 inline const char* base_name(const char* path)
@@ -158,18 +162,34 @@ inline bool passed_over(const char* folder)
     return strcasecmp(folder, "_CYD") == 0 || strcasecmp(folder, "Launcher") == 0 || strcasecmp(folder, "GBC") == 0;
 }
 
+// GOG's Mac release: the game's .app bundle copied as it is ("Pool of
+// Radiance.app") - the DOS game in Contents/Resources/game/<GAME>, its PDFs
+// in Contents/Resources/game, its icon Contents/Resources/app.icns. The
+// bundle's game folder into out (relative to /GOLDBOX); false: not one.
+inline bool mac_game_dir(const char* folder, char* out, size_t cap)
+{
+    char rel[96], path[160];
+    if (snprintf(rel, sizeof rel, "%s/Contents/Resources/game", folder) >= static_cast<int>(sizeof rel)) return false;
+    if (!detail::folder_path(path, sizeof path, rel) || !plat::exists(path)) return false;
+    snprintf(out, cap, "%s", rel);
+    return true;
+}
+
 // What /GOLDBOX/<folder> holds
 inline Look look(const char* folder, Found& f)
 {
     using namespace detail;
     f = Found{};
-    snprintf(f.data_dir, sizeof f.data_dir, "%s", folder);
+    // (a Mac .app: its game folder stands for the folder - the files two levels deeper than GOG's elsewhere)
+    char mac[96];
+    const char* base = mac_game_dir(folder, mac, sizeof mac) ? mac : folder;
+    snprintf(f.data_dir, sizeof f.data_dir, "%s", base);
     int n = 0;
-    for (int depth = 0; n == 0 && depth <= 2; ++depth) n = dax_at_depth(folder, depth, f.data_dir, sizeof f.data_dir);
+    for (int depth = 0; n == 0 && depth <= 2; ++depth) n = dax_at_depth(base, depth, f.data_dir, sizeof f.data_dir);
     if (n == 0) {
-        n = count_hlib(folder, 3);
+        n = count_hlib(base, 3);
         f.hlib = true;
-        if (n > 0) disk_root(folder, 2, f.data_dir, sizeof f.data_dir);
+        if (n > 0) disk_root(base, 2, f.data_dir, sizeof f.data_dir);
     }
     if (n == 0) return Look::NoGame;
     f.files = n;

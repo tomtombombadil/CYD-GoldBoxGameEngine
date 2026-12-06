@@ -3,8 +3,9 @@
 // Plain C++ (no Arduino), host-tested in tools/host_tests/test_dax.cpp.
 //
 // The DOS games have no icons of their own (START.EXE is a DOS program).
-// GOG's installs carry the game's icon in goggame-<id>.ico and/or
-// goggame-<id>.dll in the install folder; the player copies that file into
+// GOG's Windows installs carry the game's icon in goggame-<id>.ico and/or
+// goggame-<id>.dll in the install folder (its Linux installs as
+// support/icon.png); the player copies that file into
 // the game's folder on the card and the library shows it.
 //
 // Formats (Windows standards):
@@ -41,7 +42,11 @@ struct Found {
 // the one with more colours. False if the file has no image this reads.
 bool find_in_ico(dax::ByteSource& src, Found& out);
 bool find_in_pe(dax::ByteSource& src, Found& out);
-// Either: an .ico by its "00 00 01 00" start, else a PE.
+// Any: an .ico by its "00 00 01 00" start, a PNG by its signature (GOG's
+// Linux installs keep the game's 256 x 256 icon as support/icon.png beside
+// the game's folder: start.sh, data/<GAME>/, docs/, support/), an Apple
+// .icns by "icns" (GOG's Mac .app: Contents/Resources/app.icns - its PNG
+// nearest 256 wide), else a PE.
 bool find(dax::ByteSource& src, Found& out);
 
 // Called with each output row, top to bottom: rgba = out_w * 4 bytes

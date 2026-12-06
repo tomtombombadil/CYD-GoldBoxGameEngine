@@ -80,6 +80,9 @@ Verdict verdict(const char* rel, const char* data)
     if (strcasecmp(ext, "PDF") == 0 || keeping_folder(rel) || save_file(name)) return Verdict::Keep;
     if (starts(name, "goggame-") && (strcasecmp(ext, "ICO") == 0 || strcasecmp(ext, "DLL") == 0)) return Verdict::Keep;
     if (strcasecmp(name, "game.ico") == 0) return Verdict::Keep;
+    // (GOG's Linux install: its icon support/icon.png; its Mac .app: Contents/Resources/app.icns - Tom, 2026-12-06)
+    if (strcasecmp(rel, "support/icon.png") == 0 || strcasecmp(rel, "Contents/Resources/app.icns") == 0)
+        return Verdict::Keep;
     // (the Companion's music folder - its text files and the player's tracks: the PortMaster / Android music
     // packs, Tom 2026-12-04)
     if (starts(rel, "GBC/Music/")) return Verdict::Keep;
@@ -102,6 +105,17 @@ Verdict verdict(const char* rel, const char* data)
         if (any_of(ext, kGogHere) || any_of(name, kGogNames)) return Verdict::Remove;
         return Verdict::Keep;
     }
+    // (GOG's Linux and Mac installs bring their own DOSBox and launchers - Tom, 2026-12-06: the folders whole,
+    // and the scripts, libraries and Mac bundle files beside them)
+    static const char* const kTheirDosbox[] = {"dosbox/", "Contents/MacOS/", "Contents/_CodeSignature/",
+                                               "Contents/Resources/dosbox/", "Extras/dosbox/", "support/xdg-utils/",
+                                               nullptr};
+    for (int i = 0; kTheirDosbox[i]; ++i)
+        if (starts(rel, kTheirDosbox[i])) return Verdict::Remove;
+    static const char* const kPorted[] = {"SH", "SHLIB", "SO", "DYLIB", "NIB", "STRINGS", "RTF", "PLIST", "ICNS",
+                                          "DS_Store", nullptr};
+    static const char* const kPortedNames[] = {"gameinfo", "PkgInfo", "typescript", "script", nullptr};
+    if (any_of(ext, kPorted) || any_of(name, kPortedNames) || strcasecmp(name, ".DS_Store") == 0) return Verdict::Remove;
     static const char* const kJunk[] = {"EXE", "DLL", "BAT", "COM", "LNK", "CONF", "INI", "TXT", "LOG", "HASHDB",
                                         "INFO", "SCRIPT", "MSG", "INF", "GZ", "DRV", "SMS", "VOC", nullptr};
     static const char* const kJunkNames[] = {"gog.ico", "Support.ico", "unins000.dat", "GBC.dat", "metadata", nullptr};

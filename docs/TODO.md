@@ -2152,6 +2152,11 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.268.0 Tom, 2026-12-05: Curse's travel map names its places (`play::map_labels`; SPEC "Curse's travel
       map: the places named") - the front ends draw every name at its mark. Tom asked whether the party's square
       blinks: the original's code does (coab's MapCursor, ovr027's wait loop) and the engine's as it.
+- [x] v0.270.0 GOG's Linux and Mac releases (Tom, 2026-12-06: a Linux player's art not found): their game folders,
+      icons (support/icon.png, app.icns) and PDFs found, Clean Up keeps the icons (SPEC "GOG's Linux and Mac").
+- [ ] PortMaster / Android: the port's own icon and PDF search (art.cpp find_icon, jour.cpp documents) wants the same
+      places - support/icon.png, <Game>.app/Contents/Resources/app.icns and Contents/Resources/game/ (its session,
+      with the pin past 0.270.0).
 - [x] v0.269.0 Spell Areas (Tom, 2026-12-06): the squares an area / cloud / cone / bolt spell takes shown while
       aiming, Sleep's chances framed (SPEC 11 CYD_AREA_PREVIEW); Cloud Placement - a 2 x 2 cloud spreads away from
       its caster (CYD_CLOUD_NEAR, an Enhancement).

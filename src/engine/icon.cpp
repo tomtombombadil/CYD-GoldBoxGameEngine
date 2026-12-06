@@ -196,6 +196,29 @@ bool find(dax::ByteSource& s, Found& out)
 {
     uint8_t h[4];
     if (rd(s, 0, h, 4) && h[0] == 0 && h[1] == 0 && h[2] == 1 && h[3] == 0) return find_in_ico(s, out);
+    // (an Apple .icns - GOG's Mac app.icns: "icns", its length, then entries of a type, a length
+    // and the image; the PNG ones taken - the one nearest 256 wide, never under 64 when there's more)
+    if (rd(s, 0, h, 4) && h[0] == 'i' && h[1] == 'c' && h[2] == 'n' && h[3] == 's') {
+        uint32_t at = 8;
+        bool got = false;
+        Found best;
+        uint8_t e[8];
+        while (at + 8 <= s.size() && rd(s, at, e, 8)) {
+            const uint32_t len = static_cast<uint32_t>(e[4]) << 24 | e[5] << 16 | e[6] << 8 | e[7];
+            if (len < 8 || at + len > s.size()) break;
+            Found f;
+            if (check_image(s, at + 8, len - 8, f) && f.png) {
+                auto cost = [](int w) { return w > 256 ? w - 256 : (256 - w) * 4; };   // (bigger over smaller)
+                if (!got || cost(f.w) < cost(best.w)) best = f;
+                got = true;
+            }
+            at += len;
+        }
+        if (got) out = best;
+        return got;
+    }
+    // (a plain PNG: GOG's Linux installs' support/icon.png - 256 x 256)
+    if (rd(s, 0, h, 4) && h[0] == 0x89 && h[1] == 'P' && h[2] == 'N' && h[3] == 'G') return check_image(s, 0, s.size(), out);
     return find_in_pe(s, out);
 }
 

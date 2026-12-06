@@ -30,10 +30,12 @@ const char* base_name(const char* path)
     return s ? s + 1 : path;
 }
 
-// How good a file is as the game's icon: 3 goggame-*.ico, 2 goggame-*.dll,
-// 1 another .ico, 0 none
-int icon_rank(const char* name)
+// How good a file is as the game's icon: 3 goggame-*.ico, 2 goggame-*.dll or
+// `only` (GOG Linux's support/icon.png, GOG Mac's Contents/Resources/app.icns -
+// that folder's one file asked for), 1 another .ico, 0 none
+int icon_rank(const char* name, const char* only = nullptr)
 {
+    if (only) return strcasecmp(name, only) == 0 ? 2 : 0;
     const bool gog = strncasecmp(name, "goggame-", 8) == 0;
     if (ends_with(name, ".ICO")) {
         if (gog) return 3;
@@ -45,7 +47,7 @@ int icon_rank(const char* name)
 
 // The best icon file in /GOLDBOX/<rel_dir> (as rel_dir/<name> into out).
 // Opens the folder afresh rather than rewinding a listing already read.
-void find_icon(fs::FS& fs, const char* rel_dir, char* out, size_t cap, int& best)
+void find_icon(fs::FS& fs, const char* rel_dir, char* out, size_t cap, int& best, const char* only = nullptr)
 {
     char path[160];
     snprintf(path, sizeof path, "%s/%s", games::kRootDir, rel_dir);
@@ -53,7 +55,7 @@ void find_icon(fs::FS& fs, const char* rel_dir, char* out, size_t cap, int& best
     if (!dir || !dir.isDirectory()) return;
     for (fs::File f = dir.openNextFile(); f; f = dir.openNextFile()) {
         const char* nm = base_name(f.name());
-        const int r = f.isDirectory() ? 0 : icon_rank(nm);
+        const int r = f.isDirectory() ? 0 : icon_rank(nm, only);
         if (r > best) {
             best = r;
             snprintf(out, cap, "%s/%s", rel_dir, nm);
@@ -147,6 +149,14 @@ ScanResult scan(GameDir* out, int max, int* n, Progress progress, void* ctx)
                 int best = 0;
                 find_icon(fs, g.folder, g.icon, sizeof g.icon, best);
                 if (strcmp(g.data_dir, g.folder) != 0) find_icon(fs, g.data_dir, g.icon, sizeof g.icon, best);
+                if (best < 3) {
+                    // (GOG's Linux install: support/icon.png; its Mac .app: Contents/Resources/app.icns)
+                    char sup[sizeof g.folder + 24];
+                    snprintf(sup, sizeof sup, "%s/support", g.folder);
+                    find_icon(fs, sup, g.icon, sizeof g.icon, best, "icon.png");
+                    snprintf(sup, sizeof sup, "%s/Contents/Resources", g.folder);
+                    if (best < 2) find_icon(fs, sup, g.icon, sizeof g.icon, best, "app.icns");
+                }
                 // The Gold Box Companion (Steam / SNEG): GBC/Games/<nn. Title>/Game.dat
                 g.gbc[0] = 0;
                 {
@@ -171,6 +181,11 @@ ScanResult scan(GameDir* out, int max, int* n, Progress progress, void* ctx)
                     char doc[96];
                     snprintf(doc, sizeof doc, "%s/Documentation", g.folder);
                     if (!g.journal[0]) find_journal(fs, doc, g);
+                    // GOG's Linux installs in docs/ (start.sh, data/<GAME>/, docs/, support/); its Mac .app
+                    // beside the game's folder, Contents/Resources/game
+                    snprintf(doc, sizeof doc, "%s/docs", g.folder);
+                    if (!g.journal[0]) find_journal(fs, doc, g);
+                    if (!g.journal[0] && game_find::mac_game_dir(g.folder, doc, sizeof doc)) find_journal(fs, doc, g);
                 }
                 if (g.game == games::Game::Unknown)
                     say(progress, ctx, true, "Found game files in %s (a game this engine doesn't know)", g.folder);

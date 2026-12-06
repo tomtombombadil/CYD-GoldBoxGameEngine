@@ -2249,6 +2249,33 @@ static void test_icon()
     CHECK(same);
     Rendered rq;
     CHECK(icon::render(sp, f, 32, 32, window, collect_icon, &rq) && rq.rows == 32 && rq.w == 32);
+    {
+        // A plain PNG file (GOG's Linux installs: support/icon.png) is the image itself
+        dax::MemorySource spng(big.data(), static_cast<uint32_t>(big.size()));
+        icon::Found fp;
+        Rendered rpng;
+        CHECK(icon::find(spng, fp) && fp.png && fp.offset == 0 && fp.w == 64 && fp.h == 64);
+        CHECK(icon::render(spng, fp, 64, 64, window, collect_icon, &rpng) && rpng.rows == 64);
+        // An Apple .icns (GOG's Mac app.icns): its PNG entry, the ARGB one passed over
+        Bytes icns = {'i', 'c', 'n', 's', 0, 0, 0, 0};
+        auto entry = [&](const char* type, const Bytes& body) {
+            const uint32_t n = static_cast<uint32_t>(body.size() + 8);
+            icns.insert(icns.end(), type, type + 4);
+            icns.push_back(static_cast<uint8_t>(n >> 24)); icns.push_back(static_cast<uint8_t>(n >> 16));
+            icns.push_back(static_cast<uint8_t>(n >> 8)); icns.push_back(static_cast<uint8_t>(n));
+            icns.insert(icns.end(), body.begin(), body.end());
+        };
+        entry("ic04", Bytes(64, 7));
+        entry("ic08", big);
+        const uint32_t tot = static_cast<uint32_t>(icns.size());
+        icns[4] = static_cast<uint8_t>(tot >> 24); icns[5] = static_cast<uint8_t>(tot >> 16);
+        icns[6] = static_cast<uint8_t>(tot >> 8); icns[7] = static_cast<uint8_t>(tot);
+        dax::MemorySource sic(icns.data(), tot);
+        icon::Found fi;
+        Rendered ric;
+        CHECK(icon::find(sic, fi) && fi.png && fi.w == 64 && fi.offset == 8 + 72 + 8);
+        CHECK(icon::render(sic, fi, 64, 64, window, collect_icon, &ric) && ric.rows == 64);
+    }
 
     // In a PE (.dll)
     const Bytes pe = make_pe(i16, i32);

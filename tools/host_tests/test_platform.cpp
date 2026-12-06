@@ -218,6 +218,16 @@ int main()
         // (the Companion's music folder inside a Steam game's GBC: its text files and tracks stay - Tom, 2026-12-04)
         CHECK(tidy::verdict("GBC/Music/02. Curse of the Azure Bonds.txt", "GAME/CURSE") == tidy::Verdict::Keep);
         CHECK(tidy::verdict("GBC/Music/Combat/x.mp3", "GAME/CURSE") == tidy::Verdict::Keep);
+        // GOG's Linux install (data/POOLRAD, docs/, support/) and Mac .app (Contents/Resources/game/POOLRAD):
+        // their icons and PDFs stay, their DOSBox goes
+        CHECK(tidy::verdict("support/icon.png", "data/POOLRAD") == tidy::Verdict::Keep);
+        CHECK(tidy::verdict("docs/Cluebook.pdf", "data/POOLRAD") == tidy::Verdict::Keep);
+        CHECK(tidy::verdict("dosbox_por.conf", "data/POOLRAD") == tidy::Verdict::Remove);
+        CHECK(tidy::verdict("Contents/Resources/app.icns", "Contents/Resources/game/POOLRAD") == tidy::Verdict::Keep);
+        CHECK(tidy::verdict("Contents/Resources/game/Adventurers Journal.pdf", "Contents/Resources/game/POOLRAD") ==
+              tidy::Verdict::Keep);
+        CHECK(tidy::verdict("Contents/Resources/game/codewheel.exe", "Contents/Resources/game/POOLRAD") ==
+              tidy::Verdict::Remove);
         CHECK(tidy::verdict("GBC/GBC.exe", "GAME/CURSE") == tidy::Verdict::Remove);
         CHECK(tidy::verdict("GAME/CURSE/SAVE/Notes.txt", "GAME/CURSE") == tidy::Verdict::Keep);
         CHECK(tidy::verdict("POOLRAD/CHRDATA1.ITM", "POOLRAD") == tidy::Verdict::Keep);

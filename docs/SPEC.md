@@ -36,6 +36,20 @@ inside the GOG install, and the PDFs that come with them).
   Add Character -> Pool looks there when it exists (v0.71.2). (When Pool of
   Radiance itself is played: its save folder is the CFG's 4th line, not
   the first path line.)
+- **GOG's Linux and Mac releases** (Tom, 2026-12-06: a Linux player's art wasn't
+  found; v0.270.0, checked on PoolRad's installers): the Linux install folder
+  (`~/GOG Games/<Game>/`, the installer's `data/noarch/`) holds `start.sh`,
+  `data/<GAME>/` (the game), `docs/` (Adventurers Journal.pdf, Cluebook.pdf, Manual,
+  Quick Reference Card) and `support/icon.png` (256 x 256); the Mac release is
+  `<Game>.app` - copied as it is, a folder - with the game in
+  `Contents/Resources/game/<GAME>`, its PDFs in `Contents/Resources/game/` and its icon
+  `Contents/Resources/app.icns` (PNGs; the 256-wide taken). The scan
+  (`game_find::mac_game_dir`, `look`) finds both; the icon search takes `icon.png` /
+  `app.icns` after GOG's .ico (`icon::find` reads a plain PNG and an .icns); the
+  journal is looked for in `docs/` and the .app's game folder too. A Mac's `._NAME`
+  files on a FAT card are no game files. Clean Up keeps both icons and removes the
+  installs' own DOSBox, launchers and libraries (`tidy.h`).
+  `tools/devkit/src/find_check.cpp` shows what the scan makes of a card's folders.
 - Folder names are free; the game is recognised from words in the name
   (`POOLRAD`, `Pool of Radiance`, `CURSE`, `AZURE`, `SILVER`, `BLADES`, `DARK...`) -
   `src/engine/games.*`. A folder with DAX files and no known name still shows up.

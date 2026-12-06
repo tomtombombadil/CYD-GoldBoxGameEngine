@@ -10,7 +10,8 @@
 //     SAVE_KN, Steam's "Default files/Saves") or _CYD; saved games and
 //     characters wherever they are (CHRDAT*, SAVGAM*, VAULT*, .GUY .SWG .FX
 //     .CHA .QCH .QSV .WHO .STF .SFX .ITM .SPC .GAM .JNK .WIZ .EFF .THG .EFX
-//     .PTY .SAV); the game's icon (goggame-*.ico / .dll, Steam's game.ico);
+//     .PTY .SAV); the game's icon (goggame-*.ico / .dll, Steam's game.ico,
+//     GOG Linux's support/icon.png, GOG Mac's Contents/Resources/app.icns);
 //     the Gold Box Companion's journal (GBC/Games/<game>/Game.dat, JE_*.jpg);
 //     the Companion's music folder (GBC/Music/ - its text files, the player's tracks);
 //   in the game's own data folder (where its DAX / TLB / GLB files are) -
@@ -22,8 +23,12 @@
 //     launcher scripts and the Companion's program bring (.EXE .DLL .BAT
 //     .COM .LNK .CONF .INI .TXT .LOG .HASHDB .INFO .SCRIPT .MSG .INF .GZ,
 //     gog.ico, Support.ico, unins000.dat, GBC.dat, metadata, the Companion's
-//     .BMP pictures); kept: anything else (a .zip of the player's, say -
-//     listed as left alone).
+//     .BMP pictures; GOG Linux's and Mac's DOSBox and launchers: the folders
+//     dosbox/, support/xdg-utils/, a .app's Contents/MacOS/,
+//     Contents/_CodeSignature/, Contents/Resources/dosbox/, Extras/dosbox/,
+//     and .SH .SHLIB .SO .DYLIB .NIB .STRINGS .RTF .PLIST .ICNS (not
+//     app.icns), gameinfo, PkgInfo, .DS_Store); kept: anything else (a .zip
+//     of the player's, say - listed as left alone).
 // The Steam collection's Launcher folder: only the engine's box art
 // (games::box_art_file) stays. Folders emptied by it go too - never the
 // game's folder, its data folder, a SAVE* folder or _CYD. Folders the scan
