@@ -2149,6 +2149,10 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       game's profile), platform/audio.h's audio_wide() / audio_play16()
       (weak stand-ins in play.cpp: 8-bit when absent) and play::set_music;
       the scan's music_make.cpp (make / ready) renders the files.
+- [x] v0.271.3 The Gold Box Companion's combat icons (Tom, 2026-12-07: "find them and include them in our icon
+      customization routines" - in since v0.74.0 for /GOLDBOX/GBC): also found in a game's own GBC folder
+      (`gbc_icon_dir`), kept by Clean Up Game Files. Checked: the playsim's gallery with the icons only inside
+      Curse's folder ("2 of 6" pages, 3 without); the port by its buttons, both layouts.
 - [x] v0.271.2 Tom, 2026-12-06: Curse's travel map's names missing in play (the app) - they followed the party
       square's picture-0x50 rule; now shown whenever the map is uncovered (`pic_over_map`). Seen on the PC port: the
       northern map (ECL1 block 81) named.

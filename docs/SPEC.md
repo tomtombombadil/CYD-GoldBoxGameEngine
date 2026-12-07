@@ -2995,6 +2995,10 @@ a PC, PortMaster handhelds):
     action, dark grey behind). With the player's copy of the Companion's
     GBC folder on the card as **/GOLDBOX/GBC**, its pairs follow the
     ready-made icons as more gallery pages ("Gold Box Companion Icons").
+    v0.271.3 (Tom, 2026-12-07): when /GOLDBOX/GBC has none, the game's own
+    `<game folder>/GBC/DAX-Icons-EGA` is used (Steam's games each carry a GBC
+    folder; `play.cpp gbc_icon_dir`), and Clean Up Game Files keeps those
+    BMPs (its rule removed a game's GBC pictures).
     The games' character records hold only head / body / colours, so a
     pick is the engine's own note, by name, in `_CYD/<folder>/ICONS.TXT`
     ("NAME=n"); fights draw the picked pair instead of the head / body

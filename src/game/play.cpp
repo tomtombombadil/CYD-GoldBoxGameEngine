@@ -213,6 +213,7 @@ struct Data {
     uint16_t       q_delays[10] = {};       // the Dark Queen's table delay by speed (profile delay_table)
     gbc_icons::Choices icon_picks;          // the Companion icons picked, by name (_CYD/<folder>/ICONS.TXT)
     int            gbc_pairs = -1;          // the Companion's icon pairs on the card (-1: not looked yet)
+    char           gbc_dir[160] = {};       // where its icons are (gbc_icon_dir; "" not looked yet)
     int16_t        wall_block[3] = {-1, -1, -1}, wall_set[3] = {-1, -1, -1};   // the wall sets loaded (saves)
     // Add / Remove / Drop words (profile party.add_from ... yes_no, in order)
     enum Roster { kAddFrom, kAddSources, kAddPrompt, kAdd, kAdded, kPaladinEvil, kRangers, kNoEvil, kOverwrite,
@@ -17267,11 +17268,37 @@ void save_icon_picks()
     write_file(d->cache_dir, "ICONS.TXT", reinterpret_cast<const uint8_t*>(buf), n);
 }
 
+// The folder of the Companion's icons: the GOG Companion's copied beside the games (/GOLDBOX/GBC/...), else one
+// inside this game's own folder (Steam's games each have a GBC folder - Tom, 2026-12-07; as the music packs')
+const char* gbc_icon_dir()
+{
+    if (d->gbc_dir[0]) return d->gbc_dir;
+    char path[200];
+    snprintf(d->gbc_dir, sizeof d->gbc_dir, "%s/%s", games::kRootDir, gbc_icons::kFolder);
+    snprintf(path, sizeof path, "%s/002.bmp", d->gbc_dir);
+    if (plat::exists(path)) return d->gbc_dir;
+    // (the game's top folder: the first name of its data folder, the card's root left off)
+    const char* dd = d->data_dir;
+    const size_t rn = strlen(games::kRootDir);
+    if (strncmp(dd, games::kRootDir, rn) == 0) dd += rn;
+    while (*dd == '/') ++dd;
+    if (*dd) {
+        char top[96];
+        strlcpy(top, dd, sizeof top);
+        if (char* sl = strchr(top, '/')) *sl = 0;
+        char own[200];
+        snprintf(own, sizeof own, "%s/%s/%s", games::kRootDir, top, gbc_icons::kFolder);
+        snprintf(path, sizeof path, "%s/002.bmp", own);
+        if (plat::exists(path)) strlcpy(d->gbc_dir, own, sizeof d->gbc_dir);
+    }
+    return d->gbc_dir;
+}
+
 // Companion icon file k (1..) into 4-bit rows (malloc'd), or nullptr
 uint8_t* load_gbc_icon(int k)
 {
-    char path[96];
-    snprintf(path, sizeof path, "%s/%s/%03d.bmp", games::kRootDir, gbc_icons::kFolder, k);
+    char path[200];
+    snprintf(path, sizeof path, "%s/%03d.bmp", gbc_icon_dir(), k);
     plat::File f = plat::open(path, "r");
     if (!f) return nullptr;
     uint8_t* p = static_cast<uint8_t*>(malloc(gbc_icons::kPicBytes));
@@ -17302,8 +17329,8 @@ int gbc_pairs()
     if (d->gbc_pairs >= 0) return d->gbc_pairs;
     int n = 0;
     for (; n < gbc_icons::kMaxPairs; ++n) {
-        char path[96];
-        snprintf(path, sizeof path, "%s/%s/%03d.bmp", games::kRootDir, gbc_icons::kFolder, 2 * n + 2);
+        char path[200];
+        snprintf(path, sizeof path, "%s/%03d.bmp", gbc_icon_dir(), 2 * n + 2);
         if (!plat::exists(path)) break;
     }
     d->gbc_pairs = n;

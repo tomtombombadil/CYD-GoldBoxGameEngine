@@ -14,6 +14,7 @@
 //     GOG Linux's support/icon.png, GOG Mac's Contents/Resources/app.icns);
 //     the Gold Box Companion's journal (GBC/Games/<game>/Game.dat, JE_*.jpg);
 //     the Companion's music folder (GBC/Music/ - its text files, the player's tracks);
+//     the Companion's combat icons (GBC/DAX-Icons-EGA/*.bmp - the icon gallery's);
 //   in the game's own data folder (where its DAX / TLB / GLB files are) -
 //     removed: DOS drivers and tools (.COM .BAT .DRV .SMS .VOC, every .EXE
 //     but the game's program START.EXE / GAME.EXE / DQK.EXE), the Dark
