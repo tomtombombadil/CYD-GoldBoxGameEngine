@@ -89,7 +89,11 @@ Verdict verdict(const char* rel, const char* data)
     if (starts(rel, "GBC/Music/")) return Verdict::Keep;
     // (the Companion's combat icons, the icon gallery's extra pages - play.cpp gbc_icon_dir)
     if (starts(rel, "GBC/DAX-Icons-EGA/") && strcasecmp(ext, "BMP") == 0) return Verdict::Keep;
-    if (starts(rel, "GBC/Games/") && (strcasecmp(name, "Game.dat") == 0 ||
+    // (the Companion's files for the game: its journal - Game.dat, the JE pictures - and, Tom 2026-12-07 "We may use
+    // them later": the named characters' icons, its Head / Body / World / font pictures, its Icons / Levels / XP /
+    // Effects lists)
+    if (starts(rel, "GBC/Games/") && (strcasecmp(name, "Game.dat") == 0 || strcasecmp(ext, "BMP") == 0 ||
+                                      strcasecmp(ext, "TXT") == 0 ||
                                       (starts(name, "JE_") && strcasecmp(ext, "JPG") == 0)))
         return Verdict::Keep;
 

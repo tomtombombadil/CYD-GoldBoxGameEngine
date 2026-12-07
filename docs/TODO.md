@@ -2156,6 +2156,9 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.271.4 Tom, 2026-12-07: the Companion's folder beside the games found by its name's start - GBC* ("GBC
       v2.65": "Use a wildcard in your search, such as GBC*") - `game_find::gbc_name` / `gbc_top`; the icon gallery's
       icons (`gbc_icon_dir`), the passed-over folders and Clean Up's guard use it.
+- [x] v0.271.6 Tom, 2026-12-07 ("have cleanup keep those three categories ... We may use them later"): Clean Up Game
+      Files keeps a game's own Companion's per-game pictures and lists (GBC/Games/<game>/*.bmp, *.txt - the named
+      characters' icons, Head / Body / World / fonts, Icons / Levels / XP / Effects) beside Game.dat and the JE pictures.
 - [x] v0.271.5 Tom, 2026-12-07 ("the scan should choose the best resource depending on what is available, including
   all resources available"): journal::make takes a Companion's Game.dat too - a scanned (GOG) journal's entries that
   Game.dat has as plain text are that text, the scan's pages left for the maps without a Companion picture, the long
