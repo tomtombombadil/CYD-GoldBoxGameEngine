@@ -1,4 +1,5 @@
 #include "game/tidy.h"
+#include "game/game_find.h"
 
 #include <cstdio>
 #include <cstring>
@@ -249,7 +250,7 @@ bool walk(Walk& w, const std::string& card, const std::string& rel, int depth)
 void clean_game(const char* folder, const char* data_dir, bool apply, Report& r, Say say, void* ctx)
 {
     if (!folder || !folder[0] || strchr(folder, '/') || strcasecmp(folder, "_CYD") == 0 ||
-        strcasecmp(folder, "GBC") == 0 || strcasecmp(folder, "Launcher") == 0)
+        game_find::gbc_name(folder) || strcasecmp(folder, "Launcher") == 0)
         return;                                         // (only a game's own top folder)
     // The data folder inside the game's ("" when it is the game's folder)
     const size_t n = strlen(folder);

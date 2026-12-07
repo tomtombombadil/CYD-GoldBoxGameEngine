@@ -47,6 +47,7 @@
 #include "engine/vace.h"
 #include "platform/audio.h"
 #include "platform/memlog.h"
+#include "game/game_find.h"
 #include "game/music_make.h"
 
 namespace play {
@@ -17277,6 +17278,17 @@ const char* gbc_icon_dir()
     snprintf(d->gbc_dir, sizeof d->gbc_dir, "%s/%s", games::kRootDir, gbc_icons::kFolder);
     snprintf(path, sizeof path, "%s/002.bmp", d->gbc_dir);
     if (plat::exists(path)) return d->gbc_dir;
+    // (beside the games under another name starting GBC - "GBC v2.65": game_find::gbc_top, Tom 2026-12-07)
+    char top_gbc[64];
+    if (game_find::gbc_top(top_gbc, sizeof top_gbc) && strcasecmp(top_gbc, "GBC") != 0) {
+        const char* sub = strchr(gbc_icons::kFolder, '/');           // ("/DAX-Icons-EGA")
+        snprintf(path, sizeof path, "%s/%s%s/002.bmp", games::kRootDir, top_gbc, sub ? sub : "");
+        if (plat::exists(path)) {
+            snprintf(d->gbc_dir, sizeof d->gbc_dir, "%s/%s%s", games::kRootDir, top_gbc, sub ? sub : "");
+            return d->gbc_dir;
+        }
+        snprintf(d->gbc_dir, sizeof d->gbc_dir, "%s/%s", games::kRootDir, gbc_icons::kFolder);
+    }
     // (the game's top folder: the first name of its data folder, the card's root left off)
     const char* dd = d->data_dir;
     const size_t rn = strlen(games::kRootDir);

@@ -154,12 +154,46 @@ inline bool disk_root(const char* rel, int depth, char* out, size_t cap)
 
 } // namespace detail
 
+// The Gold Box Companion's folder's name: GBC, or one starting so - "GBC v2.65", "gbc_265" (Tom, 2026-12-07: "Use
+// a wildcard in your search, such as GBC*"; the GOG players' copy from gbc.zorbus.net beside the games)
+inline bool gbc_name(const char* folder)
+{
+    return folder && strncasecmp(folder, "GBC", 3) == 0;
+}
+
 // The folders of /GOLDBOX that hold no game: the engine's own (_CYD), the
 // Steam / SNEG collection's Launcher (its box art) and the Gold Box
-// Companion's GBC
+// Companion's GBC (GBC*)
 inline bool passed_over(const char* folder)
 {
-    return strcasecmp(folder, "_CYD") == 0 || strcasecmp(folder, "Launcher") == 0 || strcasecmp(folder, "GBC") == 0;
+    return strcasecmp(folder, "_CYD") == 0 || strcasecmp(folder, "Launcher") == 0 || gbc_name(folder);
+}
+
+// The Companion's folder beside the games: "GBC" when there is one, else the first folder whose name starts with
+// GBC - its name into out (n bytes); false: none. Lists /GOLDBOX (the platform layer keeps a listing 3 s).
+inline bool gbc_top(char* out, size_t n)
+{
+    char path[160];
+    snprintf(path, sizeof path, "%s/GBC", games::kRootDir);
+    plat::File g = plat::open(path);
+    if (g && g.isDirectory()) {
+        g.close();
+        snprintf(out, n, "GBC");
+        return true;
+    }
+    if (g) g.close();
+    plat::File d = plat::open(games::kRootDir);
+    if (!d || !d.isDirectory()) return false;
+    bool found = false;
+    for (plat::File f = d.openNextFile(); f && !found; f = d.openNextFile()) {
+        if (f.isDirectory() && gbc_name(f.name())) {
+            snprintf(out, n, "%s", f.name());
+            found = true;
+        }
+        f.close();
+    }
+    d.close();
+    return found;
 }
 
 // GOG's Mac release: the game's .app bundle copied as it is ("Pool of
