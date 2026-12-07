@@ -265,6 +265,14 @@ uint32_t fix_key(dax::ByteSource& dat)
         for (size_t i = 0; i < got; ++i) h = (h ^ b[i]) * 16777619u;
         if (got < want) break;
     }
+    // The Companion's own download (gbc.zorbus.net, 2021): the same journals, the corrections' too
+    static const uint32_t kSame[][2] = {
+        {0x4eb4f498, kPoolRad},   {0x4855be48, kCurse},        {0x5277d664, kSecret},
+        {0x40c75130, kDarkness},  {0x65ee86d0, kChampions},    {0x98ad7ad3, kDeathKnights},
+        {0xbbdd56f4, kDarkQueen}, {0x5a91315c, kGateway},      {0x005a006e, kTreasures},
+    };
+    for (const auto& k : kSame)
+        if (k[0] == h) return k[1];
     return h;
 }
 

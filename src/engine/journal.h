@@ -121,7 +121,12 @@ struct GbcPictures;
 // one (the Companion's are often sharper than the PDF's scans).
 // page_at: recognise's pages (nullptr: the table's own)
 bool make(dax::ByteSource& pdf, const Table& t, Output& out, Progress progress, void* ctx,
-          GbcPictures* maps = nullptr, const int* page_at = nullptr);
+          GbcPictures* maps = nullptr, const int* page_at = nullptr, dax::ByteSource* gbc_dat = nullptr);
+// gbc_dat (optional): a Gold Box Companion's Game.dat - an entry it has as plain text is that text, not the scan's
+// picture (the scan's stay for the maps without a Companion picture, the long entry, the tales). The Companion may
+// be anywhere - a game's own, one beside the games (Tom, 2026-12-07).
+// How many entries the Companion would stand for (make's header count, Info::maps); -1: no memory
+int subs(const Table& t, GbcPictures* maps, dax::ByteSource* gbc_dat);
 // (2: kClean entries made bigger, v0.235.0 - an older JOURNAL.DAT is made again at the next scan; 3: v0.264.6, a
 // Game.dat entry cut short finished from the book - gbc_finish; 4: v0.265.1, the GOG Dark Queen table, Steam Treasures 42's heading)
 constexpr int kRevision = 4;

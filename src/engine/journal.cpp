@@ -497,8 +497,63 @@ bool write_whole(dax::ByteSource& js, void* pool, Output& out, uint32_t at, int*
 bool gbc_picture_ok(GbcPictures& pics, int number, void* pool, int* w, int* h);
 } // namespace
 
+namespace {
+// What stands for each entry in place of the table's pieces: 1 - the Companion's picture (a map it has one of),
+// 2 - the Companion's text (Game.dat has the entry as plain text, no "(map)" / "(this is a long text ...)" note;
+// gi: which of its entries). Returns how many.
+int plan_subs(const Table& t, GbcPictures* maps, dax::ByteSource* dat, const GbcEntry* ges, int gn, char* gtext,
+              void* pool, uint8_t* kind, uint8_t* gi)
+{
+    int n = 0;
+    for (int e = 0; e < t.n_entries; ++e) {
+        const EntryDef& d = t.entries[e];
+        kind[e] = 0;
+        if (d.kind != 'J') continue;
+        int w = 0, h = 0;
+        if (d.flags & kMap) {
+            if (maps && gbc_picture_ok(*maps, d.number, pool, &w, &h)) {
+                kind[e] = 1;
+                ++n;
+            }
+            continue;
+        }
+        for (int k = 0; dat && k < gn; ++k) {
+            if (ges[k].number != d.number) continue;
+            const size_t len = gbc_text(*dat, ges[k], gtext, 16384);
+            size_t a = 0, b = 0;
+            if (len > 0 && !gbc_marker(gtext, len, &a, &b)) {
+                kind[e] = 2;
+                gi[e] = static_cast<uint8_t>(k);
+                ++n;
+            }
+            break;
+        }
+    }
+    if (maps) maps->close();
+    return n;
+}
+} // namespace
+
+int subs(const Table& t, GbcPictures* maps, dax::ByteSource* dat)
+{
+    GbcEntry* ges = dat ? new (std::nothrow) GbcEntry[kMaxGbcEntries] : nullptr;
+    char* gtext = dat ? static_cast<char*>(malloc(16384)) : nullptr;
+    uint8_t* pool = static_cast<uint8_t*>(malloc(jpeg::kPoolSize));
+    uint8_t* kind = static_cast<uint8_t*>(calloc(static_cast<size_t>(t.n_entries) + 1, 2));
+    int n = -1;
+    if (pool && kind && (!dat || (ges && gtext))) {
+        const int gn = dat && dat->size() ? gbc_entries(*dat, ges, kMaxGbcEntries) : 0;
+        n = plan_subs(t, maps, gn ? dat : nullptr, ges, gn, gtext, pool, kind, kind + t.n_entries);
+    }
+    free(kind);
+    free(pool);
+    free(gtext);
+    delete[] ges;
+    return n;
+}
+
 bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, void* ctx, GbcPictures* maps,
-          const int* page_at)
+          const int* page_at, dax::ByteSource* gbc_dat)
 {
     pdf::Doc* doc = new (std::nothrow) pdf::Doc;
     int* pages = new (std::nothrow) int[pdf::kMaxPages];
@@ -507,18 +562,32 @@ bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, 
     bool ok = doc && pages && base && pool && pdf::open(src, *doc);
     int n_pages = ok ? pdf::pages(src, *doc, pages, pdf::kMaxPages) : 0;
 
-    // Map entries the Companion has a picture of: that picture is the entry
-    // (a piece after the table's)
+    // Entries the Companion stands for (a piece each after the table's): a map it has a picture of, an entry
+    // Game.dat has as text (Tom, 2026-12-07: the best source for each thing, from all there are)
+    GbcEntry* ges = gbc_dat ? new (std::nothrow) GbcEntry[kMaxGbcEntries] : nullptr;
+    char* gtext = gbc_dat ? static_cast<char*>(malloc(16384)) : nullptr;
+    uint8_t* sub_kind = static_cast<uint8_t*>(calloc(static_cast<size_t>(t.n_entries) + 1, 2));
+    uint8_t* sub_gi = sub_kind ? sub_kind + t.n_entries : nullptr;
+    ok = ok && sub_kind && (!gbc_dat || (ges && gtext));
+    const int gn = ok && gbc_dat && gbc_dat->size() ? gbc_entries(*gbc_dat, ges, kMaxGbcEntries) : 0;
+    if (!gn) gbc_dat = nullptr;
+    const uint32_t gfix = gbc_dat ? fix_key(*gbc_dat) : 0;
+    auto sub_text = [&](int e) {       // the entry's text into gtext; its length
+        const GbcEntry& g = ges[sub_gi[e]];
+        return fix_text(gfix, 'J', g.number, gtext, gbc_text(*gbc_dat, g, gtext, 16384), 16383);
+    };
     int n_sub = 0;
     uint32_t sub_bytes = 0;
-    if (ok && maps)
+    if (ok && (maps || gbc_dat)) {
+        n_sub = plan_subs(t, maps, gbc_dat, ges, gn, gtext, pool, sub_kind, sub_gi);
         for (int e = 0; e < t.n_entries; ++e) {
             int w = 0, h = 0;
-            if ((t.entries[e].flags & kMap) && t.entries[e].kind == 'J' && gbc_picture_ok(*maps, t.entries[e].number, pool, &w, &h)) {
-                ++n_sub;
+            if (sub_kind[e] == 1 && gbc_picture_ok(*maps, t.entries[e].number, pool, &w, &h))
                 sub_bytes += static_cast<uint32_t>(w) * h;
-            }
+            else if (sub_kind[e] == 2)
+                sub_bytes += static_cast<uint32_t>(sub_text(e));
         }
+    }
     const int n_pieces = t.n_pieces + n_sub;
     // A kClean entry's piece is made kCleanScale times bigger - unless the Companion's picture is the entry
     uint8_t* scale = ok ? new (std::nothrow) uint8_t[t.n_pieces] : nullptr;
@@ -528,7 +597,9 @@ bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, 
         const EntryDef& d = t.entries[e];
         int w = 0, h = 0;
         if (!(d.flags & kClean) || d.count != 1 || d.first >= t.n_pieces) continue;
-        if (maps && (d.flags & kMap) && d.kind == 'J' && gbc_picture_ok(*maps, d.number, pool, &w, &h)) continue;
+        (void)w;
+        (void)h;
+        if (sub_kind[e]) continue;
         scale[d.first] = kCleanScale;
     }
     auto piece_bytes = [&](int i) {
@@ -559,8 +630,7 @@ bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, 
             put16(r + 4, t.entries[e].first);
             put16(r + 6, t.entries[e].count);
             int w = 0, hh = 0;
-            if (k < n_sub && (t.entries[e].flags & kMap) && t.entries[e].kind == 'J' &&
-                gbc_picture_ok(*maps, t.entries[e].number, pool, &w, &hh)) {
+            if (k < n_sub && sub_kind[e] == 1 && gbc_picture_ok(*maps, t.entries[e].number, pool, &w, &hh)) {
                 dax::ByteSource* js = maps->open(t.entries[e].number);
                 int ww = 0, wh = 0;
                 ok = js && write_whole(*js, pool, out, pos, &ww, &wh) && ww == w && wh == hh;
@@ -573,6 +643,19 @@ bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, 
                 put16(r + 4, static_cast<unsigned>(t.n_pieces + k));
                 put16(r + 6, 1);
                 pos += static_cast<uint32_t>(w) * hh;
+                ++k;
+            } else if (k < n_sub && sub_kind[e] == 2) {
+                const size_t len = sub_text(e);
+                ok = out.write_at(pos, reinterpret_cast<const uint8_t*>(gtext), len);
+                uint8_t pr[8];
+                put16(pr, 0);
+                put16(pr + 2, static_cast<unsigned>(len));
+                put32(pr + 4, pos);
+                ok = ok && out.write_at(kHeader + 8u * static_cast<uint32_t>(t.n_entries) +
+                                            8u * static_cast<uint32_t>(t.n_pieces + k), pr, 8);
+                put16(r + 4, static_cast<unsigned>(t.n_pieces + k));
+                put16(r + 6, 1);
+                pos += static_cast<uint32_t>(len);
                 ++k;
             }
             ok = ok && out.write_at(kHeader + 8u * static_cast<uint32_t>(e), r, 8);
@@ -659,6 +742,9 @@ bool make(dax::ByteSource& src, const Table& t, Output& out, Progress progress, 
     }
     if (ok) ok = out.write_at(0, reinterpret_cast<const uint8_t*>("GBJ2"), 4);
     free(pool);
+    free(sub_kind);
+    free(gtext);
+    delete[] ges;
     delete[] scale;
     delete[] base;
     delete[] pages;
