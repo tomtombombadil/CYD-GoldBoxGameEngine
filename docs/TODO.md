@@ -2204,6 +2204,27 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.271.6 Tom, 2026-12-07 ("have cleanup keep those three categories ... We may use them later"): Clean Up Game
       Files keeps a game's own Companion's per-game pictures and lists (GBC/Games/<game>/*.bmp, *.txt - the named
       characters' icons, Head / Body / World / fonts, Icons / Levels / XP / Effects) beside Game.dat and the JE pictures.
+- [x] v0.274.0 (Tom, 2026-12-08 17:37: "Continue" - the map pieces): **found by the game's own squares** (each
+      square's event byte, the walls, a step onto it with the playsim), the book's drawing only the guide:
+      * Champions' Shadowpeople's Tunnel (GEO3:81 rows 10 - 15, drawn from the game's walls): 14 the stair 15,15;
+        15 the room 13-14,12-14; 16 the 2 x 2 room 7-8,11-12 (its door onto row 13, as the book's); 17 the room
+        2-4,10-11; 18 the door 0,10. The book unrolls the tunnel and is a row short beside 15 - no book piece fits.
+      * Champions' Duerghast 2nd Floor: the game has it TURNED a quarter (0-4,12-15); the book's bottom row is the
+        game's column 0 - the stairs 0,12 / 0,15 and the death knight's squares 0,13 / 0,14: the three 17s there
+        (Tom's guess, row 15, replaced - told).
+      * Death Knights' Vingaard Keep: the inn is the book's north-west block - the game's 12-15,0-2 wrapped round
+        the map's edge, half a row up, on the grid of the strip under it (row 292's): its piece in, 7 at 12,0 and 6
+        at 14,2 (Tom's squares).
+      * Pools' Manshoon's Tower: the upper levels' inner rooms are the game's 11-15,0-11 (the ring is the ground
+        level's): Second Level rows 0 - 5 (12: 11-12,0-2; 11: 14-15,2 / 11,3 / 12,5; 13: 13-14,3-4), Third Level
+        rows 6 - 11 (16: 13,7 - its fight; 14: 13,9; 15: 11,9 / 15,9 - the ambush's fights). Column 11 and row 11
+        were under the ground piece's blank paper - now the game's walls.
+      **Not placed, say so**: Manshoon's 17 (Gelt's gaze - no event square; rows 10 - 11 somewhere) and the Top
+      Level's 18 - 20 (no 4-wide part of the game's map found for it); the Flying Citadel's tower levels (a marker
+      needs the level the party is on - an engine call, not a table row); Secret's mines' markers, the Ruins' other
+      15; the Dark Queen (Tom's matrix). 5,454 rows.
+      The sweep's events mode with BLOCK alone takes the monsters from the boot save's area (Champions' Duerghast
+      showed "MON2CHA #16: no monster" - the tool's start, not the game: the files are by (area + 1) / 2).
 - [x] v0.273.2 (Tom, 2026-12-08 17:37: "You should be able to add magical plusses to arrows in the items tab, but you
       can't. The magical enhancement buttons are missing") the Character Editor's magic bonus on **arrows and
       quarrels** - `ed_bonus_ok` took weapons, shields and armour by their slot; arrows / quarrels are the quiver's.
@@ -2235,7 +2256,7 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       Keep (10 of 18; 6 by eye), Kernen 11 / 13 / 14, Sanction 22 / 23, Ice Peak 17: 5,416 rows. The readings
       table.py is made from are in the repo now (markers/found/*.json - positions and numbers only), so the table
       can be made again without the scratch folder.
-      **STILL OPEN - the map pieces** (not done; each needs the game's scripts, not the book alone):
+      **The map pieces: see v0.274.0** (then: not done; each needs the game's scripts, not the book alone):
       * Champions' Shadowpeople's Tunnel (Huerzyd's 14 - 18): the book draws it unrolled (three long corridors
         joined by arrows); the game has it in GEO3:81's rows 10 - 15 - corridors along rows 13 / 14 / 15 whose west
         ends (0,13 / 0,14 / 0,15 - events 0x97 / 0x95 / 0x93) carry the party on, rooms at 2-4,10-11 (0x9B),
