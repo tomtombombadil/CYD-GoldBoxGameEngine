@@ -2521,6 +2521,19 @@ int main(int argc, char** argv)
             const int last = play::edit_items(m) - 1;
             printf("  EDIT ready it: %d [%s]\n", (int)play::edit_item_act(m, last, play::ItemAct::Ready, why, sizeof why), why);
         }
+        // EDITPLUS=k (-1: the last item): its magic bonus up twice and down once, the name after each
+        if (getenv("EDITPLUS")) {
+            const int k = atoi(getenv("EDITPLUS")) < 0 ? play::edit_items(m) - 1 : atoi(getenv("EDITPLUS"));
+            const play::ItemAct acts[] = {play::ItemAct::PlusUp, play::ItemAct::PlusUp, play::ItemAct::PlusDown};
+            play::EditItem it;
+            if (play::edit_item(m, k, it)) printf("  EDIT plus: item %d [%s] bonus offered %d\n", k, it.name, (int)it.bonus);
+            for (play::ItemAct a : acts) {
+                why[0] = 0;
+                const bool ok = play::edit_item_act(m, k, a, why, sizeof why);
+                play::edit_item(m, k, it);
+                printf("  EDIT plus %s: %d [%s] -> [%s] plus %d\n", a == play::ItemAct::PlusUp ? "up" : "down", (int)ok, why, it.name, it.plus);
+            }
+        }
         for (int k = 0; k < play::edit_items(m); ++k) {
             play::EditItem it;
             if (play::edit_item(m, k, it)) printf("    item %d %s%s%s x%d [%s]\n", k, it.readied ? "R" : "-", it.cursed ? "C" : "-", it.unknown ? "?" : "-", it.count, it.name);
