@@ -33,6 +33,75 @@ void heapprof_window(size_t*, size_t*, size_t*) __attribute__((weak));
 // keeps them all in one WAV to listen to; SOUNDLOG prints them)
 static std::vector<uint8_t> g_wav;
 static int g_sounds = 0;
+static int g_acwho = -1;         // (ACMAX: the member whose blows ACROLLS prints)
+#ifdef CYD_TEST_HOOKS
+// ACROLLS=1: every to-hit roll made by or against member g_acwho - the attack's own log (the fight screen's put back
+// after it): the attacker's to-hit byte (signed) and the target's AC bytes as stored, the roll, its modifiers and the
+// number needed, and whether a damage roll followed (a hit)
+static combat::RollLog g_acrolls;
+static combat::RollLog* g_acsaved = nullptr;
+static void ac_hook(const combat::Battle& b, int who, combat::TestAct act, int target, int extra)
+{
+    if (who < 0 || who >= b.n || target < 0 || target >= b.n) return;
+    const bool mine = b.f[who].member == g_acwho, at_me = b.f[target].member == g_acwho;
+    if (!mine && !at_me) return;
+    if (act == combat::TestAct::Attack || act == combat::TestAct::FreeAttack) {
+        g_acsaved = combat::g_rolls;
+        g_acrolls.n = 0;
+        combat::g_rolls = &g_acrolls;
+        return;
+    }
+    if (act != combat::TestAct::AttackEnd || combat::g_rolls != &g_acrolls) return;
+    combat::g_rolls = g_acsaved;
+    for (int k = 0; k < g_acrolls.n; ++k) {
+        const combat::Roll& r = g_acrolls.r[k];
+        if (r.kind != combat::RollKind::Hit) continue;
+        bool dmg = false;
+        for (int j = k + 1; j < g_acrolls.n; ++j)
+            if (g_acrolls.r[j].kind == combat::RollKind::Damage && g_acrolls.r[j].blow == r.blow) dmg = true;
+        // (what the to-hit sum looks at, named: the attacker's / the target's effects, a missile weapon's range)
+        std::string tags;
+        if (b.fx) {
+            const combat::Facts& fx = *b.fx;
+            auto tag = [&](const combat::Fighter& f, uint8_t type, const char* nm) { if (type && f.has(type)) { tags += ' '; tags += nm; } };
+            const combat::Fighter &at = b.f[who], &tg = b.f[target];
+            tag(at, fx.bless, "at:bless"); tag(at, fx.curse, "at:curse"); tag(at, fx.dk.feared, "at:feared");
+            tag(at, fx.blinded, "at:blind"); tag(at, fx.bestow, "at:bestow"); tag(at, fx.race.dwarf_orc, "at:dwarf");
+            tag(at, fx.race.gnome_foe, "at:gnome"); tag(tg, fx.invisible, "tg:invisible"); tag(tg, fx.prot_evil, "tg:prot_evil");
+            tag(tg, fx.prot_good, "tg:prot_good"); tag(tg, fx.items.displace, "tg:displace"); tag(tg, fx.mirror, "tg:mirror");
+            tag(tg, fx.blinded, "tg:blind"); tag(tg, fx.dk.dancing, "tg:dancing"); tag(tg, fx.race.giants, "tg:giants");
+            tag(tg, fx.faerie, "tg:faerie");
+            if (fx.items.vs_undead && at.has(fx.items.vs_undead) && tg.rec[0x11A] == 4) tags += " at:vs_undead(+2)";
+            if (fx.items.flame_tongue && at.has(fx.items.flame_tongue)) tags += " at:flame_tongue";
+            if (fx.items.frost_brand && at.has(fx.items.frost_brand) && tg.rec[0x11A] == 8) tags += " at:frost_brand(+3)";
+            if (fx.items.giant_slayer && at.has(fx.items.giant_slayer) && (tg.flags2 & 1)) tags += " at:giant_slayer(+1)";
+            if (fx.items.dragon_slayer && at.has(fx.items.dragon_slayer) && tg.rec[0x11A] == 3) tags += " at:dragon_slayer(+2)";
+            tags += " tgkind:" + std::to_string((int)tg.rec[0x11A]) + " side:" + std::to_string(at.team() ? b.to_hit_monsters : b.to_hit_party);
+            for (int i = 0; i < b.n; ++i)
+                if (fx.prayer && b.f[i].has(fx.prayer)) { tags += " prayer"; break; }
+            if (play::names) {
+                const int w = combat::weapon(at, *play::names);
+                const int reach = w >= 0 ? play::names->type(at.items[w][0x2E]).range : 0;
+                if (reach > 1) tags += " missile(range " + std::to_string(reach) + ")";
+            }
+        }
+        printf("  ACROLL %s round %d: %d -> %d hitbyte %d acbyte %d rear %d | nat %d mod %d need %d -> %s%s\n",
+               mine ? "BY" : "AT", (int)b.round, who, target, (int)(int8_t)(uint8_t)b.f[who].rec[0x199],
+               (int)(uint8_t)b.f[target].rec[0x19A], (int)(uint8_t)b.f[target].rec[0x19B], (int)r.nat, (int)r.mod, (int)r.need,
+               dmg ? "hit" : "miss", tags.c_str());
+    }
+    int sum = 0;
+    for (int k = 0; k < g_acrolls.n; ++k)
+        if (g_acrolls.r[k].kind == combat::RollKind::Damage) {
+            const combat::Roll& r = g_acrolls.r[k];
+            printf("  ACDMG %s: %d -> %d blow %d dice %d + %d = %d\n", mine ? "BY" : "AT", who, target, (int)r.blow, (int)r.nat,
+                   (int)r.mod, r.nat + r.mod);
+            sum += r.nat + r.mod > 0 ? r.nat + r.mod : 0;
+        }
+    if (sum) printf("  ACHP %d -> %d: hit points %d -> %d (lost %d, the rolls %d)\n", who, target, extra, b.f[target].hp(),
+                    extra - b.f[target].hp(), sum);
+}
+#endif
 // REALTIME=1: the output runs as the board's does - a filler kept and fed as the
 // game clock goes on (rt_audio, each fight tick), audio_running() true while it
 // sounds (or is held) - so a fight's pace with its sounds is the board's
@@ -550,6 +619,37 @@ static void settle(int choice = 0, int max_ms = 60000)
     }
     printf("  (still waiting)\n");
 }
+
+// (the save stopped at a script's wait: answered (EDITCHOICE, else the first word) until the cheats' place - EDITTEST,
+// ACMAX)
+static void ed_wait_ready()
+{
+    for (int k = 0; k < 30 && !play::edit_ready(); ++k) {
+        if (getenv("EDITTRACE")) printf("  (edit wait: screen %d menu [%s%s])\n", (int)play::screen, play::menu.prompt, play::menu.s);
+        // (a menu with Exit / Leave: that word - a treasure, the camp, a town; else the first)
+        bool out = false;
+        for (int i = 0; !getenv("EDITCHOICE") && i < play::menu.count && !out; ++i) {
+            const char k = text::key(play::menu, i);
+            if (k == 'N' && play::screen != play::Screen::Game) {     // (No: "go back to the treasure?" - leave it)
+                int x, y;
+                if (play::nav_point(&x, &y)) play::tap(text::word_col(play::menu, i) * 8 + 2, y, C);
+                out = true;
+            } else if (k == 'E' || k == 'L') {
+                play::tap(text::word_col(play::menu, i) * 8 + 2, text::kMenuRow * 8 + 2, C);
+                out = true;
+            }
+        }
+        if (!out && play::menu.count == 1 && play::screen == play::Screen::Fight) {     // (a fight's last page)
+            play::tap(text::word_col(play::menu, 0) * 8 + 2, text::kMenuRow * 8 + 2, C);
+            out = true;
+        }
+        if (out)
+            for (int t = 0; t < 100; ++t) { g_now += 20; play::tick(g_now, C); music_watch(); }
+        else
+            settle(getenv("EDITCHOICE") ? atoi(getenv("EDITCHOICE")) : 0, 3000);
+    }
+}
+
 static void codedump()
 {
     // CODEDUMP=from,count (hex vm address, decimal bytes): the loaded script's raw bytes - a table the script
@@ -2143,6 +2243,90 @@ int main(int argc, char** argv)
             if (!play::quick_npc(r) && !(play::quick_get(r) & quickacts::kSpells)) play::quick_toggle(r, 2);
         printf("  Quick Spells ticked: %d rows\n", play::qa_rows);
     }
+    if (getenv("ACMAX")) {
+        // ACMAX=1 (Tom, 2026-12-08: "review the armor class and to hit system ... the cheats ... above-18 stats ...
+        // magical weapons ... not exceeding some internal limit and rolling over"): member WHO made as strong as the
+        // Character Editor allows - no limits, every number at its storage's most (stats 25, levels to the last),
+        // the best armour / shield / weapon / rings / cloaks found by name (ACITEMS=word,word...), each plus raised
+        // as far as the editor goes, all readied; Stacked AC Bonuses on (ACSTACK=0: off). ACMIN=1: every plus
+        // lowered instead (the worst). Prints the record's AC, rear AC, THAC0, damage bonus and their bytes; a fight
+        // after it (RUNAT, FIGHT, FIGHTCHECK) - ACROLLS=1 prints every to-hit roll by or against WHO.
+        const int m = getenv("WHO") ? atoi(getenv("WHO")) : 0;
+        { play::Options o = play::opts; o.stacked_ac = !getenv("ACSTACK") || atoi(getenv("ACSTACK")) != 0; play::set_options(o); }
+        ed_wait_ready();
+        printf("  ACMAX ready %d begin %d\n", (int)play::edit_ready(), (int)play::edit_begin());
+        play::edit_set_limits(false);
+        const bool worst = getenv("ACMIN") != nullptr;
+        if (!worst)
+            for (int pass = 0; pass < 2; ++pass)
+                for (int f = 0; f < play::edit_fields(m); ++f) {
+                    play::EditField e;
+                    if (!play::edit_field(m, f, e) || e.kind != play::EditKind::Number) continue;
+                    if (strstr(e.label, "Age")) continue;
+                    play::edit_set(m, f, (int32_t)e.hi);
+                }
+        else
+            for (int f = 0; f < play::edit_fields(m); ++f) {
+                play::EditField e;
+                if (!play::edit_field(m, f, e) || e.kind != play::EditKind::Number) continue;
+                if (strstr(e.label, "Str") || strstr(e.label, "Dex")) play::edit_set(m, f, (int32_t)e.lo);
+            }
+        char why[96];
+        // (what the member carries put away, so the slots are free)
+        for (int k = 0; k < play::edit_items(m); ++k) {
+            play::EditItem it;
+            if (play::edit_item(m, k, it) && it.readied) play::edit_item_act(m, k, play::ItemAct::Ready, why, sizeof why);
+        }
+        const int all = play::edit_catalogue(false);
+        static char want_buf[512];
+        if (getenv("ACITEMS")) { snprintf(want_buf, sizeof want_buf, "%s", getenv("ACITEMS")); for (char* q = want_buf; *q; ++q) if (*q == '_') *q = ' '; }
+        const char* want = getenv("ACITEMS") ? want_buf
+                         : "Plate Mail,Shield,Long Sword,Ring of Protection,Ring of Protection,Cloak of Protection,Cloak of Displacement,Bracers";
+        char list[512];
+        snprintf(list, sizeof list, "%s", want);
+        int used_ring = -1;
+        for (char* w = strtok(list, ","); w; w = strtok(nullptr, ",")) {
+            int pick = -1;
+            for (int k = 0; k < all && pick < 0; ++k) {
+                char nm[48];
+                play::edit_catalogue_name(k, nm, sizeof nm);
+                if (!strstr(nm, w)) continue;
+                if (strstr(w, "Ring") && k == used_ring) continue;      // (a second ring: another record if there is one)
+                pick = k;
+            }
+            if (pick < 0 && strstr(w, "Ring")) pick = used_ring;
+            if (pick < 0) { printf("  ACMAX no [%s] in the catalogue\n", w); continue; }
+            if (strstr(w, "Ring")) used_ring = pick;
+            char nm[48];
+            play::edit_catalogue_name(pick, nm, sizeof nm);
+            if (!play::edit_catalogue_add(m, pick, why, sizeof why)) { printf("  ACMAX add [%s]: %s\n", nm, why); continue; }
+            const int k = play::edit_items(m) - 1;
+            int steps = 0;
+            while (steps < 30 && play::edit_item_act(m, k, worst ? play::ItemAct::PlusDown : play::ItemAct::PlusUp, why, sizeof why)) ++steps;
+            const bool ok = play::edit_item_act(m, k, play::ItemAct::Ready, why, sizeof why);
+            play::EditItem it;
+            play::edit_item(m, k, it);
+            printf("  ACMAX [%s] -> [%s] plus steps %d readied %d%s%s\n", nm, it.name, steps, (int)it.readied, ok ? "" : " - ", ok ? "" : why);
+        }
+        play::edit_end(true);
+        const party::Character& c = play::pt->m[m];
+        char n[20]; c.name(n, 20);
+        printf("  ACMAX %s: str %d/%d dex %d con %d levels", n, c.rec[0x11], c.rec[0x1C], c.rec[0x17], c.rec[0x19]);
+        for (int k = 0; k < 8; ++k) printf(" %d", c.level(k));
+        printf("\n  ACMAX %s: AC %d (byte %d) rear byte %d, THAC0 %d (byte %d, signed %d), damage bonus %d (byte %d), dice %dd%d\n",
+               n, c.ac(), c.rec[0x19A], c.rec[0x19B], c.thac0(), c.rec[0x199], (int)(int8_t)c.rec[0x199], c.damage_bonus(),
+               c.rec[0x1A2], c.rec[0x19E], c.rec[0x1A0]);
+        for (int k = 0; k < c.n_items; ++k) {
+            const items::Item it{c.items[k]};
+            if (!it.readied()) continue;
+            const items::TypeInfo& t = play::names->type(it.type());
+            printf("    readied type %3d slot %d ac 0x%02X plus %+d flags 0x%02X\n", it.type(), t.slot, t.ac, it.plus(), t.flags);
+        }
+        g_acwho = m;
+#ifdef CYD_TEST_HOOKS
+        if (getenv("ACROLLS")) combat::g_act_hook = ac_hook;
+#endif
+    }
     if (getenv("RUNAT")) {
         // Run the script from an address (e.g. a shop), then BUY=n,n,...
         // buys those goods for character 0, READY=i readies their item i
@@ -2437,31 +2621,7 @@ int main(int argc, char** argv)
         // then none; a few steps and sets; the catalogue (all / magic), its first magic item added and readied.
         // EDITSET=f:v,... typed sets; EDITNAME=x; EDITKEEP=0: undone at the end
         const int m = getenv("WHO") ? atoi(getenv("WHO")) : 0;
-        // (the save stopped at a script's wait: answered (EDITCHOICE, else the first word) until the cheats' place)
-        for (int k = 0; k < 30 && !play::edit_ready(); ++k) {
-            if (getenv("EDITTRACE")) printf("  (edit wait: screen %d menu [%s%s])\n", (int)play::screen, play::menu.prompt, play::menu.s);
-            // (a menu with Exit / Leave: that word - a treasure, the camp, a town; else the first)
-            bool out = false;
-            for (int i = 0; !getenv("EDITCHOICE") && i < play::menu.count && !out; ++i) {
-                const char k = text::key(play::menu, i);
-                if (k == 'N' && play::screen != play::Screen::Game) {     // (No: "go back to the treasure?" - leave it)
-                    int x, y;
-                    if (play::nav_point(&x, &y)) play::tap(text::word_col(play::menu, i) * 8 + 2, y, C);
-                    out = true;
-                } else if (k == 'E' || k == 'L') {
-                    play::tap(text::word_col(play::menu, i) * 8 + 2, text::kMenuRow * 8 + 2, C);
-                    out = true;
-                }
-            }
-            if (!out && play::menu.count == 1 && play::screen == play::Screen::Fight) {     // (a fight's last page)
-                play::tap(text::word_col(play::menu, 0) * 8 + 2, text::kMenuRow * 8 + 2, C);
-                out = true;
-            }
-            if (out)
-                for (int t = 0; t < 100; ++t) { g_now += 20; play::tick(g_now, C); music_watch(); }
-            else
-                settle(getenv("EDITCHOICE") ? atoi(getenv("EDITCHOICE")) : 0, 3000);
-        }
+        ed_wait_ready();
         if (!play::edit_ready())
             printf("  (editor not ready: screen %d waiting %d wait %d walking %d camping %d menu [%s%s])\n", (int)play::screen,
                    (int)play::waiting, play::vm ? (int)play::vm->wait() : -1, (int)play::walking(), (int)play::camping,

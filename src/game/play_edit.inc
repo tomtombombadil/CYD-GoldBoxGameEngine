@@ -588,7 +588,7 @@ bool ed_item_act(int m, int k, ItemAct a, char* why, size_t cap)
     return false;
 }
 
-// ---- The catalogue: _CYD/<folder>/ITEMCAT.BIN - "ICT2", u16 count, then the items in name order, 17 bytes
+// ---- The catalogue: _CYD/<folder>/ITEMCAT.BIN - "ICT3", u16 count, then the items in name order, 17 bytes
 // each (a record's 0x2E-0x3E: type, words, pluses, readied, hidden, cursed, weight, count, value, effects -
 // the name is made from the words; ~5 KB in memory while it is made)
 
@@ -619,6 +619,7 @@ struct CatBuild {
         uint8_t r[kCatRow];
         memcpy(r, src + kCatAt, sizeof r);
         if (!r[0] || r[0] == 0xFF) return;
+        if (r[0] >= items::kTypes) return;          // (no such type: a block read the wrong way - 2026-12-08)
         // (a block that isn't a treasure's reads as nonsense: words the game hasn't, a count past any pile's)
         if (r[0x39 - kCatAt] > 100) return;
         int words = 0;
@@ -656,19 +657,35 @@ struct CatBuild {
 
 __attribute__((noinline)) void ed_cat_dax(CatBuild& b)
 {
-    // (the DAX games' treasures: ITEMn.DAX's and MONnITM.DAX's blocks, 63-byte records)
+    // (the DAX games' treasures: ITEMn.DAX's and MONnITM.DAX's blocks, 63-byte records - but Darkness's and
+    // Treasures' monsters' items are 17-byte rows, as read_monster_items reads them, and the rows file's block 1
+    // (Darkness, Treasures, Death Knights: ITEM0.DAX) is ed_cat_rows' - read as records they made "13 Club Long
+    // Sword", "88 Club Leather Armors", types past the table: Tom, 2026-12-08, the armour class review)
+    const char* rows_file = d->prof->items.rows_file;
+    const bool monster_rows = darkness_files() && !dkk();
     for (int pass = 0; pass < 2; ++pass)
         for (int area = 0; area <= 9; ++area) {
             char name[16];
             snprintf(name, sizeof name, pass ? "MON%dITM.DAX" : "ITEM%d.DAX", area);
+            const bool rows = pass == 1 && monster_rows;
             plat::File f;
             if (!open_dax(name, f)) continue;
             {
                 plat::FileSource src(f);
                 for (int e = 0; e < d->idx.count; ++e) {
+                    if (!pass && rows_file && d->idx.entries[e].id == 1 && strcasecmp(name, rows_file) == 0) continue;
                     dax::RleReader r(src, d->idx, d->idx.entries[e]);
                     uint8_t rec[items::kRecordSize];
-                    while (r.read(rec, sizeof rec) == sizeof rec) b.add(rec);
+                    if (rows) {
+                        uint8_t row[kCatRow];
+                        while (r.read(row, sizeof row) == sizeof row) {
+                            memset(rec, 0, sizeof rec);
+                            memcpy(rec + kCatAt, row, sizeof row);
+                            b.add(rec);
+                        }
+                    } else {
+                        while (r.read(rec, sizeof rec) == sizeof rec) b.add(rec);
+                    }
                 }
             }
             f.close();
@@ -734,7 +751,7 @@ bool ed_cat_file_ok(const char* path)
     plat::File f = plat::open(path, "r");
     if (!f) return false;
     uint8_t head[kCatHead] = {};
-    const bool ok = f.read(head, kCatHead) == static_cast<int>(kCatHead) && !memcmp(head, "ICT2", 4);
+    const bool ok = f.read(head, kCatHead) == static_cast<int>(kCatHead) && !memcmp(head, "ICT3", 4);
     f.close();
     return ok;
 }
@@ -796,7 +813,7 @@ bool ed_cat_make()
         plat::File f = plat::open(path, "w");
         ok = static_cast<bool>(f);
         if (ok) {
-            const uint8_t head[kCatHead] = {'I', 'C', 'T', '2', static_cast<uint8_t>(b.n), static_cast<uint8_t>(b.n >> 8)};
+            const uint8_t head[kCatHead] = {'I', 'C', 'T', '3', static_cast<uint8_t>(b.n), static_cast<uint8_t>(b.n >> 8)};
             ok = f.write(head, kCatHead) == kCatHead;
             for (int i = 0; ok && i < b.n; ++i) ok = f.write(b.row + order[i] * kCatRow, kCatRow) == kCatRow;
             f.close();
@@ -847,7 +864,7 @@ int ed_cat_open(bool magic_only)
     {
         plat::FileSource src(f);
         uint8_t head[kCatHead];
-        ed->cat_n = src.read_at(0, head, kCatHead) == kCatHead && !memcmp(head, "ICT2", 4) ? head[4] | head[5] << 8 : 0;
+        ed->cat_n = src.read_at(0, head, kCatHead) == kCatHead && !memcmp(head, "ICT3", 4) ? head[4] | head[5] << 8 : 0;
         ed->page_at = -1;
         free(ed->view);
         ed->view = static_cast<uint16_t*>(malloc(sizeof(uint16_t) * static_cast<size_t>(ed->cat_n ? ed->cat_n : 1)));

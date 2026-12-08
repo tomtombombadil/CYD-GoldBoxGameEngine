@@ -404,6 +404,26 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.273.2 (Tom, 2026-12-08: "review the armor class and to hit system ... the cheats, like stacking bonuses, and
+      above-18 stats, and magical weapons ... not exceeding some internal limit and rolling over"): **armour class and
+      to-hit reviewed - nothing wraps.** `rules::recalc` sums in int and stores the record's 60-based bytes (AC
+      0x19A / 0x19B, to-hit 0x199, damage 0x1A2); a fight reads the to-hit and damage bytes signed, AC unsigned, the roll
+      log's `need` int8. The most the editor and cheats reach - Str / Dex / Con 25, the last level, +5 armour / shield /
+      weapon (the editor's plus stops at the last the game can name), rings / cloaks / belts with Stacked AC Bonuses -
+      is AC about -18 (byte 78 of 255) and a to-hit byte about 69 (of 127): far from either edge; the weakest (every
+      plus -5, Str / Dex 3) a damage bonus of -4 (byte 252), read back as -4. Checked: the playsim's new ACMAX
+      (tools/devkit/ac_all.sh max / min / nostack, ac_check.py) in all nine games - the member built through the
+      Character Editor, the game's fight with every to-hit roll by or against them: the modifiers = the to-hit byte,
+      the number needed = the target's AC byte, hit / miss by the d20 rule, hit points lost = the damage rolled; every
+      difference a named rule (a dwarf against orcs, Darkness' dragon fear, Protection from Evil, Displacement, a
+      missile's range, Gateway's script +2 for the party). Stacked AC: Darkness -16 / -14 without, Treasures -14 / -12,
+      Gateway -18 / -16 (a ring of protection with magic armour). **Found and fixed: the Character Editor's catalogue
+      in Darkness, Treasures and Death Knights held misread items** ("13 Club Long Sword" - a weapon of no dice -,
+      "88 Club Leather Armors", "81 Daggers" ...): ITEM0.DAX's block 1 (the item rows, ed_cat_rows') was read a
+      second time as 63-byte records, and Darkness' / Treasures' MONnITM rows (17 bytes) as records too. Now rows read
+      as rows, the rows block once, a type past the table refused; "ICT3" makes every old catalogue anew (Darkness 285
+      -> 260 items, Treasures 280 -> 252, Death Knights 107 -> 98 - and Darkness gains the monsters' real items:
+      Bastard Sword +4, Cloak Of Prot +1, Silver Long Sword +3 ...); the six other games' catalogues the same.
 - [x] v0.273.1 (Tom, 2026-12-08, Treasures, the Driders at Llorkh's marker 19: "when a creature or party member
       dies, the grey floor square they were on turns into a wall square. Specifically a corner wall"): **a fallen
       member's body was drawn as a wall** - the engine laid Curse's body ground 0x1F everywhere and drew every ground

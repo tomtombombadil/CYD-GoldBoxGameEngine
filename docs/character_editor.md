@@ -88,9 +88,11 @@ ones (a race's or an item's own workings) aren't listed and stay. `k` numbers th
 
 ## The catalogue (Add Item)
 
-Every item record of the player's own game files (the DAX games' ITEMn / MONnITM.DAX, the
-Darkness-type ITEM0.DAX rows, the Dark Queen's ITEM.DAT), each once, by name A-Z (a leading count
-or plus left out: "10 Arrows +1" among the A's). Kept in `_CYD/<folder>/ITEMCAT.BIN` ("ICT2", a u16
+Every item record of the player's own game files (the DAX games' ITEMn / MONnITM.DAX - Darkness' and
+Treasures' MONnITM as 17-byte rows -, the Darkness-type ITEM0.DAX rows (block 1, never read as records too),
+the Dark Queen's ITEM.DAT), each once, by name A-Z (a leading count or plus left out: "10 Arrows +1" among the
+A's); a type past the game's table left out. Kept in `_CYD/<folder>/ITEMCAT.BIN` ("ICT3" since 0.273.2 - an
+"ICT2" file, with Darkness' / Treasures' / Death Knights' misread items, is made again; a u16
 count, 17 bytes an item) - ~20 KB of the game's files read, ~5 KB of memory, a moment.
 
 - **Made by the card scan, never on demand** (Tom, 2026-11-29: everything made from a game's files is
