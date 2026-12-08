@@ -161,6 +161,9 @@ int main()
                                "The Dark Queen of Krynn/Default files/Saves/SAVGAMA.QSV",
                                "The Dark Queen of Krynn/GBC/Games/07. The Dark Queen of Krynn/Game.dat",
                                "The Dark Queen of Krynn/GBC/Games/07. The Dark Queen of Krynn/JE_012.jpg",
+                               // (v0.271.6, Tom 2026-12-07 "We may use them later": the Companion's per-game pictures and lists stay)
+                               "The Dark Queen of Krynn/GBC/Games/07. The Dark Queen of Krynn/Baldric_1.bmp",
+                               "The Dark Queen of Krynn/GBC/Games/07. The Dark Queen of Krynn/XP.txt",
                                "The Dark Queen of Krynn/Documentation/mine.zip", nullptr};
         const char* steam_out[] = {"The Dark Queen of Krynn/GAME/DQK/DISK1/PCDQ1.XMI", "The Dark Queen of Krynn/GAME/DQK/DISK1/TANDY.ADV",
                                    "The Dark Queen of Krynn/GAME/DQK/DISK1/SFXDQ.VOC", "The Dark Queen of Krynn/GAME/DQK/INSTALL.EXE",
@@ -168,8 +171,6 @@ int main()
                                    "The Dark Queen of Krynn/run-game.bat", "The Dark Queen of Krynn/metadata",
                                    "The Dark Queen of Krynn/stdout.txt", "The Dark Queen of Krynn/Default files/graphics.conf",
                                    "The Dark Queen of Krynn/GBC/GBC.exe", "The Dark Queen of Krynn/GBC/GBC.dat",
-                                   "The Dark Queen of Krynn/GBC/Games/07. The Dark Queen of Krynn/Baldric_1.bmp",
-                                   "The Dark Queen of Krynn/GBC/Games/07. The Dark Queen of Krynn/XP.txt",
                                    "The Dark Queen of Krynn/DOSBOX/Source/dosbox-0.74-3.tar.gz",
                                    "The Dark Queen of Krynn/Documentation/Controls.exe", nullptr};
         const char* launcher[] = {"Launcher/Sprites/Backgrounds/Back-007.jpg", "Launcher/Sprites/Backgrounds/Back-016+.jpg", nullptr};
@@ -188,7 +189,7 @@ int main()
             for (; *l; ++l) CHECK(there(*l));
         for (const char* const* l : {gog_out, steam_out, launcher_out})
             for (; *l; ++l) CHECK(!there(*l));
-        CHECK(r.files == 14 + 16 + 4 && r.left == 1 && r.failed == 0);
+        CHECK(r.files == 14 + 14 + 4 && r.left == 1 && r.failed == 0);
         CHECK(!there("Pools of Darkness/DOSBOX") && !there("The Dark Queen of Krynn/DOSBOX") && !there("Launcher/fonts"));
         CHECK(there("The Dark Queen of Krynn/GAME/DKK/SAVE") && there("The Dark Queen of Krynn/GAME/DQK/DISK1"));
         // a link inside a game's folder to a folder elsewhere (the code review M5): never gone into - its files stay
@@ -219,7 +220,8 @@ int main()
         CHECK(tidy::verdict("GBC/Music/02. Curse of the Azure Bonds.txt", "GAME/CURSE") == tidy::Verdict::Keep);
         CHECK(tidy::verdict("GBC/Music/Combat/x.mp3", "GAME/CURSE") == tidy::Verdict::Keep);
         CHECK(tidy::verdict("GBC/DAX-Icons-EGA/001.bmp", "GAME/CURSE") == tidy::Verdict::Keep);
-        CHECK(tidy::verdict("GBC/Games/02. Curse of the Azure Bonds/Icon.bmp", "GAME/CURSE") == tidy::Verdict::Remove);
+        CHECK(tidy::verdict("GBC/Games/02. Curse of the Azure Bonds/Icon.bmp", "GAME/CURSE") == tidy::Verdict::Keep);
+        CHECK(tidy::verdict("GBC/GBC.exe", "GAME/CURSE") == tidy::Verdict::Remove);
         // GOG's Linux install (data/POOLRAD, docs/, support/) and Mac .app (Contents/Resources/game/POOLRAD):
         // their icons and PDFs stay, their DOSBox goes
         CHECK(tidy::verdict("support/icon.png", "data/POOLRAD") == tidy::Verdict::Keep);
