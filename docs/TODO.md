@@ -2204,6 +2204,13 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.271.6 Tom, 2026-12-07 ("have cleanup keep those three categories ... We may use them later"): Clean Up Game
       Files keeps a game's own Companion's per-game pictures and lists (GBC/Games/<game>/*.bmp, *.txt - the named
       characters' icons, Head / Body / World / fonts, Icons / Levels / XP / Effects) beside Game.dat and the JE pictures.
+- [x] v0.273.2 (Tom, 2026-12-08 17:37: "You should be able to add magical plusses to arrows in the items tab, but you
+      can't. The magical enhancement buttons are missing") the Character Editor's magic bonus on **arrows and
+      quarrels** - `ed_bonus_ok` took weapons, shields and armour by their slot; arrows / quarrels are the quiver's.
+      A pile's name never takes its plural s on the bonus's word ("12 Blessed Quarrels +2" - it read "Quarrel +2s";
+      items::Names::name, a case no item of the games' own has: Curse's 96 magic catalogue names the same before
+      and after). playsim EDITPLUS (Curse: Arrows +1 -> +2 -> +3 -> +2, Quarrels, Darts, Blessed Quarrels; Secret,
+      whose names are stored: Arrows). Not tried: Pools / Champions (the test's save step didn't reach the editor).
 - [x] v0.273.0 (Tom, 2026-12-08 15:56: "wrap up those outstanding items") **every book's keys checked** -
       tools/cluebook/keycheck.py sets each keys_<game>.json against its book's text (an entry's box holding another
       entry's start, text no box covers, a box with no words, numbers skipped; and a list of maps with no key and

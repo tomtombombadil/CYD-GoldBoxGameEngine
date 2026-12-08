@@ -112,6 +112,17 @@ void Names::name(const Item& it, char* out, size_t cap, bool all_words) const
         const char* w = word(it.word(2));
         if ((w[0] == 'o' || w[0] == 'O') && (w[1] == 'f' || w[1] == 'F') && (w[2] == 0 || w[2] == ' ')) s_at = 3;
     }
+    // (never on a bonus's word: "12 Blessed Quarrels +2", not "Quarrel +2s" - no item of the games' own is named so,
+    // the Character Editor's bonus on Blessed Quarrels is: the word before it takes the s)
+    if (s_at >= 1 && s_at < 3) {
+        const char* w = word(it.word(s_at));
+        if ((w[0] == '+' || w[0] == '-') && w[1] >= '0' && w[1] <= '9')
+            for (int i = s_at + 1; i <= 3; ++i)
+                if (shown & (1 << (i - 1))) {
+                    s_at = i;
+                    break;
+                }
+    }
     bool first = true;
     for (int i = 3; i >= 1; --i) {
         if (!(shown & (1 << (i - 1)))) continue;

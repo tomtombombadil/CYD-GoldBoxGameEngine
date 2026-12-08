@@ -403,6 +403,10 @@ bool ed_ready(party::Character& c, int i, char* why, size_t cap)
 bool ed_bonus_ok(const uint8_t* r)
 {
     const uint8_t slot = names->type(r[0x2E]).slot;
+    // (arrows and quarrels too - Tom, 2026-12-08: "You should be able to add magical plusses to arrows ... The magical
+    // enhancement buttons are missing": they go in the quiver's slot, not the weapon's, and had been left out; the
+    // games have Arrows +1 / +2 of their own)
+    if (r[0x2E] == d->facts.arrow || r[0x2E] == d->facts.quarrel) return true;
     return !bundle::is(r) && (slot == items::kSlotWeapon || slot == 1 || slot == items::kSlotArmour);
 }
 
@@ -471,7 +475,7 @@ bool ed_plus(party::Character& c, int k, int dir, char* why, size_t cap)
 {
     uint8_t* r = c.items[k];
     if (!ed_bonus_ok(r)) {
-        if (why && cap) snprintf(why, cap, "Only a weapon, a shield or armour has a magic bonus to change.");
+        if (why && cap) snprintf(why, cap, "Only a weapon, arrows or quarrels, a shield or armour has a magic bonus to change.");
         return false;
     }
     const int lo = ed->game ? -5 : -9, hi = ed->game ? 5 : 9;
