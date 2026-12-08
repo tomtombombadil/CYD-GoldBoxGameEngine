@@ -2149,6 +2149,11 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       game's profile), platform/audio.h's audio_wide() / audio_play16()
       (weak stand-ins in play.cpp: 8-bit when absent) and play::set_music;
       the scan's music_make.cpp (make / ready) renders the files.
+- [x] v0.271.8 Curse's travel map names stayed over a fight on the road (Tom, 2026-12-07, the Android app: "city
+      names on my battlefield"): `play::map_labels` gives none on any screen but the game's own (a fight, its
+      treasure, the camp, View ... draw over the map while its picture is still the one loaded). Check: `behave
+      features` ONLY=mapnames (K14: 14 names on the map, none on nine other screens - the states set by the check,
+      not a road fight played).
 - [x] v0.271.3 The Gold Box Companion's combat icons (Tom, 2026-12-07: "find them and include them in our icon
       customization routines" - in since v0.74.0 for /GOLDBOX/GBC): also found in a game's own GBC folder
       (`gbc_icon_dir`), kept by Clean Up Game Files. Checked: the playsim's gallery with the icons only inside

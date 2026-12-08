@@ -20534,8 +20534,10 @@ int map_labels(MapLabel* out, int max)
     // a small town's picture, as the original's MapCursor; the names came back to no map after a town or on the
     // northern map, whose script shows that picture first - Tom, 2026-12-06: "the place names ... do not appear");
     // none while a picture lies over the map, as a small town's)
+    // ... and none on any screen but the game's own: a fight on the road, its treasure, the camp, View and the rest
+    // draw over the map while `bigpic` still names it (Tom, 2026-12-07: "city names on my battlefield")
     if (p.game != games::Game::CurseOfTheAzureBonds || !p.wild.bigpic || bigpic != p.wild.bigpic || pic_over_map ||
-        d->cities <= 0)
+        d->cities <= 0 || screen != Screen::Game)
         return 0;
     const int here = vm->get(p.wild.city_var);
     int n = 0;

@@ -587,6 +587,41 @@ void catalogue_reads()
     edit_end(true);
 }
 
+// K14 Curse's travel map names (play::map_labels): there while the map is the screen shown, on no other screen -
+// a fight on the road, its treasure, the camp and View draw over the map while the map's picture is still the
+// one loaded (Tom, 2026-12-07: "city names on my battlefield")
+void map_names()
+{
+    using namespace play;
+    if (d->prof->game != games::Game::CurseOfTheAzureBonds) return;
+    const int was_pic = bigpic;
+    const bool was_over = pic_over_map;
+    const Screen was = screen;
+    bigpic = d->prof->wild.bigpic;
+    pic_over_map = false;
+    MapLabel ml[20];
+    screen = Screen::Game;
+    const int on_map = map_labels(ml, 20);
+    expect(P, "K14 travel map names: the fourteen places while the map is the game's screen", on_map == 14, "%d", on_map);
+    static const struct { Screen s; const char* name; } kOther[] = {
+        {Screen::Fight, "a fight"}, {Screen::Loot, "a fight's treasure"}, {Screen::Camp, "the camp"}, {Screen::View, "View Character"},
+        {Screen::Items, "a member's items"}, {Screen::Magic, "the camp's magic"}, {Screen::Rest, "resting"},
+        {Screen::SaveWhich, "Save Which"}, {Screen::Take, "taking treasure"}};
+    for (const auto& o : kOther) {
+        screen = o.s;
+        const int n = map_labels(ml, 20);
+        char w[120];
+        snprintf(w, sizeof w, "K14 travel map names: none during %s", o.name);
+        expect(P, w, n == 0, "%d", n);
+    }
+    screen = Screen::Game;
+    pic_over_map = true;
+    expect(P, "K14 travel map names: none under a town's picture", map_labels(ml, 20) == 0);
+    bigpic = was_pic;
+    pic_over_map = was_over;
+    screen = was;
+}
+
 void run()
 {
     if (!monkey_boot()) {
@@ -605,6 +640,7 @@ void run()
     if (!only || strstr(only, "autoid")) auto_identify();
     if (!only || strstr(only, "stackac")) stacked_ac();
     if (!only || strstr(only, "catalogue")) catalogue_reads();
+    if (!only || strstr(only, "mapnames")) map_names();
     if (!only || strstr(only, "savecut")) save_cut();
     if (!only || strstr(only, "filename")) typed_file_name();
     if (!only || strstr(only, "weak")) weak_enemies();     // (last: it boots the game again)
