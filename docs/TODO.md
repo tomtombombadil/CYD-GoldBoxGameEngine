@@ -2159,6 +2159,12 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.271.6 Tom, 2026-12-07 ("have cleanup keep those three categories ... We may use them later"): Clean Up Game
       Files keeps a game's own Companion's per-game pictures and lists (GBC/Games/<game>/*.bmp, *.txt - the named
       characters' icons, Head / Body / World / fonts, Icons / Levels / XP / Effects) beside Game.dat and the JE pictures.
+- [x] v0.271.7 Tom, 2026-12-07 (the Android app's Map Markers view: a book with no words shown as its page, "start the
+      zoom at 1 column width at the beginning of where it starts the marker descriptions ... for known cluebooks, you
+      should be able to create a matrix"): `cluebook::key_col` - for GOG Secret's and GOG Gateway's books, each key
+      section's column (left, right) and first entry's top on its page, in thousandths; `tools/cluebook/keycols.py`
+      carries the Steam edition's key boxes onto the other scan (SIFT, a homography; every page 140+ inliers but
+      Gateway's sections 5 and 17 - 37 and 99, looked at: right). Positions only.
 - [x] v0.271.5 Tom, 2026-12-07 ("the scan should choose the best resource depending on what is available, including
   all resources available"): journal::make takes a Companion's Game.dat too - a scanned (GOG) journal's entries that
   Game.dat has as plain text are that text, the scan's pages left for the maps without a Companion picture, the long

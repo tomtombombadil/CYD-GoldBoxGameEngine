@@ -1556,6 +1556,80 @@ const char* label(const Book& b)
 
 } // namespace
 
+// The no-text editions' key columns (keycols.py's rows: section, pages on, left, right, top)
+namespace {
+const KeyCol kColsGogSecret[] = {
+    {0, 0, 534, 747, 425},
+    {1, 0, 531, 747, 454},
+    {2, 0, 533, 749, 644},
+    {3, 0, 19, 237, 261},
+    {4, 0, 773, 986, 234},
+    {5, 0, 13, 227, 674},
+    {6, 0, 19, 230, 697},
+    {7, 0, 28, 239, 481},
+    {8, 0, 261, 469, 502},
+    {9, 0, 536, 748, 703},
+    {10, 0, 22, 227, 376},
+    {11, 0, 26, 236, 104},
+    {12, 0, 32, 241, 374},
+    {13, 0, 529, 738, 668},
+    {14, 0, 35, 241, 109},
+    {15, 0, 531, 741, 185},
+};
+const KeyCol kColsGogGateway[] = {
+    {0, 0, 262, 476, 118},
+    {1, 0, 528, 733, 856},
+    {2, 0, 27, 239, 852},
+    {3, 0, 266, 473, 703},
+    {4, 0, 766, 956, 876},
+    {5, 0, 25, 244, 162},
+    {6, 0, 33, 243, 505},
+    {7, 0, 34, 249, 497},
+    {8, 0, 274, 489, 105},
+    {9, 0, 772, 983, 670},
+    {10, 0, 768, 971, 795},
+    {11, 0, 771, 972, 693},
+    {12, 0, 264, 478, 138},
+    {13, 0, 271, 465, 717},
+    {14, 0, 15, 237, 336},
+    {15, 0, 29, 245, 567},
+    {16, 0, 32, 241, 409},
+    {17, 0, 261, 473, 698},
+    {18, 0, 28, 235, 581},
+    {19, 0, 265, 482, 198},
+};
+}  // namespace
+
+bool key_col(games::Game game, uint8_t geo, uint8_t block, int x, int y, KeyCol* out)
+{
+    const KeyCol* cols = nullptr;
+    int n = 0;
+    if (game == games::Game::SecretOfTheSilverBlades) {
+        cols = kColsGogSecret;
+        n = int(sizeof kColsGogSecret / sizeof kColsGogSecret[0]);
+    } else if (game == games::Game::GatewayToTheSavageFrontier) {
+        cols = kColsGogGateway;
+        n = int(sizeof kColsGogGateway / sizeof kColsGogGateway[0]);
+    }
+    const Book* book = nullptr;
+    for (int i = 0; i < kBookCount; ++i)
+        if (kBooks[i].game == game && !kBooks[i].text && kBooks[i].keys_from) book = &kBooks[i];
+    const KeyBook* kb = (cols && book) ? key_book(game, book->keys_from) : nullptr;
+    if (!kb) return false;
+    for (int m = 0; m < kb->nmaps; ++m) {
+        const KeyMap& km = kb->maps[m];
+        if (km.geo != geo || km.block != block) continue;
+        const uint8_t* r = km.rect;
+        if ((r[0] || r[1] || r[2] || r[3]) && !(x >= r[0] && x < r[2] && y >= r[1] && y < r[3])) continue;
+        for (int c = 0; c < n; ++c)
+            if (cols[c].section == km.section) {
+                if (out) *out = cols[c];
+                return true;
+            }
+    }
+    return false;
+}
+
 int make(dax::ByteSource& src, games::Game game, Sink& out)
 {
     dax::ByteSource* one[1] = {&src};

@@ -116,6 +116,17 @@ struct KeyBook {
 extern const KeyBook kKeyBooks[];
 extern const int kKeyBookCount;
 
+// A book with no text: where a key section starts on its page (Tom, 2026-12-07: the app's Map Markers view shows
+// that page beside the map, opened "at 1 column width at the beginning of where it starts the marker descriptions").
+// The Steam edition's first entry carried onto this scan's page (tools/cluebook/keycols.py - positions only)
+struct KeyCol {
+    uint8_t  section;       // KeyMap::section of the edition it shares its places with
+    int8_t   dpage;         // pages on from the page Sink::key_page gave (the first entry's own page: 0)
+    uint16_t x0, x1, y;     // the column's left and right edges and the entry's top, thousandths of the PDF page
+};
+// The key column for the square (x, y) of that game's map in its no-text edition; false: none known
+bool key_col(games::Game game, uint8_t geo, uint8_t block, int x, int y, KeyCol* out);
+
 // The edition of that game's cluebook with that many pages whose first map page is that shape (aspect < 0: the
 // first with that many pages); nullptr: none known
 const Book* find(games::Game game, int pages, float aspect = -1);
