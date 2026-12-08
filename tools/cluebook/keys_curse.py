@@ -48,79 +48,14 @@ READ = {}
 # Lines that are a map's caption though as long as a line of text: (page, column, y from, y to)
 SKIP = [(15, 0, 185, 215)]
 
-HEAD = re.compile(r"^(Synopsis|Map Loc|Level ?\d|Level ?[lI]\b|Where You Can Rest|[A-Z0]\. ?[A-Z'][A-Za-z'1 ]{3,}$)")
-
-
-def page_lines(pdf, p):
-    t = subprocess.run(['pdftotext', '-bbox-layout', '-f', str(p), '-l', str(p), pdf, '-'], capture_output=True, text=True).stdout
-    ph = float(re.search(r'<page width="[\d.]+" height="([\d.]+)"', t).group(1))
-    out = []
-    for lm in re.finditer(r'<line xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</line>', t, re.S):
-        ws = re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>', lm.group(5))
-        if not ws: continue
-        x0, y0, x1, y1 = (float(lm.group(i)) for i in (1, 2, 3, 4))
-        text = ' '.join(html.unescape(w[4]) for w in ws)
-        col = next(i for i, (a, b) in enumerate(COLS) if a <= x0 < b)
-        out.append(dict(p=p, col=col, x0=x0, y0=y0, x1=x1, y1=y1, text=text))
-    return ph, out
-
-
-def body(l):
-    """a line of the running text: not a map's letters, numbers or labels"""
-    h = l['y1'] - l['y0']
-    t = l['text']
-    letters = sum(c.isalpha() for c in t)
-    return 7.2 <= h <= 10.6 and letters >= 0.6 * len(t.replace(' ', '')) and l['x1'] - l['x0'] < 200
-
-
-def number(t):
-    m = re.match(r'^([1Il] ?[O0]|\d{1,2}|[Il])[ .,]+(?=\S)', t)
-    if not m: return None
-    s = m.group(1).replace(' ', '').replace('I', '1').replace('l', '1').replace('O', '0')
-    return int(s)
+from keyread import all_lines, section
 
 
 def main(pdf):
-    n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout)[1])
-    heights, lines = {}, []
-    for p in range(1, n + 1):
-        heights[str(p)], ls = page_lines(pdf, p)
-        lines += ls
-    lines.sort(key=lambda l: (l['p'], l['col'], l['y0']))
-    pos = lambda l: (l['p'], l['col'], l['y0'])
+    n, heights, lines = all_lines(pdf, COLS)
     secs = []
     for title, maps, a, b in SECTIONS:
-        run = [l for l in lines if pos(l) >= a and (b is None or pos(l) < b) and body(l) and
-               not any(l['p'] == k[0] and l['col'] == k[1] and k[2] <= l['y0'] <= k[3] for k in SKIP)]
-        entries, cur, want = [], None, 1
-        for i, l in enumerate(run):
-            # (a heading the scan's text garbles - "D. 1iIB FnIB Kl'ilm Hmoour" - is still a letter, a stop and tall type)
-            head = HEAD.match(l['text']) or (re.match(r'^[A-Z0o]\. ?\S', l['text']) and l['y1'] - l['y0'] >= 9.0)
-            if i and head and not re.match(r'Map Loc', l['text']) and b is None and entries: break
-            k = READ.get((l['p'], l['col'], round(l['y0'])), number(l['text']))
-            # (the next number, at the column's left: an entry; the scan's 7 often read 1)
-            left = min(x['x0'] for x in run if x['p'] == l['p'] and x['col'] == l['col'])
-            if k is not None and l['x0'] < left + 14 and (k == want or (k == 1 and want == 7)):
-                cur = dict(n=str(want), lines=[l])
-                entries.append(cur)
-                want += 1
-            elif cur and not head:
-                # (over a map or into the next column the text goes on with a full line - a map's caption, its
-                # "Key:", a row of its numbers are short)
-                q = cur['lines'][-1]
-                near = q['p'] == l['p'] and q['col'] == l['col'] and l['y0'] - q['y1'] < 9
-                if near or l['x1'] - l['x0'] > 100: cur['lines'].append(l)
-        out = []
-        for e in entries:
-            boxes = []
-            for l in e['lines']:
-                if boxes and boxes[-1][0] == l['p'] and boxes[-1][5] == l['col'] and l['y0'] - boxes[-1][4] < 30:
-                    q = boxes[-1]
-                    q[1], q[3], q[4] = min(q[1], l['x0']), max(q[3], l['x1']), max(q[4], l['y1'])
-                else:
-                    boxes.append([l['p'], l['x0'], l['y0'], l['x1'], l['y1'], l['col']])
-            out.append({'n': e['n'], 'boxes': [[q[0], round(q[1] - 2, 1), round(q[2] - 1, 1), round(q[3] + 2, 1), round(q[4] + 1, 1)]
-                                              for q in boxes]})
+        out = section(lines, a, b, SKIP, READ)
         secs.append({'title': title, 'maps': [[m[:2], m[2:] or None] for m in maps], 'entries': out})
         print(f'{title}: {len(out)} entries', ' '.join(e['n'] + ('x%d' % len(e['boxes']) if len(e['boxes']) > 1 else '') for e in out))
     json.dump({'pages': n, 'heights': heights, 'sections': secs, 'by': 'keys_curse.py'},

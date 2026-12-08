@@ -83,3 +83,9 @@ somewhere other than the player's book). Results: Secret's 21 rows and Gateway's
 the Steam fits' wall scores, most above them (the 1-bit / larger scans); the maps the Steam books draw unlike the
 game (Secret's GEO2:66 lower half, GEO3:96) no worse than Steam's.
 
+
+Checking the keys (2026-12-08, Tom: "Note where the headings are in the text. That's where each map's marker text
+starts"): `keycheck.py <game id> <pdf>` flags what to look at, `keyread.py` reads a section by its place in the
+reading order (`keys_curse.py` - all of Curse; `keys_champions.py` - Champions' indented entries; one-off sections
+of other books were read with it and written into their keys_<game>.json with a 'fix' note). keys.py `join` would
+put the first readings back for Curse: don't.

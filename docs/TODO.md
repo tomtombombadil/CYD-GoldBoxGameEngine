@@ -2164,6 +2164,45 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.271.6 Tom, 2026-12-07 ("have cleanup keep those three categories ... We may use them later"): Clean Up Game
       Files keeps a game's own Companion's per-game pictures and lists (GBC/Games/<game>/*.bmp, *.txt - the named
       characters' icons, Head / Body / World / fonts, Icons / Levels / XP / Effects) beside Game.dat and the JE pictures.
+- [x] v0.273.0 (Tom, 2026-12-08 15:56: "wrap up those outstanding items") **every book's keys checked** -
+      tools/cluebook/keycheck.py sets each keys_<game>.json against its book's text (an entry's box holding another
+      entry's start, text no box covers, a box with no words, numbers skipped; and a list of maps with no key and
+      keys with no map) and the pages it named were looked at (keyview pictures). Found and put right:
+      **Secret** - the ten mine levels' keys and their lettered Common Events were read but joined to no map (the
+      mines came into the table after the keys): joined, Level 6's 64 - 66 back from Level 7's heading; the Ruins of
+      Old Verdigris joined; **the Western (23) and Eastern (16) Crevasses' keys read** ("N [x,y] ..." entries -
+      never read); the Well of Knowledge's 21 / 22 and the Frost Giant Village's 28 - 31 back from the next
+      headings; four boxes with no words dropped. 435 entries (285). **Champions** - Gargath Keep (18) and Kernen
+      Base (14) never read: read by tools/cluebook/keys_champions.py (this book's entries start indented beside a
+      red number the text layer often loses); Kernen Square / Base each on its own squares of the one map; Sanction's
+      "21-23". 484 entries (428). **Pools** - the Tower of Marcus's Upper Tower (levels 9 - 11) has a key of its own,
+      1 - 20, that had been swallowed whole by the lower tower's entry 22: its own section on map 67 (the lower
+      tower's on 70 / 71); the Ruined City's key read; the Small Keep's joined. **Pool of Radiance** - Sorcerer's
+      Island and Valjevo's Inner Tower number each level from 1: each level its own key on its own squares (Level
+      3's and the Lower Level's entries had been run into Level 1's). **Treasures** - Ice Peak's 17 (read "11").
+      Gateway, Death Knights, the Dark Queen: nothing found (Gateway's flags are paragraphs inside entries).
+      Shared reader: tools/cluebook/keyread.py (keys_curse.py uses it - Curse's file comes out byte for byte the
+      same). kColsGogSecret renumbered again (checked: every map's column the same as before).
+      **Markers**: the numbers the new keys let through, read again in a second work folder and taken for those
+      maps only - Secret's Well 21 / 22 and Village 28 - 31, Pools' Small Keep and Ruined City, Champions' Gargath
+      Keep (10 of 18; 6 by eye), Kernen 11 / 13 / 14, Sanction 22 / 23, Ice Peak 17: 5,416 rows. The readings
+      table.py is made from are in the repo now (markers/found/*.json - positions and numbers only), so the table
+      can be made again without the scratch folder.
+      **STILL OPEN - the map pieces** (not done; each needs the game's scripts, not the book alone):
+      * Champions' Shadowpeople's Tunnel (Huerzyd's 14 - 18): the book draws it unrolled (three long corridors
+        joined by arrows); the game has it in GEO3:81's rows 10 - 15 - corridors along rows 13 / 14 / 15 whose west
+        ends (0,13 / 0,14 / 0,15 - events 0x97 / 0x95 / 0x93) carry the party on, rooms at 2-4,10-11 (0x9B),
+        7-8,11-12 (0x99), 13-14,12-14 (0x92), single squares 0x98 8,10; 0x9A 6,12; 0x96 11,12; 0x94 10,14;
+        0x91 15,15; 0x9C 0,10 (playsim sweep, EVMAP=1 BLOCK=81). Which is 14 .. 18: the sweep's walk showed no words
+        there (they hang on the story's flags) - to do: the script's blocks read, or a walk with the amulet set.
+      * Champions' Duerghast 2nd Floor: the game's 0-4,12-15 (a 4 x 2 room in a ring); Tom's guess for the 17s is in.
+      * Pools' Manshoon's Tower levels 2 - 4 (11 - 20): the game has ONE outer frame (0,0 - 12,11) and other rooms in
+        12-15,0-10 the table leaves blank - probably the upper levels' inner rooms, the ring shared; not proved.
+      * Death Knights' Vingaard Keep 6 / 7 (the inn, the book's north-west block): rows 0 - 1 of the game's map are
+        in no piece of the table.
+      * Champions' Flying Citadel tower levels: a marker needs the level the party is on (three shared boxes).
+      Markers still unplaced on maps that have pictures (classify's lists, second work folder): Secret's mines
+      (their numbers are two-digit level codes printed small on the big drawings - none read), the Ruins (2 of 17).
 - [x] v0.272.0 (Tom, 2026-12-08 14:58, from his own books: several "missing" markers were **the key reader's faults** -
       "Note where the headings are in the text. That's where each map's marker text starts"):
       **Curse's keys made anew** (tools/cluebook/keys_curse.py: each section by where it starts and ends in reading
