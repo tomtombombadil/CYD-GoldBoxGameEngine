@@ -34,6 +34,7 @@ TAIL = '''int markers(games::Game game, uint8_t geo, uint8_t block, const Marker
 
 }  // namespace cluebook
 '''
+OVR = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'overrides.json')))
 out = [HEAD]
 tabs = []
 for b, g in BOOKS:
@@ -43,6 +44,11 @@ for b, g in BOOKS:
         geo, block = (int(v) for v in nm[3:].split('_'))
         for x, y, n, _, _ in ms:
             if 0 <= x <= 255 and 0 <= y <= 255: rows.add((geo, block, y, x, n))
+    # (overrides.json: the maps looked over by eye - a number the reading missed added, a wrong one taken out)
+    for nm, e in OVR.get(b, {}).items():
+        geo, block = (int(v) for v in nm[3:].split('_'))
+        for x, y, n in e['del']: rows.discard((geo, block, y, x, n))
+        for x, y, n in e['add']: rows.add((geo, block, y, x, n))
     out.append(f'const Marker kMarkers{g}[] = {{')
     line = '   '
     for geo, block, y, x, n in sorted(rows):

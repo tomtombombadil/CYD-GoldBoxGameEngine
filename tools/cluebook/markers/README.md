@@ -22,10 +22,15 @@ a line joined. Left out whole: a number with a letter against it ("15A", "Level 
 part's) key lacks is dropped, and a look-alike (a 5 the scan closed into a 6) is read as the number the key still
 misses.
 
-What it is (2026-12-07): 3,503 markers on 183 maps; five maps looked over by eye after the last rule - Phlan,
-Curse's GEO4:32, the Dark Queen's GEO.GLB 22, Secret's GEO2:64, Pools of Darkness's GEO1:21: every kept number
-right (152), the rules shaped on the first four of them. What it is not: complete - about one key number in nine is
-found on no map (work/<book>_report.txt: each map's missing and dropped numbers; faint grey print, digits run
-together, the Dark Queen's lettered numbers) - nor every map checked by eye. Still to do: the flagged maps looked
-over and filled in by hand (an overrides file read by table.py), GameBanshee's and other walkthroughs' maps set
-beside them (Tom: their extra marks worth adding, in our own words).
+What it is (2026-12-08): 3,760 markers on 183 maps. **Looked over by eye** (overrides.json - rev.py's picture: the
+map with its squares numbered and the reading on it): every map of the eight DAX games that had a key number found
+nowhere - 79 maps - and three of the Dark Queen's; 262 numbers added by hand, 5 wrong ones taken out (a 10 read 13, a
+door's stroke read 7, the Dark Queen's "E3" / "E4" read 13 / 14 and a corner of the frame read 1). A lettered number
+("17A" ... "17L", "7b") is its number. What it is not: the 104 maps the reading found complete were not looked
+over (one of the five checked before had a wrong number: precision is high, not perfect); **the Dark Queen is the
+weak book** - its big composite pages and letter-and-digit signs (A1, D2, F3 are stairs' names, not markers): ten
+of its maps still have key numbers unplaced and none of its unflagged maps was checked. Not started: GameBanshee's
+and other walkthroughs' maps set beside ours (Tom: their extra marks worth adding, in our own words).
+
+    python3 rev.py <book> GEO2_1 [size] [x0,y0,x1,y1]     the review picture (a part of a big map, its squares named)
+    python3 ovr.py <book> GEO2_1 +x,y,n ... -x,y,n ...    notes a correction into overrides.json

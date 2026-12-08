@@ -2164,6 +2164,10 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.271.6 Tom, 2026-12-07 ("have cleanup keep those three categories ... We may use them later"): Clean Up Game
       Files keeps a game's own Companion's per-game pictures and lists (GBC/Games/<game>/*.bmp, *.txt - the named
       characters' icons, Head / Body / World / fonts, Icons / Levels / XP / Effects) beside Game.dat and the JE pictures.
+- [x] v0.271.10 (Tom, 2026-12-08: "Continue") the marker table looked over by eye: every flagged map of the eight DAX
+      games and three of the Dark Queen's - 262 numbers added, 5 taken out (tools/cluebook/markers/overrides.json,
+      rev.py / ovr.py); 3,760 markers. Left: the Dark Queen's other maps, the 104 unflagged maps unchecked, the
+      walkthrough comparison.
 - [ ] v0.271.9 **The marker table** (Tom, 2026-12-07 18:07: "view the maps at the highest resolution you can ...
       also sharpen ... compare the results against gamebanshee and other walkthroughs"): `cluebook::markers`
       (cluebook_markers.cpp, 3,503 markers on 183 maps; tools/cluebook/markers/ - its README says how each number is
