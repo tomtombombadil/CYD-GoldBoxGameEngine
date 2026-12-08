@@ -2164,6 +2164,14 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.271.6 Tom, 2026-12-07 ("have cleanup keep those three categories ... We may use them later"): Clean Up Game
       Files keeps a game's own Companion's per-game pictures and lists (GBC/Games/<game>/*.bmp, *.txt - the named
       characters' icons, Head / Body / World / fonts, Icons / Levels / XP / Effects) beside Game.dat and the JE pictures.
+- [ ] v0.271.9 **The marker table** (Tom, 2026-12-07 18:07: "view the maps at the highest resolution you can ...
+      also sharpen ... compare the results against gamebanshee and other walkthroughs"): `cluebook::markers`
+      (cluebook_markers.cpp, 3,503 markers on 183 maps; tools/cluebook/markers/ - its README says how each number is
+      read and what was checked). Precision first: a number is kept only where its map's key has it and nothing
+      crowds it. **Open**: about one key number in nine found on no map (faint print, digits run together, the Dark
+      Queen's "15A" kind) - the flagged maps to be looked over and filled in by hand; GameBanshee / walkthrough
+      maps set beside ours, their extra marks; markers on the maps laid out as the book draws them are in the
+      book's squares.
 - [x] v0.271.7 Tom, 2026-12-07 (the Android app's Map Markers view: a book with no words shown as its page, "start the
       zoom at 1 column width at the beginning of where it starts the marker descriptions ... for known cluebooks, you
       should be able to create a matrix"): `cluebook::key_col` - for GOG Secret's and GOG Gateway's books, each key

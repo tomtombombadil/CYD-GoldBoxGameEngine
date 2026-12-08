@@ -127,6 +127,24 @@ struct KeyCol {
 // The key column for the square (x, y) of that game's map in its no-text edition; false: none known
 bool key_col(games::Game game, uint8_t geo, uint8_t block, int x, int y, KeyCol* out);
 
+// The numbered markers on the maps (cluebook_markers.cpp; tools/cluebook/markers/): a number and the square of the
+// book's grid it stands in - the map picture's square (the game's own, but on a map laid out as the book draws it).
+// Only numbers the map's key has; a number may stand on several squares, a square may carry several
+struct Marker {
+    uint8_t  geo, block;    // the map (as Map's)
+    uint8_t  x, y;          // the square
+    uint16_t number;
+};
+struct MarkerBook {
+    games::Game   game;
+    const Marker* at;       // sorted by geo, block
+    int           n;
+};
+extern const MarkerBook kMarkerBooks[];
+extern const int kMarkerBookCount;
+// That map's markers: how many, *first the first of them
+int markers(games::Game game, uint8_t geo, uint8_t block, const Marker** first);
+
 // The edition of that game's cluebook with that many pages whose first map page is that shape (aspect < 0: the
 // first with that many pages); nullptr: none known
 const Book* find(games::Game game, int pages, float aspect = -1);
