@@ -1134,6 +1134,9 @@ void read_keys(games::Game game, const KeyBook* kb, const Files& f, pdf::TextRea
             snprintf(words + a - (join ? 1 : 0), kWords - a + (join ? 1 : 0), "%s%s", a && !join ? " " : "", part);
         }
         fix_key(game, words, kWords);
+        // (an entry begins with a capital: the scans' bold F, S and T are often read small - "final Battle", "storage
+        // Room")
+        if (islower(static_cast<unsigned char>(words[0]))) words[0] = static_cast<char>(toupper(static_cast<unsigned char>(words[0])));
         if (words[0])
             for (int m = 0; m < kb->nmaps; ++m)
                 if (kb->maps[m].section == k.section)
@@ -1566,15 +1569,14 @@ const KeyCol kColsGogSecret[] = {
     {4, 0, 773, 986, 234},
     {5, 0, 13, 227, 674},
     {6, 0, 19, 230, 697},
-    {7, 0, 28, 239, 481},
-    {8, 0, 261, 469, 502},
-    {9, 0, 536, 748, 703},
-    {10, 0, 22, 227, 376},
-    {11, 0, 26, 236, 104},
-    {12, 0, 32, 241, 374},
-    {13, 0, 529, 738, 668},
-    {14, 0, 35, 241, 109},
-    {15, 0, 531, 741, 185},
+    {7, 0, 261, 469, 502},
+    {8, 0, 536, 748, 703},
+    {9, 0, 22, 227, 376},
+    {10, 0, 26, 236, 104},
+    {11, 0, 32, 241, 374},
+    {12, 0, 529, 738, 668},
+    {13, 0, 35, 241, 109},
+    {14, 0, 531, 741, 185},
 };
 const KeyCol kColsGogGateway[] = {
     {0, 0, 262, 476, 118},

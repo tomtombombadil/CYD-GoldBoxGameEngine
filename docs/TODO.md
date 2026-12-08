@@ -2164,6 +2164,35 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.271.6 Tom, 2026-12-07 ("have cleanup keep those three categories ... We may use them later"): Clean Up Game
       Files keeps a game's own Companion's per-game pictures and lists (GBC/Games/<game>/*.bmp, *.txt - the named
       characters' icons, Head / Body / World / fonts, Icons / Levels / XP / Effects) beside Game.dat and the JE pictures.
+- [x] v0.272.0 (Tom, 2026-12-08 14:58, from his own books: several "missing" markers were **the key reader's faults** -
+      "Note where the headings are in the text. That's where each map's marker text starts"):
+      **Curse's keys made anew** (tools/cluebook/keys_curse.py: each section by where it starts and ends in reading
+      order, an entry at the next number; every key page looked over on keyview pictures) - the first reading had
+      lost whole columns (Dracolich 6 - 11, the Thieves' Guild's 2 / 3, the Wizard's Tower's 3 - 5), run entries
+      together (Fire Knives 12 - 15 inside 11; the Grand Ruined Temple's 13, 17, 18) and made entries of stray
+      numbers (the Temple's "19" / "23", the Caverns' "13" / "14"); Oxam's Tower's Levels 3 - 7 keyed now. 249 key
+      boxes, 313 entries read (285 before); GOG's book the same. **Patched by eye** in the other books where the
+      numbering jumped: Gateway's Kraken 19 / 20 (a line starting "20-30 minutes" taken for an entry "20-30"),
+      Ascore's 19 - 26 moved off it (the next page's Final Combat - no map of ours); Secret's 45 / 46 to Levels 6 - 3
+      (Level 3's, the page before), its Dreadlord's 7; Champions' Jelek 1, Neraka City 7 / 8 / 9, Huerzyd 15 / 16 /
+      17, Kernen 11, Duerghast 5's stray boxes; Pools' Phlan 13, Kalistes' Temple 3 / 4. An entry starts with a
+      capital (the scans' bold F / S read small). kColsGogSecret renumbered (a section fewer).
+      **Markers**: Tom's squares in (Wizard's Tower 8; Moander 1 / 4 and Level 2's 1; Secret's Level 7 24, Level 3's
+      45; Gargath 1 on the gate's square under 16; Duerghast's three 17s by his guess - 0..3,15; Neraka Prison's
+      second "22" is 23), the numbers the corrected keys let through (Curse +40-odd), and **a number printed on the
+      line between squares is on every square it touches** (Tom: "in the intersection of a 2x2 square room,
+      highlight all four" - table.py, within a fifth of a square of the line): 5,319 rows.
+      **Not done / open** - the Curse rebuild was page by page; **Champions (its red numbers are often lost by the
+      text layer), Pools, Secret, Gateway were patched only where the numbering showed a gap - not looked over page
+      by page; PoolRad, Treasures, Knights, the Dark Queen not looked at again.** Markers that need a map piece we
+      don't draw yet: Huerzyd's 14 - 18 (the Shadow People's Tunnel, under the temple on its page), Duerghast's 2nd
+      Floor (the 17s are in, on blank squares), Manshoon's Tower's levels 2 - 4 (11 - 20). Champions' Flying Citadel
+      tower levels (P's 4 - 6, 8 - 12, 14 - 19): all played in the game's three shared boxes - a marker there needs
+      the level. Vingaard Keep's 6 / 7 (the inn, the book's north-west corner): not found in our 16 x 16 picture.
+      Secret's Temple of Tyr 1 is on the page's upper map (the town outside), Curse's Dungeon 9 (Entrance to
+      Caverns) falls on the Caverns' own squares, Champions' Ogre Base 5 is not on the book's map (Tom: leave it).
+      The Dark Queen: Tom is making its matrix himself. Hand-added numbers light one square (the reading's own
+      carry their place and light all they touch).
 - [x] v0.271.10 (Tom, 2026-12-08: "Continue") the marker table looked over by eye: every flagged map of the eight DAX
       games and three of the Dark Queen's - 262 numbers added, 5 taken out (tools/cluebook/markers/overrides.json,
       rev.py / ovr.py); 3,760 markers. Left: the Dark Queen's other maps, the 104 unflagged maps unchecked, the

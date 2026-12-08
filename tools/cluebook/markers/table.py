@@ -34,20 +34,49 @@ TAIL = '''int markers(games::Game game, uint8_t geo, uint8_t block, const Marker
 
 }  // namespace cluebook
 '''
+NEAR = 0.2
+
+
+def grids(book):
+    """each map's size in squares, from makemaps' list (<book>.txt: "GEO2.DAX:20 square 30, 546 x 546")"""
+    import re
+    from find import MARGIN
+    out = {}
+    for line in open(f'{WORK}/{book}.txt'):
+        m = re.match(r'GEO(\d+)\.\w+:(\d+) square (\d+), (\d+) x (\d+)', line)
+        if m: out[f'GEO{m.group(1)}_{m.group(2)}'] = (int(round(int(m.group(4)) / int(m.group(3)) - 2 * MARGIN)), int(round(int(m.group(5)) / int(m.group(3)) - 2 * MARGIN)))
+    return out
+
+
 OVR = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'overrides.json')))
 out = [HEAD]
 tabs = []
 for b, g in BOOKS:
     found = json.load(open(f'{WORK}/work/{b}_found.json'))
     rows = set()
+    size = grids(b)
     for nm, ms in found.items():
         geo, block = (int(v) for v in nm[3:].split('_'))
-        for x, y, n, _, _ in ms:
-            if 0 <= x <= 255 and 0 <= y <= 255: rows.add((geo, block, y, x, n))
+        gone = {tuple(v) for v in OVR.get(b, {}).get(nm, {}).get('del', [])}
+        gw, gh = size.get(nm, (256, 256))
+        for x, y, n, cx, cy in ms:
+            if (x, y, n) in gone or not (0 <= x <= 255 and 0 <= y <= 255): continue
+            # (Tom, 2026-12-08: "For mid-room numbers, highlight all the touched squares ... in the intersection of a
+            # 2x2 square room, highlight all four" - a number printed on a line between squares, within a fifth of a
+            # square of it, is on the squares both sides)
+            xs, ys = {x}, {y}
+            fx, fy = cx - int(cx), cy - int(cy)
+            if fx < NEAR: xs.add(int(cx) - 1)
+            if fx > 1 - NEAR: xs.add(int(cx) + 1)
+            if fy < NEAR: ys.add(int(cy) - 1)
+            if fy > 1 - NEAR: ys.add(int(cy) + 1)
+            xs.add(int(cx)); ys.add(int(cy))
+            for u in xs:
+                for v in ys:
+                    if 0 <= u < gw and 0 <= v < gh: rows.add((geo, block, v, u, n))
     # (overrides.json: the maps looked over by eye - a number the reading missed added, a wrong one taken out)
     for nm, e in OVR.get(b, {}).items():
         geo, block = (int(v) for v in nm[3:].split('_'))
-        for x, y, n in e['del']: rows.discard((geo, block, y, x, n))
         for x, y, n in e['add']: rows.add((geo, block, y, x, n))
     out.append(f'const Marker kMarkers{g}[] = {{')
     line = '   '

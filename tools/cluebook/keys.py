@@ -50,6 +50,7 @@ MAPS = {
                             'S. Dargaard Keep -Third Floor': [[3, 98]], '10 KEY M [I]': [[3, 83, 0, 8, 8, 16]]},
 }
 
+# (Curse's file is made by keys_curse.py since 2026-12-08 - `join` would put the first, faulty reading back)
 # Books joined by MAPS alone (no name matching)
 MAPSONLY = {'SecretOfTheSilverBlades', 'CurseOfTheAzureBonds'}
 

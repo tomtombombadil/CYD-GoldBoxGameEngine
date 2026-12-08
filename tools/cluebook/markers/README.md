@@ -32,5 +32,11 @@ weak book** - its big composite pages and letter-and-digit signs (A1, D2, F3 are
 of its maps still have key numbers unplaced and none of its unflagged maps was checked. Not started: GameBanshee's
 and other walkthroughs' maps set beside ours (Tom: their extra marks worth adding, in our own words).
 
+**2026-12-08 (Tom's answers)**: the keys were part of the trouble - a number the key wrongly listed was "missing",
+one it wrongly lacked was dropped; Curse's keys were made anew (../keys_curse.py) and its maps read again. For the
+other books `classify.py` was NOT run again (its reading shifts a little run to run, and the hand review was made
+against the first run): their new numbers are in overrides.json. table.py now writes every square a number touches
+(its place within a fifth of a square of a line: the squares both sides) - 5,319 rows for the same numbers.
+
     python3 rev.py <book> GEO2_1 [size] [x0,y0,x1,y1]     the review picture (a part of a big map, its squares named)
     python3 ovr.py <book> GEO2_1 +x,y,n ... -x,y,n ...    notes a correction into overrides.json
