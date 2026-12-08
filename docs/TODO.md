@@ -404,6 +404,26 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.273.1 (Tom, 2026-12-08, Treasures, the Driders at Llorkh's marker 19: "when a creature or party member
+      dies, the grey floor square they were on turns into a wall square. Specifically a corner wall"): **a fallen
+      member's body was drawn as a wall** - the engine laid Curse's body ground 0x1F everywhere and drew every ground
+      by its table's picture byte; in Darkness, Treasures, Death Knights and the Dark Queen the grounds 0x1B / 0x1C -
+      0x1F (the knives, the two clouds, a stoned body, a body) are drawn as the ground under them with a COMSPR
+      picture over it (their field squares' routine - Darkness GAME.OVR 0x3E5FF, Treasures 0x49A96, Death Knights
+      0x3B92C: the picture byte is the COMSPR block), so 0x1F's 0x15 was DUNGCOM's frame 21 - the corner wall
+      (WILDCOM's rocks outdoors). **Also found the same way**: their Stinking Cloud / Cloudkill / Blade Barrier squares
+      were wall pieces too; Death Knights' Stinking Cloud was laid as 0x1E (its own is 0x1D - GAME.OVR 0x2C5C3; 0x1E
+      is its stoned body); Secret's bodies were never seen - its body is 0x1E (0x1C stoned, GAME.OVR 0x427DD / 0xFF10;
+      its 0x1F is past its table's end) and its clouds / bodies are DUNGCOM frames 25-29, which the fight never read
+      (the 25 first only). Now: `combat::Facts` body_ground / stone_body / stone_at_place / gone_no_body (Darkness and
+      Treasures: a stoned member 0x1E, a gone one none) / overlays, `combat::body_ground` / `is_body` /
+      `ground_drawn`, play_fight.inc `draw_square` + `over_pic` (COMSPR read when first needed). Monsters and allies
+      leave no body - as the originals (their fall routines lay one for party members only). Checked: playsim fights
+      with page shots (BODIES=1 logs each body's square) - Treasures (save A, 9C1D: body, stinking cloud), Darkness
+      (85BB), Death Knights (8621, outdoors), Secret (8923), the Dark Queen (8C11): bodies and clouds drawn over the
+      floor; fightfuzz in those four DAX games: no rule broken; host test (test_dax). Not read: the Dark Queen's fall
+      routine (its stoned / gone bodies - Darkness's taken); PoolRad, Curse, Gateway and Champions draw their RANDCOM
+      bodies as before (their tables' pictures are tiles there).
 - [x] v0.266.3 (Tom, 2026-12-05, the PortMaster session; his Thor and a second device, app 0.47.0 / 0.48.2: "my
       devices don't detect the Secret cluebook anymore"): **the real Steam Secret cluebook not recognised** - its file
       (21,706,872 bytes, Acrobat Paper Capture, pages 3227 x 2501 at 300 dpi) is the book the Steam table was made from,

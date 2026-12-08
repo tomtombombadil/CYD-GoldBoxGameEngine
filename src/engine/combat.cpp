@@ -834,8 +834,10 @@ void place(Battle& b, const Tables& t, int facing, int distance, SolidSide solid
         } else {
             f.size = 0;
             if (f.member >= 0 && !b.duel) {            // (an arena fight: no bodies - ovr11 +0x1AB3)
-                f.ground = b.ground[f.y][f.x];
-                b.ground[f.y][f.x] = kBody;
+                if (const uint8_t body = body_ground(b, f, true)) {
+                    f.ground = b.ground[f.y][f.x];
+                    b.ground[f.y][f.x] = body;
+                }
             }
         }
     }
@@ -961,8 +963,10 @@ void place_pool(Battle& b, const Tables& t, int facing, int distance, const geo:
             // A body: its ground
             f.size = 0;
             if (f.member >= 0 && !b.duel) {            // (an arena fight: no bodies - ovr11 +0x1CA9)
-                f.ground = b.ground[f.y][f.x];
-                b.ground[f.y][f.x] = kBody;
+                if (const uint8_t body = body_ground(b, f, true)) {
+                    f.ground = b.ground[f.y][f.x];
+                    b.ground[f.y][f.x] = body;
+                }
             }
         }
         rebuild(i + 1);         // (the who-map built again after each one - ovr11 +0x1D74)
@@ -1297,9 +1301,10 @@ void fall(Battle& b, int c)
     if (f.size) {
         f.down_size = f.size;
         f.size = 0;
-        if (f.member >= 0 && on_field(f.x, f.y) && !cloud_ground(b, b.ground[f.y][f.x])) {
+        const uint8_t body = f.member >= 0 ? body_ground(b, f, false) : 0;
+        if (body && on_field(f.x, f.y) && !cloud_ground(b, b.ground[f.y][f.x])) {
             f.ground = b.ground[f.y][f.x];
-            b.ground[f.y][f.x] = kBody;
+            b.ground[f.y][f.x] = body;
         }
         occupancy(b);
     }
@@ -1465,7 +1470,7 @@ bool stand_up(Battle& b, int i, bool full)
     f.rec[kInCombat] = 1;
     f.bleeding = 0;
     // A party member's body goes from the ground
-    if (f.member >= 0 && on_field(f.x, f.y) && b.ground[f.y][f.x] == kBody && f.ground) b.ground[f.y][f.x] = static_cast<uint8_t>(f.ground);
+    if (f.member >= 0 && on_field(f.x, f.y) && is_body(b, b.ground[f.y][f.x]) && f.ground) b.ground[f.y][f.x] = static_cast<uint8_t>(f.ground);
     occupancy(b);
     return true;
 }
@@ -6603,7 +6608,7 @@ int heal_target(const Battle& b, int i)
                 lowest = c;
                 low_hp = o.hp();
             }
-        } else if (b.ground[y][x] == kBody) {
+        } else if (is_body(b, b.ground[y][x])) {
             for (int c = 0; c < b.n; ++c) {
                 const Fighter& o = b.f[c];
                 const int s = o.status();
@@ -8008,6 +8013,42 @@ int ground_under(const Battle& b, int x, int y)
 }
 } // namespace
 
+uint8_t body_ground(const Battle& b, const Fighter& f, bool placing)
+{
+    const Facts* x = b.fx;
+    const int s = f.status();
+    if (x && x->gone_no_body && s == party::Gone) return 0;
+    if (x && x->stone_body && s == party::Stoned && (!placing || x->stone_at_place)) return x->stone_body;
+    return x && x->body_ground ? x->body_ground : kBody;
+}
+
+bool is_body(const Battle& b, int g)
+{
+    const Facts* x = b.fx;
+    return g && (g == (x && x->body_ground ? x->body_ground : kBody) || (x && x->stone_body && g == x->stone_body));
+}
+
+int ground_drawn(const Battle& b, int x, int y)
+{
+    if (!on_field(x, y)) return 0;
+    const int g0 = b.ground[y][x];
+    const uint8_t ov = b.fx ? b.fx->overlays : 0;
+    auto over = [&](int g) { return g >= 0x1A && g < 0x22 && (ov >> (g - 0x1A) & 1); };
+    if (!over(g0)) return g0;
+    // (a cloud's square: what it lies on; a body's: the ground its member
+    // fell on - the bodies' list, Darkness GAME.OVR 0x3E696)
+    int g = ground_under(b, x, y);
+    if (is_body(b, g))
+        for (int j = 0; j < b.n; ++j) {
+            const Fighter& o = b.f[j];
+            if (o.member >= 0 && !o.size && o.x == x && o.y == y && o.ground) {
+                g = o.ground;
+                break;
+            }
+        }
+    return over(g) ? 0 : g;
+}
+
 bool in_cloud(const Battle& b, int x, int y) { return on_field(x, y) && b.ground[y][x] == cloud_g(b); }
 bool in_poison(const Battle& b, int x, int y) { return on_field(x, y) && b.ground[y][x] == poison_g(b); }
 bool in_knives(const Battle& b, int x, int y) { return knives_g(b) && on_field(x, y) && b.ground[y][x] == knives_g(b); }
@@ -8128,7 +8169,7 @@ bool lay_acid(Battle& b, const Tables& t, int x, int y, create::Dice& d)
     cl.rounds = static_cast<uint8_t>(d.roll(6, 1));      // (its effect 0x50's time: 1d6)
     int g = ground_under(b, x, y);
     // (a fallen party member's body there: the ground under it - the bodies' table)
-    for (int j = 0; j < b.n && g == 0x1F; ++j)
+    for (int j = 0; j < b.n && is_body(b, g); ++j)
         if (b.f[j].member >= 0 && !b.f[j].size && b.f[j].x == x && b.f[j].y == y && b.f[j].ground) g = b.f[j].ground;
     cl.ground[0] = static_cast<uint8_t>(g);
     cl.present = 1;

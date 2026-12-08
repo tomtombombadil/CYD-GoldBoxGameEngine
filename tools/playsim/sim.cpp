@@ -798,7 +798,29 @@ static void run_fight()
                     continue;
                 }
                 static int pages_shot = 0;
-                if (!getenv("REALTIME") && play::fg->st == play::FSt::Pages && pages_shot < 150 && play::fg->until > g_now + 10) { char t[16]; snprintf(t, 16, "fpage%d", pages_shot++); shot(t); g_now = play::fg->until; }
+                static const int pages_max = getenv("FPAGEMAX") ? atoi(getenv("FPAGEMAX")) : 150;   // (FPAGEMAX=n: more of a long fight's pages)
+                if (!getenv("REALTIME") && play::fg->st == play::FSt::Pages && pages_shot < pages_max && play::fg->until > g_now + 10) {
+                    char t[16];
+                    snprintf(t, 16, "fpage%d", pages_shot++);
+                    shot(t);
+                    g_now = play::fg->until;
+                    // BODIES=1: each fallen member's square at this page (its ground, the ground drawn under
+                    // it, in the 7 x 7 view or not) - to find the pages that show a body
+                    if (getenv("BODIES")) {
+                        const combat::Battle& b = play::fg->b;
+                        for (int i = 0; i < b.n; ++i) {
+                            const combat::Fighter& f = b.f[i];
+                            if (f.member < 0 || f.size || f.x < 0 || f.x >= combat::kW || f.y < 0 || f.y >= combat::kH) continue;
+                            const bool seen = f.x >= b.vx && f.x < b.vx + 7 && f.y >= b.vy && f.y < b.vy + 7;
+                            printf("  BODY %s at %d,%d ground 0x%02X under 0x%02X%s %d,%d\n", t, f.x, f.y, b.ground[f.y][f.x],
+                                   combat::ground_drawn(b, f.x, f.y), seen ? " (in view)" : "", f.x - b.vx, f.y - b.vy);
+                        }
+                        for (int k = 0; k < b.n_clouds; ++k)      // (and the clouds: their corner square)
+                            printf("  CLOUD %s at %d,%d ground 0x%02X under 0x%02X %d,%d\n", t, b.clouds[k].x, b.clouds[k].y,
+                                   b.ground[b.clouds[k].y][b.clouds[k].x], combat::ground_drawn(b, b.clouds[k].x, b.clouds[k].y),
+                                   b.clouds[k].x - b.vx, b.clouds[k].y - b.vy);
+                    }
+                }
                 if (play::fg->st == play::FSt::Aim) {
                     static int aims = 0;
                     if (aims++ < 3) { char t[16]; snprintf(t, 16, "faim%d", aims); shot(t); printf("  [aim: menu %s%s]\n", play::menu.prompt, play::menu.s); }

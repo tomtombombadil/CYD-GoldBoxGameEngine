@@ -1525,6 +1525,12 @@ constexpr combat::Facts kTreasuresFacts = [] {
     f.mon.first_dash = 0x92;            // the great vilstrak (0x24E1D)
     f.gw.glacier = 0x87;                // a blow at one whose armour has word 0x80: half (0x2423F)
     f.gw.glacier_word = 0x80;
+    // (Darkness's bodies: a stoned member's 0x1E, a gone one's none - GAME.OVR 0x4AB5C;
+    // the overlay grounds 0x1B-0x1F over the ground under them - 0x49A96, Tom 2026-12-08:
+    // a body had been drawn as DUNGCOM's corner wall, the Driders in Llorkh)
+    f.stone_body = 0x1E;
+    f.gone_no_body = true;
+    f.overlays = 0x3E;
     return f;
 }();
 
@@ -1582,6 +1588,12 @@ constexpr combat::Facts kKnightsFacts = [] {
     f.mon.stench = 0x4F;                // the ghast's stench (0x1DA09: -2 0x76 to its holder - SPEC 12)
     f.mon.stenched = 0x76;
     f.mon.stench_skip = 0x76;
+    // (its clouds: Stinking Cloud 0x1D, Cloudkill 0x1C - GAME.OVR 0x2C5C3; its 0x1E
+    // is a stoned body's; the clouds and the bodies drawn over the ground under
+    // them, 0x1C-0x1F - its field squares' routine 0x3B92C)
+    f.cloud_ground = 0x1D;
+    f.poison_ground = 0x1C;
+    f.overlays = 0x3C;
     return f;
 }();
 
@@ -2741,6 +2753,10 @@ constexpr auto kQueenFight = [] {
     const uint8_t ends[16] = {0x03, 0x06, 0x0B, 0x15, 0x17, 0x1B, 0x1E, 0x1F, 0x23, 0x34, 0x35, 0x4D, 0x6A, 0x6B, 0x6F, 0x76};
     for (int i = 0; i < 16; ++i) f.ends[i] = ends[i];
     f.facts = kQueenFightFacts;
+    // (its ground table's 0x1A-0x1F are Darkness's - the knives, the clouds, a
+    // stoned body, a body pictures of COMSPR 14, 13, 12, 20, 21: drawn over the
+    // ground under them as Darkness's; its fall routine not read - Darkness's body)
+    f.facts.overlays = 0x3E;
     // (Darkness's effects it shares, handler for handler - the round 22
     // effects sweep: a +3 / +2 weapon needed 0x3C / 0x7D - 0x4EBC5; edged
     // blows half 0x42 - 0x4ED28; the iron golem 0x4F - 0x4EFA5: magic fire
@@ -3348,7 +3364,9 @@ const Profile kProfiles[] = {
                 .berserk = 0x6B, .secret = true, .globe_major = 0x39,
                 .cloud_ground = 0x1D, .poison_ground = 0x1B, .cleric_xp_wis = 15, .hit_needs_damage = true,
                 // (its poison damage renews 0x1A - GAME.OVR 0x112AE; SPEC 12)
-                .poison_renew = 0x1A},
+                .poison_renew = 0x1A,
+                // (a body 0x1E, a stoned one's 0x1C - its DUNGCOM frames 29 / 27: GAME.OVR 0x427DD, 0xFF10)
+                .body_ground = 0x1E, .stone_body = 0x1C, .stone_at_place = true},
                kSecretFight, sizeof kSecretFight / sizeof kSecretFight[0]},
      // The script machine's words (GAME.OVR): the encounter's "Both sides
      // wait." / "The monsters flee.", DAMAGE's " dies. " / " is hit FOR " /
@@ -4081,7 +4099,10 @@ const Profile kProfiles[] = {
                 // 0x1C2F3, Treasures 0x37E08 / 0x21F6x - as the Dark Queen's: round 15)
                 .feeble_lost = true, .feeble_direct = true, .hit_needs_damage = true, .haste_mark = 0x20,
                 .poison_renew = 0x1A,        // (its poison damage renews 0x1A - GAME.OVR 0x1AE7B)
-                .curse_slip = 0x2B},         // (its Remove Curse looks for 0x2B - facts L6)
+                .curse_slip = 0x2B,          // (its Remove Curse looks for 0x2B - facts L6)
+                // (a stoned member's body 0x1E, a gone one's none - GAME.OVR 0x3F5C3 / 0x3F63E;
+                // the knives, the clouds and the bodies drawn over the ground under them - 0x3E5FF)
+                .stone_body = 0x1E, .gone_no_body = true, .overlays = 0x3E},
                kDarknessFight, sizeof kDarknessFight / sizeof kDarknessFight[0],
                // COMSPR (its 22 blocks, + 0x80 the second pictures; loaded at a
                // fight's start as slots 13-34 - GAME.OVR 0xD34A): 0-2 the arrows, 3

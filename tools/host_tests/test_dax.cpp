@@ -8073,6 +8073,34 @@ static void test_combat()
     CHECK(!combat::damage(b, 3, 5) && b.f[3].hp() == 15);
     // A party member down leaves a body
     CHECK(combat::damage(b, 2, 25) && b.ground[0][0] == 0x1F && b.f[2].size == 0);
+    {
+        // The games' own bodies (v0.273.1, Tom: Treasures' bodies drawn as a corner wall):
+        // Darkness-type - 0x1F, a stoned one's 0x1E, a gone one's none, the overlay grounds
+        // drawn over what they lie on; Secret's 0x1E / 0x1C (at the placing too)
+        const combat::Facts* was = b.fx;
+        combat::Facts dk{};
+        dk.stone_body = 0x1E;
+        dk.gone_no_body = true;
+        dk.overlays = 0x3E;
+        b.fx = &dk;
+        CHECK(combat::is_body(b, 0x1F) && combat::is_body(b, 0x1E) && !combat::is_body(b, 0x1D) && !combat::is_body(b, 0));
+        CHECK(combat::ground_drawn(b, 0, 0) == b.f[2].ground && b.f[2].ground != 0x1F);
+        const uint8_t h = b.f[2].rec[0x195];
+        b.f[2].rec[0x195] = party::Stoned;
+        CHECK(combat::body_ground(b, b.f[2], false) == 0x1E && combat::body_ground(b, b.f[2], true) == 0x1F);
+        b.f[2].rec[0x195] = party::Gone;
+        CHECK(combat::body_ground(b, b.f[2], false) == 0);
+        combat::Facts se{};
+        se.body_ground = 0x1E;
+        se.stone_body = 0x1C;
+        se.stone_at_place = true;
+        b.fx = &se;
+        CHECK(combat::body_ground(b, b.f[2], true) == 0x1E && !combat::is_body(b, 0x1F) && combat::ground_drawn(b, 0, 0) == 0x1F);
+        b.f[2].rec[0x195] = party::Stoned;
+        CHECK(combat::body_ground(b, b.f[2], true) == 0x1C);
+        b.f[2].rec[0x195] = h;
+        b.fx = was;
+    }
     // Bleeding: past 9 they're dead; the fight goes on while both sides stand
     b.f[2].bleeding = 9;
     CHECK(!combat::end_round(b) && b.f[2].status() == party::Dead && b.f[5].status() == party::Dying);

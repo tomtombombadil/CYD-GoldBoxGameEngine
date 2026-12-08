@@ -919,6 +919,10 @@ struct Fight {
     uint8_t* cursor = nullptr;          // COMSPR 0x19 (ready): the box under the one whose turn it is
     uint8_t* skull = nullptr;           // COMSPR 11 (attack)
     uint8_t* outline = nullptr;         // COMSPR 0x19 (attack): the box round a target being aimed at
+    // The overlay grounds' COMSPR pictures (combat::Facts::overlays; ground 0x1A + i),
+    // read when one is first drawn; over_tried: a picture that couldn't be read
+    uint8_t* over[8] = {};
+    uint8_t  over_tried = 0;
     // The fight's words, packed (v0.85.7: 161 x 40 fixed was 6.4 KB): word i
     // at wbuf + woff[i]
     static constexpr int kWordPool = 2400;
@@ -1409,7 +1413,9 @@ void load_tiles(bool indoors)
         return;
     }
     tiles_have = 0;
-    load_frames(indoors ? "DUNGCOM.DAX" : "WILDCOM.DAX", 0, indoors ? 25 : 34);
+    // (Secret's DUNGCOM has 30 frames - its clouds and bodies 25-29, its
+    // ground table's pictures 0x19-0x1D: all a block holds, up to slot 34)
+    load_frames(indoors ? "DUNGCOM.DAX" : "WILDCOM.DAX", 0, 34);
     // (Death Knights has no RANDCOM.DAX: its WILDCOM block holds 38 frames, the last
     // four the pictures RANDCOM has elsewhere - the open ground among them; they were
     // left out and the field's open squares came out black, Tom 2026-11-14 / DOSBox)
@@ -1680,6 +1686,11 @@ void end_fight_art()
     arena_free(fg->skull);
     arena_free(fg->outline);
     fg->cursor = fg->skull = fg->outline = nullptr;
+    for (uint8_t*& o : fg->over) {
+        arena_free(o);
+        o = nullptr;
+    }
+    fg->over_tried = 0;
     free(fg->fx_pic[0]);
     free(fg->fx_pic[1]);
     fg->fx_pic[0] = fg->fx_pic[1] = nullptr;
@@ -1797,14 +1808,39 @@ void draw_icon(pic::Canvas& c, int i, bool attack = false, bool bare = false)
           ic.own_mask ? pic4_mask(ic, p) : nullptr);
 }
 
+// An overlay ground's COMSPR picture (its ground table's picture byte = the
+// COMSPR block, as the games load them into slots 13 on): read the first
+// time a square needs it
+const uint8_t* over_pic(int g)
+{
+    const int i = g - 0x1A;
+    if (i < 0 || i >= 8) return nullptr;
+    if (!fg->over[i] && !(fg->over_tried >> i & 1)) {
+        fg->over_tried = static_cast<uint8_t>(fg->over_tried | 1 << i);
+        fg->over[i] = fight_pic(fg->t.ground[g][3]);
+        if (!fg->over[i]) plat::log("[fight] ground 0x%02X: no COMSPR %d picture\n", g, fg->t.ground[g][3]);
+    }
+    return fg->over[i];
+}
+
 void draw_square(pic::Canvas& c, int x, int y)
 {
     const int sx = kViewX + (x - fg->b.vx) * kSq, sy = kViewY + (y - fg->b.vy) * kSq;
-    const uint8_t* g = combat::tile(fg->b, fg->t, x, y);
-    const int pic_no = x >= 0 && x < combat::kW && y >= 0 && y < combat::kH && fg->b.ground[y][x] ? g[3] : -1;
+    const bool on = x >= 0 && x < combat::kW && y >= 0 && y < combat::kH;
+    const int g0 = on ? fg->b.ground[y][x] : 0;
+    // (Darkness, Treasures, Death Knights, the Dark Queen: the knives, the clouds
+    // and the bodies are the ground under them with a COMSPR picture over it -
+    // their field squares' routine, Darkness GAME.OVR 0x3E5FF; drawn as a
+    // ground picture they had been a wall's corner, Tom 2026-12-08)
+    const uint8_t ov = fg->b.fx ? fg->b.fx->overlays : 0;
+    const bool over = g0 >= 0x1A && g0 < 0x22 && (ov >> (g0 - 0x1A) & 1);
+    const int gd = over ? combat::ground_drawn(fg->b, x, y) : g0;
+    const int pic_no = gd > 0 && gd < combat::kGroundValues ? fg->t.ground[gd][3] : -1;
     if (pic_no < 0 || pic_no >= kTiles || !fg->tile[pic_no] || !(tiles_have >> pic_no & 1))
         c.fill(sx, sy, kSq, kSq, d->prof->variant.fight_unswapped || blit_swap ? 8 : 0);     // (shown dark grey either way)
     else blit4(c, fg->tile[pic_no], kSq, kSq, sx, sy, false, false, 0, 0, pic::kScreenW, pic::kScreenH);
+    if (over)
+        if (const uint8_t* p = over_pic(g0)) blit4(c, p, kSq, kSq, sx, sy, false, true, 0, 0, pic::kScreenW, pic::kScreenH);
 }
 
 void draw_field(pic::Canvas& c)
@@ -6228,6 +6264,11 @@ void fight_start(pic::Canvas& c)
     arena_free(fg->cursor);                  // (a fight started over another: nothing kept twice)
     arena_free(fg->skull);
     arena_free(fg->outline);
+    for (uint8_t*& o : fg->over) {
+        arena_free(o);
+        o = nullptr;
+    }
+    fg->over_tried = 0;
     const combat::Comspr& cs = d->prof->fight.marks;
     fg->cursor = fight_pic(cs.cursor ? cs.cursor : 0x19);
     fg->skull = fight_pic(cs.skull ? cs.skull : 11 + 0x80);

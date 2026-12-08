@@ -962,6 +962,26 @@ struct Facts {
     // instead of Bestow Curse's (its handler's slip - spells::Facts::curse_dk;
     // Game Fixes: the curse); 0: the curse
     uint8_t curse_slip = 0;
+    // A fallen party member's body on the field (each game's fall routine):
+    // 0 = Curse's 0x1F (PoolRad, Curse, Gateway, Champions, Death Knights,
+    // Darkness, Treasures, the Dark Queen); Secret 0x1E (GAME.OVR 0x427FB -
+    // its 0x1F is past its ground table's end)
+    uint8_t body_ground = 0;
+    // A stoned member's body (0: the body's): Secret 0x1C, at the fall and
+    // at the placing (GAME.OVR 0x427DD, 0xFF10); Darkness / Treasures 0x1E,
+    // at the fall (GAME.OVR 0x3F63E / 0x4AB5C - the placing's is 0x1F)
+    uint8_t stone_body = 0;
+    bool    stone_at_place = false;
+    // Darkness / Treasures: a member gone (status 8) leaves no body (GAME.OVR 0x3F5C3)
+    bool    gone_no_body = false;
+    // Grounds drawn as the ground under them with a COMSPR picture over it -
+    // the ground table's picture byte is the COMSPR block (the slots 13 + n
+    // the fight loads; bit v - 0x1A for the values 0x1A-0x21): Darkness,
+    // Treasures, the Dark Queen 0x1B-0x1F (the knives, the two clouds, a
+    // stoned body, a body), Death Knights 0x1C-0x1F (their field squares'
+    // routine - Darkness GAME.OVR 0x3E5FF, its set at cs:0xEA; Treasures
+    // 0x49A96, Death Knights 0x3B92C)
+    uint8_t overlays = 0;
 };
 
 // ---- Monsters (LOAD MONSTER): a group per load (the record its copies
@@ -1802,6 +1822,14 @@ int cloud_fighters(const Battle& b, int x, int y, int* out, int cap, bool poison
 // its caster's (once: a failed one resists); how many end as the round does
 int dispel_clouds(Battle& b, int x, int y, int level, create::Dice& d);
 // Lays a cloud there (false: no room for another)
+// The ground value a fallen party member's body lies on the field as (0: none)
+uint8_t body_ground(const Battle& b, const Fighter& f, bool placing);
+// Is ground value g a body (the game's own body grounds)
+bool is_body(const Battle& b, int g);
+// A square's ground as the game draws its picture: an overlay ground's
+// (Facts::overlays) the ground under it - a cloud's memory, a body's
+// remembered ground; else the square's own
+int ground_drawn(const Battle& b, int x, int y);
 bool lay_cloud(Battle& b, const Tables& t, int x, int y, int rounds, bool poison = false, bool knives = false);
 // Darkness's Blade Barrier (R2): standing in its knives (the field's ground)
 bool in_knives(const Battle& b, int x, int y);
