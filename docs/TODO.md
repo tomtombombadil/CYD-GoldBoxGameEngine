@@ -404,7 +404,7 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
-- [x] v0.273.2 (Tom, 2026-12-08: "review the armor class and to hit system ... the cheats, like stacking bonuses, and
+- [x] v0.273.3 (Tom, 2026-12-08: "review the armor class and to hit system ... the cheats, like stacking bonuses, and
       above-18 stats, and magical weapons ... not exceeding some internal limit and rolling over"): **armour class and
       to-hit reviewed - nothing wraps.** `rules::recalc` sums in int and stores the record's 60-based bytes (AC
       0x19A / 0x19B, to-hit 0x199, damage 0x1A2); a fight reads the to-hit and damage bytes signed, AC unsigned, the roll

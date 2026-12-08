@@ -592,7 +592,7 @@ bool ed_item_act(int m, int k, ItemAct a, char* why, size_t cap)
     return false;
 }
 
-// ---- The catalogue: _CYD/<folder>/ITEMCAT.BIN - "ICT3", u16 count, then the items in name order, 17 bytes
+// ---- The catalogue: _CYD/<folder>/ITEMCAT.BIN - "ICT3" (ICT2 until 0.273.3: read wrongly in Darkness, Treasures, Death Knights), u16 count, then the items in name order, 17 bytes
 // each (a record's 0x2E-0x3E: type, words, pluses, readied, hidden, cursed, weight, count, value, effects -
 // the name is made from the words; ~5 KB in memory while it is made)
 

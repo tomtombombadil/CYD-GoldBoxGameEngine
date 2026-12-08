@@ -91,7 +91,7 @@ ones (a race's or an item's own workings) aren't listed and stay. `k` numbers th
 Every item record of the player's own game files (the DAX games' ITEMn / MONnITM.DAX - Darkness' and
 Treasures' MONnITM as 17-byte rows -, the Darkness-type ITEM0.DAX rows (block 1, never read as records too),
 the Dark Queen's ITEM.DAT), each once, by name A-Z (a leading count or plus left out: "10 Arrows +1" among the
-A's); a type past the game's table left out. Kept in `_CYD/<folder>/ITEMCAT.BIN` ("ICT3" since 0.273.2 - an
+A's); a type past the game's table left out. Kept in `_CYD/<folder>/ITEMCAT.BIN` ("ICT3" since 0.273.3 - an
 "ICT2" file, with Darkness' / Treasures' / Death Knights' misread items, is made again; a u16
 count, 17 bytes an item) - ~20 KB of the game's files read, ~5 KB of memory, a moment.
 
