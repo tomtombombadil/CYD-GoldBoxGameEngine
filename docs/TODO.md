@@ -404,6 +404,27 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.274.1 (Tom, 2026-12-08, Treasures: "the scripted event where Siulajia is fighting the dark haired sorceress,
+      and they end up looking the same, what the party does next did not work properly ... attempting to cast Dispel
+      Magic"): played in DOSBox (the GOG original, a save at 11,2 made by the engine) and in the playsim, every way -
+      Attack (the party hesitates, the menu again), Leave (back to 11,2; a step in: "still standing here"), Cast then
+      a step away ("You can't seem to get by.", then the scene again), Cast then Detect Magic from the exploring menu
+      ("'It's the woman on the right!' yells NAME" when the list is left), Cast then Dispel Magic (the change, "Guards!
+      Guards!", the fight), the list left empty by the last spell (the scene at once), Exit at "Cast Spell on whom" (the
+      spell kept), a spell not on the scene's list (the two women again), and Dispel Magic from the camp. **Wrong in
+      the engine, now as the original**: (1) **the camp's Cast** (Encamp - Magic - Cast): leaving the list ran the
+      scene at once over the spell list's screen (its heading, no frame or party); the original breaks the camp to the
+      exploring screen - the 3D view, no text - and the scene comes with the next Look or step (GAME.OVR 0x14765 /
+      0x12B37 leave with flag 0x703E; only the exploring menu's Cast runs it at once, 0xEC11); (2) **"Guards! Guards!"**
+      showed the 3D view, not the sorceress: SETUP MONSTER FF 0 FF under it - in Darkness, Treasures and Death Knights
+      sprite 0xFF is no sprite (the view not drawn again), picture 0xFF none, and with no sprite the picture at any
+      distance (their encounter show, Darkness GAME.OVR 0x6A58, Treasures 0x7858, Death Knights 0x70B8; OpSet::enc_none
+      - the Dark Queen's not read, kept as before); (3) **"Cast Spell on whom" from the exploring menu** had an empty
+      view box where the original shows the 3D view. The rest already matched. Checked: the playsim's runs of every way
+      above (snapshots looked at), the DOSBox shots of the same, host tests (test_dax: enc_none), Death Knights' events
+      sweep (15 problems before and after - long fights), monkey runs in Treasures and Darkness (0 problems). Seen on
+      the way, the original's quirk kept: a detection / dispel spell cast anywhere BEFORE the scene (0x4A holds the
+      last spell cast) gives the reveal on the first step in.
 - [x] v0.273.3 (Tom, 2026-12-08: "review the armor class and to hit system ... the cheats, like stacking bonuses, and
       above-18 stats, and magical weapons ... not exceeding some internal limit and rolling over"): **armour class and
       to-hit reviewed - nothing wraps.** `rules::recalc` sums in int and stores the record's 60-based bytes (AC

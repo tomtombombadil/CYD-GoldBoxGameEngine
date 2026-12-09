@@ -1820,6 +1820,7 @@ constexpr ecl::OpSet kChampionsEcl = [] {
 constexpr ecl::OpSet kDarknessEcl = [] {
     ecl::OpSet s = kCurseEcl;
     s.five_coins = false;           // (one coin: platinum / steel)
+    s.enc_none = true;              // (its encounter show, GAME.OVR 0x6A58; Treasures', Death Knights' the same)
     s.duels = false;
     s.parlay_space = false;
     s.sizes[0x0C] = 4;
@@ -1868,6 +1869,7 @@ constexpr uint32_t kQueenPartyMenu[] = {
 // in ECL.GLB; the program's own buffer not found yet)
 constexpr ecl::OpSet kQueenEcl = [] {
     ecl::OpSet s = kDarknessEcl;
+    s.enc_none = false;             // (its encounter show not read in DQK.EXE: Curse's way, as before)
     s.destroy_magic = false;        // (no such test in DQK.EXE)
     s.treasure_flags = false;       // (not looked at in DQK.EXE)
     s.program_quit = false;

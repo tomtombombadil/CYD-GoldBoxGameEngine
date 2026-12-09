@@ -3962,6 +3962,40 @@ static void test_ecl_vm()
     CHECK(host.sprites == 2 && host.sprite_id == 7 && host.sprite_dist == 0);
     CHECK(r == ecl::Stop::Waiting && vm.wait() == ecl::Wait::Pause && host.pic == -1);
     CHECK(vm.resume() == ecl::Stop::Stopped && host.pic == 9);
+    {
+        // OpSet::enc_none (Darkness, Treasures, Death Knights - v0.274.1): sprite
+        // 0xFF draws no sprite (the view stays as it is) and, with no sprite, the
+        // picture comes at any distance; picture 0xFF draws nothing - the
+        // picture already up stays (Treasures' "GUARDS! GUARDS!")
+        static ecl::OpSet none_set;
+        none_set = *p->ecl_ops;
+        none_set.enc_none = true;
+        static ecl::Vm nvm(gs, host, none_set);
+        Bytes nm;
+        for (int i = 0; i < 5; ++i) { nm.push_back(0); op_addr(nm, kBase + 20); }
+        nm.push_back(0x0C); op_imm(nm, 0xFF); op_imm(nm, 1); op_imm(nm, 9);
+        nm.push_back(0x00);
+        memcpy(gs.code, nm.data(), nm.size());
+        gs.code_len = static_cast<uint32_t>(nm.size());
+        CHECK(nvm.init_script());
+        nvm.set(0x4BE6, 1);
+        host.pic = -1;
+        const int sprites = host.sprites;
+        ecl::Stop nr = nvm.run(nvm.entry(0));
+        while (nr == ecl::Stop::Waiting) nr = nvm.resume();
+        CHECK(host.sprites == sprites && host.pic == 9);
+        nm.clear();
+        for (int i = 0; i < 5; ++i) { nm.push_back(0); op_addr(nm, kBase + 20); }
+        nm.push_back(0x0C); op_imm(nm, 0xFF); op_imm(nm, 0); op_imm(nm, 0xFF);
+        nm.push_back(0x00);
+        memcpy(gs.code, nm.data(), nm.size());
+        gs.code_len = static_cast<uint32_t>(nm.size());
+        CHECK(nvm.init_script());
+        host.pic = 0x14;
+        nr = nvm.run(nvm.entry(0));
+        while (nr == ecl::Stop::Waiting) nr = nvm.resume();
+        CHECK(host.sprites == sprites && host.pic == 0x14);
+    }
 
     // ENCOUNTER MENU: 2 squares off (open ground, max 2), the far text, then
     // Combat Wait Flee Advance. Results all "1" (fight on Combat, Wait = both

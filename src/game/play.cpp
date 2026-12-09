@@ -12587,8 +12587,27 @@ void cast_noted(int spell)
 void cast_done(pic::Canvas& c)
 {
     if (!cr.exploring) {
-        if (cast_event && cheat == Cheat::None) leave_camp(c);      // (the camp breaks at once, the script runs)
-        else back_to_magic(c);
+        if (cast_event && cheat == Cheat::None) {
+            // The camp breaks at once: the original's list leaves with flag
+            // 0x703E up and its magic menu and camp leave with it (GAME.OVR
+            // 0x14765 / 0x12B37) - the exploring screen, the 3D view, no
+            // text; the script waits for the next Look or step (only the
+            // exploring menu's Cast runs it at once, 0xEC11). DOSBox,
+            // Treasures' two Siulajias, Dispel Magic from the camp: the view,
+            // then Look - "Before your eyes ..." (Tom, 2026-12-08: the script
+            // had run over the spell list's screen)
+            cast_event = false;
+            anim_stop();
+            pic_shown = false;
+            draw_frame(c);
+            draw_panel(c);
+            leave_camp(c);
+            draw_view(c);
+            draw_position(c);
+            dirty(0, pic::kScreenH);
+        } else {
+            back_to_magic(c);
+        }
         return;
     }
     cr.exploring = false;
@@ -12728,6 +12747,14 @@ void draw_whom(pic::Canvas& c)
     if (bigpic < 0) {
         cr.on_camp = true;
         draw_frame(c);
+        if (!camping && pic_shown) {
+            // (cast from the exploring menu: the spell list covered the screen,
+            // so a picture that was up is gone - the 3D view under "Cast Spell
+            // on whom" - DOSBox, Treasures' two Siulajias: the view, not the
+            // empty box it had been)
+            anim_stop();
+            pic_shown = false;
+        }
         draw_view(c);
         // (Darkness, the Dark Queen, Pool: the camp's picture in the view again - DOSBox)
         if (camping && (darkness_files() || hl() || pool_files()) && prof_camp_pic()) draw_own_pic(camp_pic());

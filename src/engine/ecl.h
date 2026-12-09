@@ -198,6 +198,11 @@ struct OpSet {
     uint8_t  ending_program = 0, ending_sound = 0;
     uint8_t  shops = 11;
     bool     tr_ops = false;
+    // SETUP MONSTER / the encounter's show: sprite 0xFF is none (the view not
+    // drawn again), picture 0xFF none, and with no sprite the picture at any
+    // distance (Darkness GAME.OVR 0x6A58, Treasures 0x7858, Death Knights
+    // 0x70B8 - the same routine); Curse's way otherwise
+    bool     enc_none = false;
     // Gateway (its interpreter, GAME.OVR overlay 0xAB8 +0x29BD / +0x361F):
     // 0x32 FIND ITEM and 0x40 DESTROY ITEMS take the item type (0 any) and
     // three name words (the 2nd 0: any words) as Treasures' 0x43 / 0x44 -

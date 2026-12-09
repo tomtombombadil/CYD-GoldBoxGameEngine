@@ -82,7 +82,13 @@ bool Vm::show_encounter()
 {
     const bool dungeon = get(0x4BE6) != 0;
     bool drew_sprite = false;
-    if (!enc_.pic_on && dungeon) {
+    // (OpSet::enc_none - Darkness, Treasures, Death Knights: sprite 0xFF is no
+    // sprite - the view isn't drawn again - and picture 0xFF no picture; with
+    // no sprite the picture comes at any distance. Treasures GAME.OVR 0x7858:
+    // Siulajia's "GUARDS! GUARDS!" keeps the sorceress's picture, SETUP MONSTER
+    // FF 0 FF 3 under it - Tom 2026-12-08, DOSBox)
+    const bool no_sprite = set_.enc_none && enc_.sprite == 0xFF;
+    if (!enc_.pic_on && dungeon && !no_sprite) {
         h_.sprite(enc_.sprite, enc_.distance);
         enc_.sprite_on = drew_sprite = sprite_up_ = true;
     } else if (!enc_.pic_on && set_.pool_map) {
@@ -98,7 +104,9 @@ bool Vm::show_encounter()
     // flag 0x84E9 is up and Monster pictures - DS 0x49F6, here area word
     // 0x4BFF bit 1 - are off), straight after the sprite, no pause
     const bool pool_now = set_.pool_map && enc_.in_menu && (get(0x4BFF) & 2);
-    if ((!enc_.pic_on || enc_.head != head) && enc_.distance == 0 && dungeon && (!enc_.in_menu || pool_now)) {
+    const bool pic_none = set_.enc_none && enc_.pic == 0xFF;
+    if ((!enc_.pic_on || enc_.head != head) && (enc_.distance == 0 || no_sprite) && !pic_none && dungeon &&
+        (!enc_.in_menu || pool_now)) {
         enc_.head = head;
         enc_.pic_on = true;
         if (drew_sprite && !pool_now) {
