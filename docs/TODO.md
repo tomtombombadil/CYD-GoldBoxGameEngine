@@ -398,6 +398,8 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.275.1: a settings file written before Faerie Fire keeps it off under Original Games (every rule off there -
+      the boards' settings load; the PortMaster port's own the same, PM 0.72.0).
 - [x] v0.275.0 (Tom, 2026-12-11: "take care of those as well as the ones you listed as yours"):
       **Steam / GOG Treasures' Quick Reference Card opens** (`pdf::open_large` - its xref's "trailer<<" has no space
       after the word; every other PDF in hand reads as before, 62 files). **Developer Mode lists the Dark Queen's maps**

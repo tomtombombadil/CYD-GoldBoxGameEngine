@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstring>
 
+#include "engine/rules.h"
 #include "hal/storage.h"
 #include "platform/memlog.h"
 
@@ -60,6 +61,8 @@ Settings settings_load()
     if (s.no_strip > 1) s.no_strip = 1;
     if (s.music_off > 1) s.music_off = 1;
     if (s.original > 1) s.original = 1;
+    // (an AD&D 1E Rule newer than the file - Faerie Fire, v0.275.0 - is off under Original Games, as every rule is)
+    if (s.original) settings_set_rules_off(s, static_cast<uint16_t>(settings_rules_off(s) | rules::kAdndAll));
     // (the switches gone with the menus of v0.209.0 - Tom: always on now -
     // never off, whatever an older file says)
     s.comforts_off2 &= static_cast<uint8_t>(~(kOff2Cheats | kOff2ReadTime));
