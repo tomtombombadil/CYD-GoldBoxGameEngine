@@ -179,10 +179,6 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       round 120, no attack since 65; not reproduced here with this repo's save A (150 more fights, 0 rule breaks).
 - [ ] Champions: which game event plays which sound effect - the set matches DOSBox (35 sounds, 2026-11-29), the
       mapping of event to effect not compared.
-- [ ] Champions: Bless in a fight skips anyone an enemy stands next to (the engine's rule from Curse's code, spell 1
-      only); Champions' Bless handler (GAME.OVR overlay 0x1EFB, shared with the god's special 105) is only its words -
-      whether Champions has the rule at all, and for 105, not read. (2026-12-05)
-- [ ] Treasures: PIC 130's crown sparkles - the VGA colour cycling (no cycle facts yet).
 
 ## For the PortMaster and Android chats (their sessions move the pins)
 - [x] PortMaster v0.53.2 (2026-12-05) took the five notes left for it here: Thrown Strength and Scroll Bundles as
@@ -235,8 +231,6 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       v0.266.1: Detect Invisibility's caster reveals them, unless asleep / held / paralysed / stunned / blind; v0.266.2
       Faerie Fire's outline too. The sweep's `visible` mode checks each case (Curse, PoolRad, Secret, Darkness,
       Treasures - all right); Champions / Knights / Gateway: its fight from save A doesn't start (FIGHTAT / MAREA to set).
-- [ ] **Faerie Fire and the fight's to-hit** (found 2026-12-05): AD&D's outline makes an invisible creature visible -
-      the games keep -4 to hit it (the originals' code); an AD&D 1E Rules switch, Tom's call.
 - [ ] Door code 2 (red, "Locked" in the Companion): an ordinary door in the cluebooks (no lock symbol in them).
 - [x] (v0.223.0; PM 0.20.0, app 0.10.0) The cluebooks' own map pictures, straightened, the party's arrow on them,
       the areas' names (Cluebook Maps). Maps in the tables: PoolRad 17, Curse 7, Darkness 2, Champions 10, Knights 14,
@@ -333,8 +327,8 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       Tower 0.57 at (610, -111) on page 25.
 - [ ] **Developer Mode** (Tom, 2026-11-30; v0.253.0 the engine's part - `play::dev_*`): checked in the playsim
       (DEVTEST): Curse - on, 18 maps listed, the jump to Teshwave 9,10 E, a save refused by the fence, put back
-      (7,13 area 2 script 1 as before); PoolRad - on, 22 maps, refused, put back. Open: the Dark Queen's maps (HLIB) in
-      dev_maps; Secret's area for a block (a file's first area taken); Gateway's common ECL.DAX (the area in hand); No
+      (7,13 area 2 script 1 as before); PoolRad - on, 22 maps, refused, put back. Open: (the Dark Queen's maps in dev_maps:
+      v0.275.0) Secret's area for a block (a file's first area taken); Gateway's common ECL.DAX (the area in hand); No
       Random Encounters skips every fight (scripted ones too) - Tom told; Walk Through Walls not yet walked.
 - [ ] **Maps laid out as the cluebooks lay them out** (Tom, 2026-11-30 09:39: "Let's try to lay out the maps the way
       the cluebook has them"; stairs drawn as option A's rungs - up / down; no portal symbol unless the story calls it
@@ -404,6 +398,23 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.275.0 (Tom, 2026-12-11: "take care of those as well as the ones you listed as yours"):
+      **Steam / GOG Treasures' Quick Reference Card opens** (`pdf::open_large` - its xref's "trailer<<" has no space
+      after the word; every other PDF in hand reads as before, 62 files). **Developer Mode lists the Dark Queen's maps**
+      (`dev_maps`: ECL.GLB's scripts that load a map, geo_file 0xFF = GEO.GLB - 26 scripts; playsim DEVTEST from
+      script 22: the jump to script 54 3,3, the save refused, put back as before). **Champions' and Death Knights'
+      gods' Bless (105) skips anyone an enemy stands next to, as Bless does** - Champions' filter (GAME.OVR 0x2FA8B)
+      asks for spell 1 or 0x69, Death Knights' (0x2B91E) for none (its one caller is the handler 1 and 105 share);
+      Curse, Secret, Darkness, Treasures ask for 1 only (read, not played). **AD&D 1E Rules: Faerie Fire** (a new
+      switch, the last of the list, on as every rule is): an outlined invisible target loses the -4 to hit it
+      (Secret, Darkness, Treasures; host test: 183 hits with it, 103 without, of 400 alike rolls). **Treasures'
+      pictures' own colour cycling** - each picture block names its range after its EGA nibbles (1, first, count,
+      speed; GAME.OVR's loader 0x4693E, started for every PIC and BIGPIC, never a SPRIT - 0x46EA0 / 0x47180), the
+      tick as Darkness's (Treasures' 0x4720D is the same routine): PIC 130's crown 184 - 191 every 22, 15 PICs and
+      BIGPIC 241 - 245 in all; playsim PICTURE=130 PICCYCLE (colour 184 turns). The speed's unit taken as
+      Darkness's (its timer routine not read) - not compared in DOSBox.
+      Left as they were (not reproduced, nothing to go on): Curse's Shadowdale save in script 81; fightfuzz Curse
+      seed 11's R10. GOG's Dark Queen journal (the port's TODO had it open): done in v0.265.1.
 - [x] v0.274.3: v0.274.2's `pick` renamed `mu_pick` (it clashed with the sweep's own `pick` - CI's tests red).
 - [x] v0.274.2 (Tom, 2026-12-08: "In Treasures, my magic-user is not getting new spells when I level up with the
       cheat trainer"): **a new Treasures magic-user was given Darkness's book** - every magic-user spell of levels 1 - 3
@@ -2349,8 +2360,9 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       read and what was checked). Precision first: a number is kept only where its map's key has it and nothing
       crowds it. **Open**: about one key number in nine found on no map (faint print, digits run together, the Dark
       Queen's "15A" kind) - the flagged maps to be looked over and filled in by hand; GameBanshee / walkthrough
-      maps set beside ours, their extra marks; markers on the maps laid out as the book draws them are in the
-      book's squares.
+      maps set beside ours, their extra marks - **dropped** (Tom, 2026-12-11: "no, let's leave them alone":
+      nothing from GameBanshee or walkthroughs in the table); markers on the maps laid out as the book draws them
+      are in the book's squares.
 - [x] v0.271.7 Tom, 2026-12-07 (the Android app's Map Markers view: a book with no words shown as its page, "start the
       zoom at 1 column width at the beginning of where it starts the marker descriptions ... for known cluebooks, you
       should be able to create a matrix"): `cluebook::key_col` - for GOG Secret's and GOG Gateway's books, each key

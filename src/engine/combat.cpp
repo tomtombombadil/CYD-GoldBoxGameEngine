@@ -3000,7 +3000,9 @@ Attack attack(Battle& b, int a, int c, const items::Names* names, create::Dice& 
         // rolled or at the holder's own turn - the d20 they lower is rolled
         // after): AD&D's only with the switch
         const bool at_roll = !fx.secret || rules::fix(rules::kFixSOwn);
-        if (at_roll && hasx(tg, fx.invisible) && !sees) side -= 4;              // an invisible target
+        // (AD&D 1E Rules' Faerie Fire: the outline shows an invisible target - no -4; the originals keep it)
+        const bool outlined = rules::adnd(rules::kAdndFaerie) && fx.faerie && tg.has(fx.faerie);
+        if (at_roll && hasx(tg, fx.invisible) && !sees && !outlined) side -= 4;   // an invisible target
         if (at_roll && hasx(tg, fx.sp.evil_ward) && (at.rec[0x14B] & 1)) side -= 7;   // Dispel Evil against the evil
         // The races: dwarves +1 against orcs, gnomes +1 against their foes;
         // dwarves and gnomes -4 to be hit by giants and trolls of size 2,
@@ -5265,8 +5267,11 @@ int cast(Battle& b, const classes::Tables& st, int caster, int spell, const Figh
         if (fs.does == SpellDoes::Ours && side != my) continue;
         if (fs.does == SpellDoes::Theirs && side == my) continue;
         // Bless in a fight: not on those with an enemy next to them (coab's
-        // facts: CastTeamSpell, spell 1 in combat)
-        if (fs.does == SpellDoes::Ours && spell == 0x01) {
+        // facts: CastTeamSpell, spell 1 in combat). Champions' and Death Knights'
+        // gods' Bless (105) too: Champions' filter (GAME.OVR 0x2FA8B) asks for
+        // spell 1 or 0x69, Death Knights' (0x2B91E) for no spell at all - its one
+        // caller, 0x2B983, is the handler 1 and 105 share (2026-12-11)
+        if (fs.does == SpellDoes::Ours && (spell == 0x01 || (spell == 0x69 && st.lay.krynn && !st.lay.queen))) {
             bool near = false;
             for (int c = 0; c < b.n && !near; ++c)
                 near = c != i && b.f[c].up() && b.f[c].size && (b.f[c].team() ? 1 : 0) != side && adjacent(b, i, c);

@@ -451,9 +451,10 @@ enum Adnd : uint16_t {
     kAdndPwk      = 0x80,   // Power Word Kill: by hit points, 120 in all
     kAdndProtEvil = 0x100,  // Protection from Evil: -2 to hit for evil attackers; the 10' radius wards those near
     kAdndDrain    = 0x200,  // Level Drain & Restoration: DMG p.119 / PHB p.53 (create::adnd_drain / adnd_restore)
-    kAdndAll      = 0x3DF,
+    kAdndFaerie   = 0x400,  // Faerie Fire: an outlined invisible creature is seen - no -4 to hit it (AD&D 1E)
+    kAdndAll      = 0x7DF,
 };
-constexpr int kAdndCount = 9;
+constexpr int kAdndCount = 10;
 void set_adnd(uint16_t bits);
 uint16_t adnd_bits();
 bool adnd(uint16_t rule);

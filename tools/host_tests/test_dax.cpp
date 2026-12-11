@@ -9593,6 +9593,27 @@ static void test_monster_fx()
     int casts = 0;
     for (int k = 0; k < n; ++k) casts += out[k].ev == combat::Ev::Cast;
     CHECK(casts <= 3);
+    // Faerie Fire on an invisible target (AD&D 1E Rules' Faerie Fire, 2026-12-11): with the rule the outline
+    // takes the -4 away - the same rolls hit more often than without it (the originals' -4 and AC 2 worse)
+    fx.faerie = 0x47;
+    int hits_on = 0, hits_off = 0;
+    for (int pass = 0; pass < 2; ++pass) {
+        rules::set_adnd(pass == 0 ? rules::kAdndAll : rules::kAdndAll & ~rules::kAdndFaerie);
+        create::Dice dd(77);
+        for (int k = 0; k < 400; ++k) {
+            setup();
+            give(3, fx.invisible);
+            give(3, fx.faerie);
+            rec[0][0x199] = 40;     // (needs about 10 on the d20 against AC 50)
+            b.f[0].attacks[0] = 1;
+            const combat::Attack fa = combat::attack(b, 0, 3, nullptr, dd);
+            (pass == 0 ? hits_on : hits_off) += fa.hits[0].hit;
+        }
+    }
+    rules::set_adnd(rules::kAdndAll);
+    fx.faerie = 0;
+    printf("faerie fire: %d hits with the rule, %d without (of 400)\n", hits_on, hits_off);
+    CHECK(hits_on >= hits_off + 40);
 }
 
 // The behaviour test's spell fixes (the original's rules, coab's facts), on made-up fighters:

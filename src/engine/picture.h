@@ -240,7 +240,8 @@ bool draw_anim(dax::ByteSource& src, const dax::Index& idx, const dax::Entry& e,
 //   (count + 1) / 2   one nibble per entry: its EGA colour (for EGA cards -
 //                     the original's EGA mode draws exactly these: TITLE.DAX
 //                     in DOSBox, 2026-10-18; high nibble first)
-//   4 bytes           unknown (zero so far)
+//   4 bytes           Treasures: 1, first, count, speed - the picture's colour cycling (else 0, or not
+//                     meant so: a first byte other than 1 is left alone, as its loader does)
 //   frames x height x width bytes: one palette index per pixel
 constexpr size_t kVgaHeaderSize = 10;
 
@@ -264,6 +265,9 @@ struct VgaPalette {
     // An HLIB picture's colour-cycling records read with it (hlib::cycle_record: flags, rate, first, count)
     uint8_t cycles = 0;
     uint8_t cyc[12][4] = {};
+    // Treasures' pictures name their own colour cycling (the 4 bytes after the EGA nibbles: 1, first, count,
+    // speed - its loader GAME.OVR 0x4693E; PIC 130's crown sparkles 184 - 191): own_cyc[0] 1 when read so
+    uint8_t own_cyc[4] = {};
 };
 
 // Parses the 10 header bytes; true only if the block's size matches exactly.

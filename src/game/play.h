@@ -438,7 +438,8 @@ bool map_portal(int x, int y, int dir, int* tx, int* ty, int* said = nullptr);
 // Mode!"). dev_resume: the mode back after a restart (the fence, no new save). dev_restore: that save loaded back -
 // the game as it was (at the exploring menu, the party menu or the titles; false and *why if not). dev_end: the
 // fence off. dev_maps: each script block of the game's ECL files that loads a map (its area, block, GEO file and
-// block) - not the Dark Queen yet. dev_jump: to that script and a square on its map; dev_move: to a square of the map
+// block; the Dark Queen's: geo_file
+// cluebook::kGlb, GEO.GLB's map of that id). dev_jump: to that script and a square on its map; dev_move: to a square of the map
 // in hand. dev_portals: the map's portal sides (map_portal's). dev_where: the area and script block in play.
 struct DevMap { uint8_t area, script, geo_file, geo_block; };
 struct DevPortal { uint8_t x, y, dir, tx, ty, said; };

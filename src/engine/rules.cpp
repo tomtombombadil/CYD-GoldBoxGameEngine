@@ -1923,6 +1923,9 @@ const AdndInfo kAdnd[kAdndCount] = {
      "points, no limit on how often. (The 1st edition books take a point of Constitution and allow a survival "
      "roll; left out for the game's sake.) The originals take a point for Raise Dead, by spell or at a temple, "
      "and some temples cut the maximum hit points too."},
+    {kAdndFaerie, "Faerie Fire", kSecret | kDark | kTreas,
+     "A creature outlined by Faerie Fire can be seen, so an invisible one outlined is attacked with no "
+     "penalty (AD&D 1st edition's Faerie Fire shows invisible creatures). The originals keep the -4 to hit an invisible creature even when it is outlined."},
 };
 } // namespace
 

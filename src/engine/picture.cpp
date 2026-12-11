@@ -495,6 +495,8 @@ bool draw_vga_block(dax::ByteSource& src, const dax::Index& idx, const dax::Entr
         }
         for (int i = 0; i < 256; ++i) map[i] = static_cast<uint8_t>(i & 0x0F);
         if (!read_vga_ega(r, h, map)) return false;
+        uint8_t t[4];
+        if (pal && r.read(t, 4) == 4 && t[0] == 1) memcpy(pal->own_cyc, t, 4);
     }
     dax::RleReader r(src, idx, e);
     return draw_vga(r, h, frame, c, x, y, mask, c.vga && c.bpp == 8 ? nullptr : map);
@@ -553,6 +555,7 @@ bool parse_dk_anim(dax::RleReader& r, uint32_t raw_size, DkAnim& a, VgaPalette* 
     }
     uint8_t t[6];
     if (r.read(t, 6) != 6) return false;
+    if (pal && t[0] == 1) memcpy(pal->own_cyc, t, 4);
     a.key = t[4];
     a.loop = t[5];
     uint32_t total = 0;

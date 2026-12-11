@@ -74,8 +74,32 @@ bool dev_restore(const char* dir, pic::Canvas& c, const char** why)
 
 int dev_maps(DevMap* out, int cap)
 {
-    if (!d || hl() || !out || cap <= 0) return 0;
+    if (!d || !out || cap <= 0) return 0;
     int n = 0;
+    if (hl()) {
+        // (the Dark Queen: ECL.GLB's scripts, as find_hl_maps reads them; geo_file 0xFF (cluebook::kGlb) - GEO.GLB's map of that id)
+        plat::File f;
+        if (!open_hl("ECL.GLB", f)) return 0;
+        plat::FileSource src(f);
+        hlib::Library lib;
+        if (hlib::open(src, 0, src.size(), lib) == hlib::Status::Ok)
+            for (int i = lib.first_item(); i < lib.count && n < cap; ++i) {
+                uint32_t pos, len;
+                if (!hlib::entry(src, lib, i, pos, len) || !len || len > d->gs.code_cap) continue;
+                uint8_t* blk = static_cast<uint8_t*>(malloc(len));
+                if (!blk) break;
+                hlib::EntryReader r(src, pos, len);
+                if (r.read(blk, len) == len) {
+                    const ecl::MapLoad ml = ecl::find_map_load(blk, len, *d->prof->ecl_ops);
+                    const int id = hlib::id_of(src, lib, i);
+                    if (ml.has_geo() && id >= 0 && id <= 255)
+                        out[n++] = DevMap{d->gs.game_area, static_cast<uint8_t>(id), 0xFF, ml.geo};
+                }
+                free(blk);
+            }
+        f.close();
+        return n;
+    }
     uint8_t* blk = static_cast<uint8_t*>(malloc(ecl::kCodeSize + 2));
     if (!blk) return 0;
     for (int k = 0; k <= 9 && n < cap; ++k) {

@@ -329,7 +329,8 @@ struct Vga {
     // Colour cycling (darkness_facts.md 7 4.3): the program's table (read
     // at the start), the entry of the picture shown (-1: none), each
     // range's last turn
-    uint8_t  cyc[15][12] = {};
+    uint8_t  cyc[16][12] = {};      // (15: Treasures' picture's own range)
+    uint8_t  own_next[3] = {};      // (Treasures: the block just taken's own range - first, count, speed - for vga_cycle)
     int8_t   cyc_on = -1;
     uint32_t cyc_at[4] = {};
     // The Dark Queen's (DQK.EXE 0x18661 / 0x18B6E): its pictures' own records, up to 12 ranges kept until a
@@ -391,6 +392,7 @@ pic::VgaPalette* vga_load()
 {
     if (!vga) return nullptr;
     vga->load.first = vga->load.count = 0;
+    memset(vga->load.own_cyc, 0, sizeof vga->load.own_cyc);
     return &vga->load;
 }
 bool hl();
@@ -403,6 +405,10 @@ void vga_take(bool keep = false, int from = 0, int n = 256)
     const pic::VgaPalette& p = vga->load;
     if (hl() && p.count > 0) q_cycles_take(p.first, p.first + p.count);
     vga->load.cycles = 0;
+    // (Treasures: the block's own range - first, count, speed - for vga_cycle)
+    memset(vga->own_next, 0, sizeof vga->own_next);
+    if (p.own_cyc[0] == 1) memcpy(vga->own_next, p.own_cyc + 1, 3);
+    memset(vga->load.own_cyc, 0, sizeof vga->load.own_cyc);
     const int a = p.first > from ? p.first : from;
     const int b = p.first + p.count < from + n ? p.first + p.count : from + n;
     for (int i = a; i < b && i < 256; ++i) {
@@ -418,6 +424,20 @@ void vga_cycle(int id, bool big)
 {
     if (!vga) return;
     vga->cyc_on = -1;
+    const uint32_t at = plat::now_ms();
+    // Treasures: a picture's own range, read with it (GAME.OVR 0x4693E; started for every PIC and BIGPIC, never a
+    // SPRIT - 0x46EA0 / 0x47180 - the caller clears it for those)
+    if (d->prof->variant.tr) {
+        memset(vga->cyc[15], 0, sizeof vga->cyc[15]);
+        memcpy(vga->cyc[15], vga->own_next, 3);
+        memset(vga->own_next, 0, sizeof vga->own_next);
+        if (vga->cyc[15][1] >= 2 && vga->cyc[15][0] + vga->cyc[15][1] <= 256) vga->cyc_on = 15;
+        for (uint32_t& t : vga->cyc_at) t = at;
+        if (vga->cyc_on >= 0)
+            plat::log("[play] %s %d: colour cycling %d - %d every %d\n", big ? "big picture" : "picture", id,
+                      vga->cyc[15][0], vga->cyc[15][0] + vga->cyc[15][1] - 1, vga->cyc[15][2]);
+        return;
+    }
     const profile::CycleFacts* cf = profile::cycle_facts(d->prof->game);
     if (!cf) return;
     if (big && id >= cf->big && id < cf->big + cf->bigs) vga->cyc_on = static_cast<int8_t>(cf->n_pic + id - cf->big);
@@ -432,7 +452,7 @@ void vga_cycle(int id, bool big)
 // first the last's (ov111+0xBD8)
 void vga_cycle_tick(uint32_t now)
 {
-    if (!vga || vga->cyc_on < 0 || vga->cyc_on >= 15) return;
+    if (!vga || vga->cyc_on < 0 || vga->cyc_on >= 16) return;
     const uint8_t* e = vga->cyc[vga->cyc_on];
     for (int r = 0; r < 4; ++r) {
         const int first = e[r * 3], n = e[r * 3 + 1], speed = e[r * 3 + 2];
@@ -2681,6 +2701,7 @@ bool anim_start(int id, const char* stem = "PIC", int x = 24, int y = 24)
         dax::RleReader r(src, *d->anim_idx, *e);
         if (d->dk_anim && pic::parse_dk_anim(r, e->raw_size, *d->dk_anim, vga_load())) {
             vga_take();                  // (a VGA screen: its entries, 32-255)
+            if (!strcmp(stem, "SPRIT")) memset(vga->own_next, 0, sizeof vga->own_next);   // (Treasures: never a sprite's)
             vga_cycle(id, false);
             d->anim.frames = d->dk_anim->frames;
             for (int k = 0; k < d->dk_anim->frames && k < pic::kMaxAnimFrames; ++k) d->anim.delay[k] = d->dk_anim->delay[k];
@@ -20982,7 +21003,7 @@ __attribute__((noinline)) void open_cycles(games::Game g, const char* prog)
     plat::FileSource src(f);
     exepack::Info info;
     if (exepack::parse(src, info) != exepack::Status::Ok ||
-        exepack::read(src, info, d->prof->data_base + cf->table, &vga->cyc[0][0], sizeof vga->cyc) != exepack::Status::Ok)
+        exepack::read(src, info, d->prof->data_base + cf->table, &vga->cyc[0][0], 15 * sizeof vga->cyc[0]) != exepack::Status::Ok)
         memset(vga->cyc, 0, sizeof vga->cyc);
     f.close();
 }

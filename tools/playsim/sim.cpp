@@ -2039,7 +2039,22 @@ int main(int argc, char** argv)
     if (getenv("CAMPRUN")) run_ops(getenv("CAMPRUN"));
     shot("start");
     if (getenv("PICTURE")) {            // PICTURE=id: the event picture shown, each of its animation's frames a snapshot
+        // (the monsters' pictures switch on - game word 0x4BFF bit 2 - where the game has one: Treasures)
+        play::vm->set(0x4BFF, static_cast<uint16_t>(play::vm->get(0x4BFF) | 2));
         play::host->picture(atoi(getenv("PICTURE")), 0xFF);
+        // PICCYCLE=ms: that long of the picture's colour cycling (its palette's entries named before and after)
+        if (getenv("PICCYCLE")) {
+            const pic::Rgb* pal = nullptr;
+            play::palette(&pal, true);
+            const pic::Rgb before = pal ? pal[184] : pic::Rgb{};
+            // (the tick as the game's wait runs it - each 10 ms of the time asked)
+            const uint32_t t0 = plat::now_ms();
+            for (int ms = 0; ms <= atoi(getenv("PICCYCLE")); ms += 10) play::vga_cycle_tick(t0 + ms);
+            play::palette(&pal, true);
+            const pic::Rgb after = pal ? pal[184] : pic::Rgb{};
+            printf("  colour 184: %d,%d,%d -> %d,%d,%d (palette %s, pic shown %d)\n", before.r, before.g, before.b,
+                   after.r, after.g, after.b, pal ? "yes" : "none", (int)play::pic_shown);
+        }
         printf("  picture %s: anim block %d frames %d\n", getenv("PICTURE"), play::anim_block, play::d->anim.frames);
         for (int k = 0; play::anim_block >= 0 && k < play::d->anim.frames; ++k) { play::anim_draw(k); char t[16]; snprintf(t, 16, "frame%d", k); shot(t); }
         shot("picture");

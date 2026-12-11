@@ -621,7 +621,7 @@ bool read_xref(dax::ByteSource& src, uint32_t at, Doc& doc, Obj& o, uint32_t* pr
     for (;;) {
         const uint32_t mark = r.pos;
         if (!r.word(w, sizeof w)) return false;
-        if (strcmp(w, "trailer") == 0) {
+        if (strncmp(w, "trailer", 7) == 0) {          // ("trailer<<" with no space: Steam Treasures' Quick Reference Card)
             r.pos = mark;
             break;
         }
