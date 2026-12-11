@@ -404,6 +404,7 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.274.3: v0.274.2's `pick` renamed `mu_pick` (it clashed with the sweep's own `pick` - CI's tests red).
 - [x] v0.274.2 (Tom, 2026-12-08: "In Treasures, my magic-user is not getting new spells when I level up with the
       cheat trainer"): **a new Treasures magic-user was given Darkness's book** - every magic-user spell of levels 1 - 3
       (profile `mu_all_levels = 3`, copied from Darkness) - so training, which offers only spells not yet known, had

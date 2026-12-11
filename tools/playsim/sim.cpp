@@ -1317,7 +1317,7 @@ int main(int argc, char** argv)
         if (play::screen == play::Screen::YesNo) { printf("  ask [%s]\n", play::menu.prompt); tap_word('Y'); }
         // (Treasures: the magic-user's spells chosen before the save - the list's highlighted one Learned each time)
         for (int k = 0; k < 40 && play::screen == play::Screen::SpellList && play::sl.choosing; ++k) {
-            printf("  choose: %d left of level %d\n", play::pick.left, play::pick.level);
+            printf("  choose: %d left of level %d\n", play::mu_pick.left, play::mu_pick.level);
             tap_word('L');
         }
         printf("  screen %d\n", (int)play::screen);
@@ -1646,7 +1646,7 @@ int main(int argc, char** argv)
             }
             // (Treasures' Keep: the magic-user's spells chosen again - the highlighted one Learned each time)
             for (int k = 0; k < 40 && play::screen == play::Screen::SpellList && play::sl.choosing; ++k) {
-                printf("  choose: %d left of level %d\n", play::pick.left, play::pick.level);
+                printf("  choose: %d left of level %d\n", play::mu_pick.left, play::mu_pick.level);
                 tap_word('L');
             }
             printf("  book:");

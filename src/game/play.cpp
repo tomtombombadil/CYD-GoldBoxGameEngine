@@ -11716,27 +11716,27 @@ struct Pick {
     int  count[4] = {};                 // the picks of levels 1-3
     char base[12] = "";                 // the new character's file name
 };
-Pick pick;
+Pick mu_pick;
 
-party::Character* sl_who() { return pick.ch ? pick.ch : pt->sel(); }
+party::Character* sl_who() { return mu_pick.ch ? mu_pick.ch : pt->sel(); }
 
 void pick_count_line(pic::Canvas& c)
 {
     const auto& pc = d->prof->create;
-    if (!pick.ch || pick.left <= 1 || !pc.remain_level) return;
+    if (!mu_pick.ch || mu_pick.left <= 1 || !pc.remain_level) return;
     char a[12], b[20], t[40];
     ow(pc.remain_level, a, sizeof a);
     ow(pc.remain_spells, b, sizeof b);
-    snprintf(t, sizeof t, "%d%s%d%s", pick.left, a, pick.level, b);
+    snprintf(t, sizeof t, "%d%s%d%s", mu_pick.left, a, mu_pick.level, b);
     put(c, t, 1, 3, 10);
 }
 
 void pick_done(pic::Canvas& c)
 {
-    const int why = pick.why;
+    const int why = mu_pick.why;
     char base[12];
-    snprintf(base, sizeof base, "%s", pick.base);
-    pick = Pick{};
+    snprintf(base, sizeof base, "%s", mu_pick.base);
+    mu_pick = Pick{};
     sl.choosing = false;
     end_magic();
     if (why == 1 && mk) {
@@ -11750,13 +11750,13 @@ void pick_done(pic::Canvas& c)
 // The next list - or, every level chosen, the step after
 void pick_next(pic::Canvas& c)
 {
-    while (pick.ch) {
-        if (pick.left > 0) {
+    while (mu_pick.ch) {
+        if (mu_pick.left > 0) {
             uint8_t ids[40];
             int n = 0;
             const classes::Tables& t = mrules->tables;
             for (int s = 1; s < t.lay.spell_count && s <= 126 && n < 40; ++s)
-                if (t.spell_class(s) == 2 && t.spell_level(s) == pick.level && !classes::in_book(*pick.ch, s))
+                if (t.spell_class(s) == 2 && t.spell_level(s) == mu_pick.level && !classes::in_book(*mu_pick.ch, s))
                     ids[n++] = static_cast<uint8_t>(s);
             if (n) {
                 sl.learning = sl.casting = sl.scrolls = sl.fighting = sl.viewing = false;
@@ -11766,10 +11766,10 @@ void pick_next(pic::Canvas& c)
                 draw_spells(c);
                 return;
             }
-            pick.left = 0;
+            mu_pick.left = 0;
         }
-        if (++pick.level > 3 || pick.level > d->prof->create.mu_choose) break;
-        pick.left = pick.count[pick.level];
+        if (++mu_pick.level > 3 || mu_pick.level > d->prof->create.mu_choose) break;
+        mu_pick.left = mu_pick.count[mu_pick.level];
     }
     pick_done(c);
 }
@@ -11782,11 +11782,11 @@ bool pick_start(pic::Canvas& c, party::Character* ch, int why, const create::Fac
         end_magic();
         return false;
     }
-    pick = Pick{};
-    pick.ch = ch;
-    pick.why = why;
-    for (int lv = 1; lv <= 3; ++lv) pick.count[lv] = create::choose_count(*ch, f, lv);
-    if (base) snprintf(pick.base, sizeof pick.base, "%s", base);
+    mu_pick = Pick{};
+    mu_pick.ch = ch;
+    mu_pick.why = why;
+    for (int lv = 1; lv <= 3; ++lv) mu_pick.count[lv] = create::choose_count(*ch, f, lv);
+    if (base) snprintf(mu_pick.base, sizeof mu_pick.base, "%s", base);
     pick_next(c);
     return true;
 }
@@ -11815,10 +11815,10 @@ bool open_learn(pic::Canvas& c)
 
 void learn_tap(char k, pic::Canvas& c)
 {
-    if (pick.ch && k == 'L' && sl.sel >= 0) {
+    if (mu_pick.ch && k == 'L' && sl.sel >= 0) {
         if (!sl.id[sl.sel]) return;
-        magic::learn(*pick.ch, sl.id[sl.sel]);
-        --pick.left;
+        magic::learn(*mu_pick.ch, sl.id[sl.sel]);
+        --mu_pick.left;
         pick_next(c);
         return;
     }
