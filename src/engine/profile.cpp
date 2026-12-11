@@ -4402,8 +4402,8 @@ const Profile kProfiles[] = {
                            // cmp al,level / ja" - a class trains only below it)
                            0x6F92},
                 .hp_count = 0x6054, .hp_dice = 0x605C, .icon_colours = 0x6064,
-                // Create New Character as Darkness's (the races' effects, the book by its
-                // slots - GAME.OVR 0x1BA8C sets Darkness's spells)
+                // Create New Character as Darkness's (the races' effects; the book by its slots from the 4th
+                // level - GAME.OVR 0x1BA8C - its levels 1 - 3 chosen: mu_choose)
                 .con_save = 0x61, .dwarf_orc = 0x1A, .giants = 0x2F, .gnome_giant = 0x07, .gnome_extra = 0x30,
                 .elf_sleep = 0x5F, .halfelf = 0x12, .prot_evil = 0x08, .ranger_giant = 0x69,
                 // its words: "Pick Race" ... (its data segment), "Select", "Reroll stats? ",
@@ -4415,11 +4415,13 @@ const Profile kProfiles[] = {
                 .mu_change = {0x0B, 0x12, 0x0C, 0x15},
                 .pick_new = 0x4348C, .no_qualify = 0x4347A, .change_select = 0x4349C, .now_first = 0x434A3,
                 .dot = 0x434B8,
-                .mu_by_slot = kDarknessMuSlots, .mu_by_slot_from = 4, .mu_by_slot_n = 4, .mu_all_levels = 3,
+                // (a magic-user's book: levels 1 - 3 chosen, not Darkness's every spell - GAME.OVR 0x1BA04; DOSBox,
+                // 2026-12-10: a new fighter/magic-user's "4 level 1 spells remain", then 2 of the 2nd level)
+                .mu_by_slot = kDarknessMuSlots, .mu_by_slot_from = 4, .mu_by_slot_n = 4, .mu_all_levels = 0,
                 .mu_all_slot = 9, .kit = 0x0AE7, .kit_block = 1,
                 // (a new character's experience: GAME.OVR 0x1A422 - 22,600 whatever the class; two classes 11,300,
                 // three 7,533 - Modify's test 0x1BEDF; DOSBox, 2026-11-26: a new elf thief, level 6, 22,600)
-                .start_xp = 22600},
+                .start_xp = 22600, .mu_choose = 3, .mu_given = 18, .remain_level = 0x2F48A, .remain_spells = 0x2F492},
      // The items screen's, the shop's, the temple's, Magic's, Alter's and the
      // fights' words: Darkness's, found again
      .item_words = {0, 0, 0, 0, 0, 0, 0, 0x2CBBF, kP | 0xDC10, 0x2D872, kP | 0xDBBC, kP | 0xDBE6, 0, 0x2D7A0,

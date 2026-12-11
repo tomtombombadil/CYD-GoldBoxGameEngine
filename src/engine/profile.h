@@ -563,6 +563,12 @@ struct Profile {
         uint16_t        knight_mins = 0;
         // Death Knights: a new magic-user's other three spells (with mu_first)
         uint8_t         mu_more[4] = {};
+        // Treasures (GAME.OVR 0x1BA04, at a new character's save and Modify's Keep): a magic-user's spells of
+        // levels 1 .. mu_choose chosen by the player - four for every three slots of the level (0x1B97A) - and
+        // mu_given always known (Darkness gives every spell of those levels instead: mu_all_levels); GAME.OVR
+        // " level ", " spells remain" (the list's "4 level 1 spells remain")
+        uint8_t         mu_choose = 0, mu_given = 0;
+        uint32_t        remain_level = 0, remain_spells = 0;
     } create;
 
     // Items: Use Trade Drop Halve Join Sell Id and their words (ItemWord order)

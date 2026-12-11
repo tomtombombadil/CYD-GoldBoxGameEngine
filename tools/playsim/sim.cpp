@@ -1315,6 +1315,11 @@ int main(int argc, char** argv)
         shot("save_q");
         tap_word('Y');
         if (play::screen == play::Screen::YesNo) { printf("  ask [%s]\n", play::menu.prompt); tap_word('Y'); }
+        // (Treasures: the magic-user's spells chosen before the save - the list's highlighted one Learned each time)
+        for (int k = 0; k < 40 && play::screen == play::Screen::SpellList && play::sl.choosing; ++k) {
+            printf("  choose: %d left of level %d\n", play::pick.left, play::pick.level);
+            tap_word('L');
+        }
         printf("  screen %d\n", (int)play::screen);
     }
     if (getenv("QCREATE")) {
@@ -1639,6 +1644,14 @@ int main(int argc, char** argv)
                 default: if (*q >= '0' && *q <= '5') play::tap(2 * 8 + 2, ((play::secret_files() || play::darkness_files() || play::gateway() || play::krynn() ? 9 : 7) + *q - '0') * 8 + 2, C); break;
                 }
             }
+            // (Treasures' Keep: the magic-user's spells chosen again - the highlighted one Learned each time)
+            for (int k = 0; k < 40 && play::screen == play::Screen::SpellList && play::sl.choosing; ++k) {
+                printf("  choose: %d left of level %d\n", play::pick.left, play::pick.level);
+                tap_word('L');
+            }
+            printf("  book:");
+            for (int sp = 1; sp <= 126; ++sp) if (classes::in_book(ch, sp)) printf(" %d", sp);
+            printf("\n");
             show("after");
             shot("modify_end");
         }
@@ -1906,6 +1919,26 @@ int main(int argc, char** argv)
         }
         shot("trainer");
         const int times = atoi(getenv("TRAINTEST"));
+        if (getenv("TRAINBOOKLIST") && ok) {  // (TRAINBOOKLIST=18,9,...: every magic-user's book only these - a new Treasures character's chosen book)
+            if (!play::trainer) play::load_rules(play::trainer);
+            for (int i = 0; play::trainer && i < play::pt->count; ++i)
+                if (play::pt->m[i].level(classes::MagicUser) > 0) {
+                    for (int s2 = 1; s2 <= 126; ++s2)
+                        if (play::trainer->tables.spell_class(s2) == 2 && classes::in_book(play::pt->m[i], s2)) {
+                            if (s2 <= 100) play::pt->m[i].rec[0x79 + s2 - 1] = 0;
+                            else if (s2 <= 117) play::pt->m[i].ext[party::kExtBook + s2 - 101] = 0;
+                            else play::pt->m[i].ext[party::kExtBook2 + s2 - 118] = 0;
+                        }
+                    for (const char* q2 = getenv("TRAINBOOKLIST"); *q2; ) { classes::to_book(play::pt->m[i], atoi(q2)); while (*q2 && *q2 != ',') ++q2; if (*q2) ++q2; }
+                }
+        }
+        if (getenv("TRAINBOOK") && ok) {      // (TRAINBOOK=n: every magic-user's book given every magic-user spell of levels 1 - n first - a new Darkness / Treasures character's book)
+            if (!play::trainer) play::load_rules(play::trainer);
+            for (int i = 0; play::trainer && i < play::pt->count; ++i)
+                if (play::pt->m[i].level(classes::MagicUser) > 0)
+                    for (int s2 = 1; s2 < play::trainer->tables.lay.spell_count && s2 <= 126; ++s2)
+                        if (play::trainer->tables.spell_class(s2) == 2 && play::trainer->tables.spell_level(s2) <= atoi(getenv("TRAINBOOK"))) classes::to_book(play::pt->m[i], s2);
+        }
         for (int i = 0; ok && i < play::pt->count; ++i) {
             party::Character& ch = play::pt->m[i];
             char nm[20];
@@ -1938,6 +1971,15 @@ int main(int argc, char** argv)
                 if (asked) play::yes_no_key('Y', C);
                 const bool learning = play::screen == play::Screen::SpellList;
                 if (learning) { shot("train_learn"); play::learn_tap('L', C); }      // (the list's own first spell - sl.sel 0 is a level's heading)
+                if (getenv("TRAINSLOTS")) {      // (TRAINSLOTS=1: the magic-user's slots a spell level and the book's count after each training)
+                    int book = 0;
+                    for (int s2 = 1; s2 < 128; ++s2) book += classes::in_book(ch, s2) ? 1 : 0;
+                    printf("  slots");
+                    for (int lv = 1; lv <= 9; ++lv) printf(" %d", classes::slots(ch, 2, lv));
+                    printf("  cleric");
+                    for (int lv = 1; lv <= 7; ++lv) printf(" %d", classes::slots(ch, 0, lv));
+                    printf("  book %d\n", book);
+                }
                 printf("  %-15s exp %u ready %02X con %2d:", nm, (unsigned)ch.exp(), play::trainer ? create::ready_classes(ch, play::trainer->tables) : 0, ch.rec[0x11 + 2 * (4)]);
                 for (int k = 0; k < classes::kClasses; ++k)
                     if (ch.level(k) > 0) printf(" c%d %d->%d", k, lv0[k], ch.level(k));

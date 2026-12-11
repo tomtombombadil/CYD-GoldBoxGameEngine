@@ -86,6 +86,9 @@ struct Facts {
     // every magic-user spell with slots of level mu_all_slot
     const uint8_t (*mu_by_slot)[8] = nullptr;
     uint8_t  mu_by_slot_from = 0, mu_by_slot_n = 0, mu_all_levels = 0, mu_all_slot = 0;
+    // Treasures (GAME.OVR 0x1BA04): mu_given always in the book; levels 1 .. mu_choose chosen by the
+    // player (the front end's list - choose_count a level)
+    uint8_t  mu_choose = 0, mu_given = 0;
     // Gateway (its createPlayer, GAME.OVR 0x2650E +0xF63): a new character's
     // experience - this for one class, shared evenly by two or three - and
     // platinum (0: the game's own - Curse's 25,000 and 300)
@@ -271,6 +274,9 @@ void modify_done(party::Character& c, const classes::Tables& t, const Facts& f);
 // (GAME.OVR 0x165C6 then 0x162CE): its magic-user spells taken out, then
 // given again by the slots it has (Facts::mu_by_slot ...)
 void dk_mu_book(party::Character& c, const classes::Tables& t, const Facts& f);
+// Treasures (GAME.OVR 0x1B97A's count): how many spells of a level a magic-user chooses - four for every
+// three slots of it; 0 past Facts::mu_choose or without the class
+int choose_count(const party::Character& c, const Facts& f, int level);
 // The starting kit's kind (GAME.OVR 0x19558): 1 fighter / paladin / ranger,
 // 2 thief, 3 cleric, 4 magic-user (the first that fits, in that order)
 int dk_kit_kind(const party::Character& c);

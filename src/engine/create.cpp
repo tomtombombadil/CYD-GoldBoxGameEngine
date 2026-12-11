@@ -2328,6 +2328,7 @@ void dk_mu_book(party::Character& c, const classes::Tables& t, const Facts& f)
         else c.ext[party::kExtBook2 + s - 118] = 0;
     }
     if (c.level(classes::MagicUser) <= 0) return;
+    if (f.mu_given) learn(c, f.mu_given);
     for (int s = 1; s < t.lay.spell_count && s <= 126; ++s)
         if (t.spell_class(s) == 2 && t.spell_level(s) <= f.mu_all_levels) learn(c, s);
     for (int i = 0; f.mu_by_slot && i < f.mu_by_slot_n; ++i)
@@ -2337,6 +2338,12 @@ void dk_mu_book(party::Character& c, const classes::Tables& t, const Facts& f)
     if (f.mu_all_slot && classes::slots(c, 2, f.mu_all_slot) > 0)
         for (int s = 1; s < t.lay.spell_count && s <= 126; ++s)
             if (t.spell_class(s) == 2) learn(c, s);
+}
+
+int choose_count(const party::Character& c, const Facts& f, int level)
+{
+    if (level < 1 || level > f.mu_choose || c.level(classes::MagicUser) <= 0) return 0;
+    return classes::slots(c, 2, level) * 4 / 3;
 }
 
 int dk_kit_kind(const party::Character& c)

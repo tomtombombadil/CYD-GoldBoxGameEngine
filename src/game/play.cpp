@@ -8080,6 +8080,7 @@ struct Making {
     char portrait_menu[24] = {};
     uint8_t head_map[15] = {}, body_map[13] = {};
     bool kit_given = false;         // Darkness: the starting kit (at the save)
+    bool spells_chosen = false;     // Treasures: the magic-user's book chosen (at the save)
     // Champions: stage 5 Pick God (a cleric's, between class and
     // alignment), its heading and the gods' names (DS, 12 bytes each)
     int  god = 0;
@@ -8291,6 +8292,8 @@ bool load_rules(Making*& m)
     fa.mu_by_slot_n = pc.mu_by_slot_n;
     fa.mu_all_levels = pc.mu_all_levels;
     fa.mu_all_slot = pc.mu_all_slot;
+    fa.mu_choose = pc.mu_choose;
+    fa.mu_given = pc.mu_given;
     fa.start_xp = pc.start_xp;
     memcpy(fa.mu_more, pc.mu_more, 4);
     fa.platinum = pc.platinum;
@@ -8638,6 +8641,9 @@ void create_named(const char* name, pic::Canvas& c)
 }
 
 void save_new(pic::Canvas& c, bool overwrite_ok);
+void save_new_write(pic::Canvas& c, const char* base);
+void save_new_rest(pic::Canvas& c, const char* base);
+bool pick_start(pic::Canvas& c, party::Character* ch, int why, const create::Facts& f, const char* base);
 
 void create_after_icon(pic::Canvas& c)
 {
@@ -8773,6 +8779,17 @@ void save_new(pic::Canvas& c, bool overwrite_ok)
         return;
     }
     new_base[0] = 0;
+    if (!mk->spells_chosen) {
+        // (Treasures: a magic-user's spells chosen before the save - GAME.OVR 0x1B933 / 0x1BA04)
+        mk->spells_chosen = true;
+        if (pick_start(c, &mk->ch, 1, mk->facts, base)) return;
+    }
+    save_new_rest(c, base);
+}
+
+// The save's last steps: the starting kit (Darkness, the Dark Queen), then written
+void save_new_rest(pic::Canvas& c, const char* base)
+{
     if (!mk->kit_given) {
         mk->kit_given = true;
         give_kit(mk->ch);
@@ -8783,6 +8800,12 @@ void save_new(pic::Canvas& c, bool overwrite_ok)
             q_kit(mk->ch);
         }
     }
+    save_new_write(c, base);
+}
+
+// The new character written (NAME.GUY / .PC), creation ended
+void save_new_write(pic::Canvas& c, const char* base)
+{
     const bool ok = write_character(base, mk->ch);
     if (ok && d->prof->create.charlist) add_to_charlist(mk->ch);
     end_create(c);
@@ -11160,6 +11183,9 @@ int list_rows();
 void dk_page_sel();
 bool sl_fresh_menu = false;         // a list just opened: its menu on its first word (Memorize, not Exit - Tom, 2026-10-31)
 
+party::Character* sl_who();             // (whose spells the list shows: Treasures' choosing's, else the chosen member's)
+void pick_count_line(pic::Canvas& c);
+
 void build_lines(const uint8_t* ids, int n)
 {
     sl.n = 0;
@@ -11364,12 +11390,13 @@ void draw_spells(pic::Canvas& c)
     // training's "Spells to Choose From")
     if (pool_files()) layout::bar(c, d->tables, d->frame_tiles, 2);
     char nm[20], t[48], a[12], b[16];
-    pt->sel()->name(nm, sizeof nm);
+    party::Character* who = sl_who();
+    who->name(nm, sizeof nm);
     snprintf(t, sizeof t, "%s%s", nm, d->w_s);
     // (the Dark Queen's list: grey, its headings red - DOSBox)
     const int ink = hl() ? 7 : 10, head_ink = hl() ? 12 : 13;
     // (the Dark Queen: the caster's name pink in a fight's Cast, grey in the camp's - DOSBox, 2026-12-05, Lenduira's)
-    put(c, t, 1, 1, hl() ? (sl.casting && sl.fighting ? 13 : 7) : pt->sel()->npc() ? 10 : 11);
+    put(c, t, 1, 1, hl() ? (sl.casting && sl.fighting ? 13 : 7) : who->npc() ? 10 : 11);
     mw(profile::kSpellsWord, a, sizeof a);
     if (sl.choosing) cw(profile::kToChoose, b, sizeof b);
     else if (sl.reading >= 0) {
@@ -11387,6 +11414,7 @@ void draw_spells(pic::Canvas& c)
     else
         snprintf(t, sizeof t, "%s%s", a, b);
     put(c, t, static_cast<int>(strlen(nm)) + 4, 1, ink);
+    pick_count_line(c);
     const int rows = list_rows();
 #ifdef CYD_TEST_HOOKS
     {   // (the playsim's drivers read the list's spells in order)
@@ -11672,6 +11700,97 @@ void open_scribe(pic::Canvas& c)
 // "Congratulations..."
 void train_note(int word, pic::Canvas& c);
 
+// ---- Treasures: a magic-user's spells chosen (GAME.OVR 0x1BA04, at a new
+// character's save and at Modify's Keep - the book cleared and given its
+// fixed spells first, create::dk_mu_book): for each level 1 .. mu_choose,
+// four picks for every three slots of the level (0x1B97A) from that level's
+// magic-user spells not known - its list mode 8, "Spells to Choose" with
+// "N level L spells remain" over it while more than one is left (0x2F5F3);
+// "Choose Spell:Learn", no Exit; a level with nothing left to choose ends
+// its count (0x1B9DE). DOSBox, 2026-12-10: a new elf fighter/magic-user,
+// 4 of the 1st level then 2 of the 2nd.
+struct Pick {
+    party::Character* ch = nullptr;     // whose (a new character's - mk->ch - or a member's)
+    int  why = 0;                       // 1 a new character (then written), 2 Modify's Keep
+    int  level = 0, left = 0;
+    int  count[4] = {};                 // the picks of levels 1-3
+    char base[12] = "";                 // the new character's file name
+};
+Pick pick;
+
+party::Character* sl_who() { return pick.ch ? pick.ch : pt->sel(); }
+
+void pick_count_line(pic::Canvas& c)
+{
+    const auto& pc = d->prof->create;
+    if (!pick.ch || pick.left <= 1 || !pc.remain_level) return;
+    char a[12], b[20], t[40];
+    ow(pc.remain_level, a, sizeof a);
+    ow(pc.remain_spells, b, sizeof b);
+    snprintf(t, sizeof t, "%d%s%d%s", pick.left, a, pick.level, b);
+    put(c, t, 1, 3, 10);
+}
+
+void pick_done(pic::Canvas& c)
+{
+    const int why = pick.why;
+    char base[12];
+    snprintf(base, sizeof base, "%s", pick.base);
+    pick = Pick{};
+    sl.choosing = false;
+    end_magic();
+    if (why == 1 && mk) {
+        save_new_rest(c, base);         // (the kit, then written)
+        return;
+    }
+    screen = Screen::PartyMenu;
+    draw_party_menu(c);
+}
+
+// The next list - or, every level chosen, the step after
+void pick_next(pic::Canvas& c)
+{
+    while (pick.ch) {
+        if (pick.left > 0) {
+            uint8_t ids[40];
+            int n = 0;
+            const classes::Tables& t = mrules->tables;
+            for (int s = 1; s < t.lay.spell_count && s <= 126 && n < 40; ++s)
+                if (t.spell_class(s) == 2 && t.spell_level(s) == pick.level && !classes::in_book(*pick.ch, s))
+                    ids[n++] = static_cast<uint8_t>(s);
+            if (n) {
+                sl.learning = sl.casting = sl.scrolls = sl.fighting = sl.viewing = false;
+                sl.choosing = true;
+                build_lines(ids, n);
+                screen = Screen::SpellList;
+                draw_spells(c);
+                return;
+            }
+            pick.left = 0;
+        }
+        if (++pick.level > 3 || pick.level > d->prof->create.mu_choose) break;
+        pick.left = pick.count[pick.level];
+    }
+    pick_done(c);
+}
+
+// Starts the choosing; false when the game has none or the character no magic-user
+bool pick_start(pic::Canvas& c, party::Character* ch, int why, const create::Facts& f, const char* base)
+{
+    if (!f.mu_choose || !ch || ch->level(classes::MagicUser) <= 0) return false;
+    if (!load_magic()) {
+        end_magic();
+        return false;
+    }
+    pick = Pick{};
+    pick.ch = ch;
+    pick.why = why;
+    for (int lv = 1; lv <= 3; ++lv) pick.count[lv] = create::choose_count(*ch, f, lv);
+    if (base) snprintf(pick.base, sizeof pick.base, "%s", base);
+    pick_next(c);
+    return true;
+}
+
 bool open_learn(pic::Canvas& c)
 {
     if (!load_magic()) {
@@ -11696,6 +11815,13 @@ bool open_learn(pic::Canvas& c)
 
 void learn_tap(char k, pic::Canvas& c)
 {
+    if (pick.ch && k == 'L' && sl.sel >= 0) {
+        if (!sl.id[sl.sel]) return;
+        magic::learn(*pick.ch, sl.id[sl.sel]);
+        --pick.left;
+        pick_next(c);
+        return;
+    }
     if (k == 'L' && sl.sel >= 0) {
         if (!sl.id[sl.sel]) return;         // (a level's heading: nothing to learn)
         magic::learn(*pt->sel(), sl.id[sl.sel]);
@@ -14362,6 +14488,8 @@ void end_modify(pic::Canvas& c, bool keep)
                 }
         }
     }
+    create::Facts facts_kept{};
+    if (modder) facts_kept = modder->facts;
     delete modder;
     modder = nullptr;
     input_mode = Input::None;
@@ -14376,6 +14504,8 @@ void end_modify(pic::Canvas& c, bool keep)
             return;
         }
     }
+    // (Treasures' Keep: the book cleared and its levels 1 - 3 chosen again - GAME.OVR 0x1CBA8)
+    if (keep && ch && pick_start(c, ch, 2, facts_kept, nullptr)) return;
     screen = Screen::PartyMenu;
     draw_party_menu(c);
 }

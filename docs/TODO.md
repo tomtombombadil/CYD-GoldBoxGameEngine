@@ -404,6 +404,23 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.274.2 (Tom, 2026-12-08: "In Treasures, my magic-user is not getting new spells when I level up with the
+      cheat trainer"): **a new Treasures magic-user was given Darkness's book** - every magic-user spell of levels 1 - 3
+      (profile `mu_all_levels = 3`, copied from Darkness) - so training, which offers only spells not yet known, had
+      nothing to offer until the 4th level's slots (training itself was right: one pick a new magic-user level, as
+      GAME.OVR 0x1E6E7). Treasures' own routine (GAME.OVR 0x1BA04, at a new character's save 0x1B933 and Modify's
+      Keep 0x1CBA8 - the magic-user's book cleared first, 0x1BD25): spell 18 always, then for each level 1 - 3 the
+      player CHOOSES four for every three slots (0x1B97A: slots x 4 / 3), "N level L spells remain" over the list
+      while more than one is left (0x2F5F3), no Exit; the 4th - 7th levels' fixed lists and the 9th's every spell as
+      Darkness's. Darkness's own (0x162CE) does give every spell of levels 1 - 3 - unchanged. Now: `Facts::mu_choose`
+      / `mu_given`, `create::choose_count`, play.cpp's `Pick` (`pick_start` from `save_new` and `end_modify`; the list
+      in `draw_spells` with `pick_count_line`; `learn_tap`). Set against the original in DOSBox (a new human
+      magic-user: 5 of the 1st level, 2 of the 2nd, 1 of the 3rd; an elf fighter/magic-user: 4 and 2): the same
+      counts, lists and words, the saved book the same shape (18 + 5 + 2 + 1). Through the port's buttons: a new
+      magic-user's choosing and save; the Trainer's Modify - Keep on a member (its spells chosen again); training
+      with a chosen book: a spell offered at every magic-user level (the playsim's TRAINBOOKLIST). A character made
+      before this keeps its full book (training offers again from its 4th-level slots on; Modify - Keep chooses
+      anew). Highlight: the original's list opens on its last spell, ours on the first (the engine's rule).
 - [x] v0.274.1 (Tom, 2026-12-08, Treasures: "the scripted event where Siulajia is fighting the dark haired sorceress,
       and they end up looking the same, what the party does next did not work properly ... attempting to cast Dispel
       Magic"): played in DOSBox (the GOG original, a save at 11,2 made by the engine) and in the playsim, every way -
