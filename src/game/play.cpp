@@ -2341,22 +2341,12 @@ struct SavePeek {
     const char* place = nullptr;        // the block's name (places.h), or none
     PanelMember m[party::kMaxParty];
     uint8_t     rec[party::kMaxParty][party::kRecordSize];   // (their icons: the records' parts - Tom: "display the character icons as well")
-    // The map the save's party stands on (Tom, 2026-11-17: "we know what map
-    // and location and heading the party is in from the save file ... fill
-    // in the map display too") - for a front end whose map stays in sight
-    // beside the save's screen: map() / pos_x() / pos_y() / dir() are the
-    // save's meanwhile. None when the save is out of doors (no 3D map), in
-    // the Dark Queen (its maps are bigger) or the map's file isn't found.
-    bool        map_ok = false;
-    int         map_block = -1;
-    char        map_file[16] = "";
-    geo::Map    map;
 };
 SavePeek* peek = nullptr;
 bool peek_wanted();                     // Save / Load Which is up (Save Slot Info on)
 bool add_info_on();                     // Add Character shows the highlighted one (Character Info on)
 void add_info_drop();
-bool peek_on();                         // ... and its slot's party is what the Party view shows
+bool peek_on();                         // ... and a slot is highlighted (its party shown in the game screen only)
 void peek_show(pic::Canvas& c);         // the highlighted slot's save in the text box
 void peek_drop();
 void peek_dim_slots();                   // Save Which's empty slots grey
@@ -7199,6 +7189,7 @@ bool peek_wanted()
 }
 bool peek_on() { return peek && peek->slot && peek_wanted(); }
 void peek_card(pic::Canvas& c, int i, int x, int y, int w);
+bool member_icon(int i, bool saved, uint8_t* px, uint8_t* see, int* w, int* h);
 uint16_t peek_word(dax::ByteSource& src, uint16_t a);
 void peek_drop()
 {
@@ -7215,7 +7206,6 @@ bool slot_has_save(char slot)
 // The slot's save read: its time, the position, the members' names (the end
 // of SAVGAMx: the count and 8 x 41 names, every DAX game's layout) and each
 // member's record for the figures
-bool side_panel_on = false;   // (set_side_panel, below)
 
 void peek_read(SavePeek& p, char slot)
 {
@@ -7254,27 +7244,6 @@ void peek_read(SavePeek& p, char slot)
         p.mins = (peek_word(src, 0x4BC8) % 10) * 10 + peek_word(src, 0x4BC7) % 10;
         if (darkness_files() && !dkk()) p.mins = peek_word(src, 0x4BC8) * 10 + peek_word(src, 0x4BC7);
         p.place = places::name(d->prof->game, blocks_across() || p.area < 0 ? 0 : p.area, p.block);
-        // (its map: the save's "map loaded" word, in a 3D area only - as a
-        // load takes it up; Pool's only where its save names its wall sets)
-        if (!hl() && peek_word(src, 0x4BE6) != 0 &&
-            (!pool_files() || (static_cast<int16_t>(peek_word(src, 0x4CFA)) >= 0 && peek_word(src, 0x4CFD) >= 1 && peek_word(src, 0x4CFD) <= 3)))
-            p.map_block = peek_word(src, 0x4BC5) & 0xFF;
-        // (a save of the original's own may keep 0 there - its script loads
-        // the map as it starts: then what the saved script's first LOAD FILES
-        // names, as the walk test finds it)
-        if (p.map_block == 0 && !darkness_files() && !short_saves()) {
-            const uint32_t code_at = 1 + 0x800 + 0x800 + 0x400;
-            uint8_t* blk = static_cast<uint8_t*>(malloc(ecl::kCodeSize + 2));
-            if (blk) {
-                blk[0] = blk[1] = 0;
-                if (src.read_at(code_at, blk + 2, ecl::kCodeSize) == ecl::kCodeSize) {
-                    const ecl::MapLoad ml = ecl::find_map_load(blk, ecl::kCodeSize + 2, *d->prof->ecl_ops);
-                    if (ml.has_geo()) p.map_block = ml.geo;
-                }
-                free(blk);
-            }
-        }
-        if (p.map_block == 0) p.map_block = -1;
         const uint32_t at = size >= 1 + party::kMaxParty * 41u ? size - 1 - party::kMaxParty * 41u : 0;
         if (at && src.read_at(at, b, 1) == 1) n = b[0] > party::kMaxParty ? 0 : b[0];
         for (int i = 0; i < n; ++i) {
@@ -7288,23 +7257,6 @@ void peek_read(SavePeek& p, char slot)
         }
     }
     f.close();
-    // (only where a map stands beside the save's screen - set_side_panel)
-    if (p.map_block >= 0 && side_panel_on) {
-        // (the file of the save's area, not of the one the party is in now)
-        const uint8_t keep_area = d->gs.game_area;
-        if (darkness_files() && !dkk()) d->gs.game_area = 1;
-        else if (p.area > 0) d->gs.game_area = static_cast<uint8_t>(p.area);
-        char gname[24];
-        plat::File g;
-        if (open_area_dax("GEO", p.map_block, g, gname, sizeof gname)) {
-            plat::FileSource gsrc(g);
-            geo::load(gsrc, d->idx, static_cast<uint8_t>(p.map_block), p.map);
-            g.close();
-            p.map_ok = p.map.loaded;
-            strlcpy(p.map_file, gname, sizeof p.map_file);
-        }
-        d->gs.game_area = keep_area;
-    }
     party::Character* ch = new (std::nothrow) party::Character;
     for (int i = 0; i < n && ch; ++i) {
         PanelMember& m = p.m[p.n];
@@ -7351,10 +7303,11 @@ uint16_t peek_word(dax::ByteSource& src, uint16_t a)
 }
 // The whole game screen inside its border is the save's (Tom, 2026-11-17,
 // from the mockups): its words at the left; the party at the right as the
-// Companion's Party view has it - unless a Companion panel stands beside the
-// game (480x320, a wide handheld: set_side_panel), which shows the party
+// Companion's Party view has it - ALWAYS, a Companion panel beside the game or
+// not (Tom, 2026-12-12: the panel keeps the party in play and its map; the
+// save's party and place are the game screen's alone)
 } // namespace
-void set_side_panel(bool on) { side_panel_on = on; }
+void set_side_panel(bool) {}   // (no longer used - kept for the front ends that call it)
 bool saves_shown() { return peek_on(); }
 namespace {
 const char* peek_health(int h)
@@ -7402,7 +7355,7 @@ void peek_card(pic::Canvas& c, int i, int x, int y, int w)
     uint8_t px[24 * 24], see[(24 * 24 + 7) / 8];
     int iw = 0, ih = 0;
     int tx = x;
-    if (panel_icon(i, px, see, &iw, &ih)) {
+    if (member_icon(i, true, px, see, &iw, &ih)) {
         // (the icon's middle 22 rows: the cards are 22 apart)
         const int top = ih > 22 ? (ih - 22) / 2 : 0;
         for (int yy = 0; yy < ih - top && yy < 22; ++yy)
@@ -7441,7 +7394,7 @@ void peek_show(pic::Canvas& c)
     // (the whole screen inside the border, rows 1-22: the party menu's list
     // and the camp's view wait meanwhile - drawn again as the question ends)
     c.fill(8, 8, 38 * 8, 22 * 8, 0);
-    const bool split = !side_panel_on && peek->have && peek->n;
+    const bool split = peek->have && peek->n;
     const int c0 = split ? 1 : 2, r0 = split ? 1 : 2;
     char t[48];
     int row = r0;
@@ -20153,9 +20106,6 @@ uint32_t sig_mix(uint32_t h, uint32_t v) { return (h ^ v) * 16777619u; }
 
 int panel_members()
 {
-#if CYD_SAVE_INFO
-    if (d && peek_on()) return peek->n;
-#endif
     return d && pt ? pt->count : 0;
 }
 
@@ -20274,12 +20224,6 @@ void member_look(const party::Character& ch, PanelMember& m)
 bool panel_member(int i, PanelMember& m)
 {
     if (i < 0 || i >= panel_members()) return false;
-#if CYD_SAVE_INFO
-    if (peek_on()) {
-        m = peek->m[i];                     // (a save slot looked at: that save's party)
-        return true;
-    }
-#endif
     const party::Character& ch = pt->m[i];
     ch.name(m.name, sizeof m.name);
     m.hp = static_cast<int16_t>(ch.hp());
@@ -20360,13 +20304,14 @@ bool icon_cells(const Pic4& ic, uint8_t* px, uint8_t* see, int* w, int* h)
 
 } // namespace
 
-bool panel_icon(int i, uint8_t* px, uint8_t* see, int* w, int* h)
+namespace {
+// A member's icon: the party's (saved false) or, for Save Slot Info's cards in the game screen, the highlighted
+// save's (saved true - each record's own icon, ready pose)
+bool member_icon(int i, bool saved, uint8_t* px, uint8_t* see, int* w, int* h)
 {
-    if (i < 0 || i >= panel_members()) return false;
+    if (i < 0 || i >= (saved ? (peek ? peek->n : 0) : panel_members())) return false;
     Pic4 own;
     const Pic4* ic = nullptr;
-    // (Save Slot Info: a save's party - each record's own icon, ready pose)
-    const bool saved = CYD_SAVE_INFO && peek_on();
     const uint8_t* rec = saved ? peek->rec[i] : pt->m[i].rec;
     if (saved && !rec[0]) return false;
     const int k = saved ? -1 : member_fighter(i);
@@ -20381,6 +20326,10 @@ bool panel_icon(int i, uint8_t* px, uint8_t* see, int* w, int* h)
     if (ic == &own) free_pic(own);
     return ok;
 }
+} // namespace
+
+// (the Map / Party display's: always the party's own - Tom, 2026-12-12)
+bool panel_icon(int i, uint8_t* px, uint8_t* see, int* w, int* h) { return member_icon(i, false, px, see, w, h); }
 
 namespace {
 // ---- Character Info on Add Character (CYD_ADD_INFO; features.h) ----------------
@@ -20568,18 +20517,6 @@ uint32_t panel_party_sig(bool icons)
     uint32_t h = 2166136261u;
     const int n = panel_members();
     h = sig_mix(h, static_cast<uint32_t>(n) | (fg ? 0x100u : 0u));
-#if CYD_SAVE_INFO
-    if (peek_on()) {
-        h = sig_mix(h, 0x50454500u | static_cast<uint8_t>(peek->slot));
-        for (int i = 0; i < n; ++i) {
-            const PanelMember& m = peek->m[i];
-            h = sig_mix(h, static_cast<uint16_t>(m.hp) | static_cast<uint32_t>(m.hp_max) << 16);
-            h = sig_mix(h, m.health | static_cast<uint32_t>(m.fx) << 8);
-            for (int k = 0; m.name[k]; ++k) h = sig_mix(h, static_cast<uint8_t>(m.name[k]));
-        }
-        return h;
-    }
-#endif
     for (int i = 0; i < n; ++i) {
         const party::Character& ch = pt->m[i];
         for (int k = 0; k < 16; ++k) h = sig_mix(h, ch.rec[k]);
@@ -23462,37 +23399,29 @@ const OvCompanion* ov_companion()
 
 const geo::Map* map()
 {
-    if (peek_on()) return peek->map_ok ? &peek->map : nullptr;
     if (const OvCompanion* o = ov_companion()) return &o->maps[o->cur];
     if (d && pool_overland()) return nullptr;       // (its facts unread: no map rather than the last 3D one)
     return d && d->map.loaded && !q_overland() ? &d->map : nullptr;
 }
 int pos_x()
 {
-    if (peek_on() && peek->x >= 0) return peek->x;
     if (d && pool_overland() && ov_companion()) return vm->get(0x4BC3) & 0xFF;
     return d ? d->gs.x : 0;
 }
 int pos_y()
 {
-    if (peek_on() && peek->y >= 0) return peek->y;
     if (d && pool_overland()) {
         if (const OvCompanion* o = ov_companion()) return (vm->get(0x4BC4) & 0xFF) - o->y0;   // (the window as map() gives it)
     }
     return d ? d->gs.y : 0;
 }
-int dir() { return peek_on() ? peek->dir : d ? d->gs.dir : 0; }
+int dir() { return d ? d->gs.dir : 0; }
 namespace {
 int big_block();
 }
 int map_source(char* file, size_t cap)
 {
     if (cap) *file = 0;
-    if (peek_on()) {
-        if (!peek->map_ok) return -1;
-        strlcpy(file, peek->map_file, cap);
-        return peek->map_block;
-    }
     if (!map() || ov_companion() || !d || d->map_block < 0) return -1;
     strlcpy(file, d->map_file, cap);
     // (the Mines: a block of the level's own for its drawing - the map is shared by eight levels)
@@ -23552,7 +23481,7 @@ bool big_known = false;
 
 const BigArea* big_area()
 {
-    if (!d || !d->prof || d->prof->game != games::Game::SecretOfTheSilverBlades || peek_on()) return nullptr;
+    if (!d || !d->prof || d->prof->game != games::Game::SecretOfTheSilverBlades) return nullptr;
     const int level = vm->get(0x4C69);
     for (const BigArea& b : kBigAreas)
         if (d->gs.script == b.script && (b.level < 0 || b.level == level)) return &b;
@@ -23722,7 +23651,7 @@ __attribute__((noinline)) void secrets_work_out()
 // A side of the 3D map shown as a secret door
 bool map_secret(int x, int y, int dir)
 {
-    if (peek_on() || !d || !vm || !d->map.loaded || pool_overland() || map() != &d->map) return false;
+    if (!d || !vm || !d->map.loaded || pool_overland() || map() != &d->map) return false;
     const int w = d->map.w ? d->map.w : geo::kSize;
     const int i = y * w + x;
     if (x < 0 || y < 0 || x >= w || i >= geo::kMaxSquares) return false;
@@ -23736,7 +23665,7 @@ bool map_secret(int x, int y, int dir)
 // A side whose step takes the party elsewhere on the same map (stairs): where to (portals_work_out)
 bool map_portal(int x, int y, int dir, int* tx, int* ty, int* said)
 {
-    if (peek_on() || !d || !vm || !d->map.loaded || pool_overland() || map() != &d->map) return false;
+    if (!d || !vm || !d->map.loaded || pool_overland() || map() != &d->map) return false;
     if (d->portal_at != map_epoch && screen == Screen::Game && !waiting && then == Then::Idle &&
         vm->wait() == ecl::Wait::None)
         portals_work_out(vm->entry(0));
@@ -23756,7 +23685,7 @@ bool map_portal(int x, int y, int dir, int* tx, int* ty, int* said)
 // its wall type's picture see-through in the middle (view3d::archways - the loaded wall sets' pictures)
 bool map_arch(int x, int y, int dir)
 {
-    if (peek_on() || !d || !d->map.loaded || pool_overland() || map() != &d->map) return false;
+    if (!d || !d->map.loaded || pool_overland() || map() != &d->map) return false;
     const int w = d->map.w ? d->map.w : geo::kSize, h = d->map.h ? d->map.h : geo::kSize;
     if (x < 0 || y < 0 || x >= w || y >= h) return false;
     const int t = geo::wall(d->map, x, y, dir);
@@ -23775,8 +23704,8 @@ bool map_arch(int x, int y, int dir)
 
 bool map_walked(int x, int y, int dir)
 {
-    // (the 3D map only: not a save's map shown meanwhile, not an overland's)
-    if (peek_on() || !d || !d->map.loaded || pool_overland() || map() != &d->map) return false;
+    // (the 3D map only, not an overland's)
+    if (!d || !d->map.loaded || pool_overland() || map() != &d->map) return false;
     const int w = d->map.w ? d->map.w : geo::kSize;
     const int i = y * w + x;
     if (x < 0 || y < 0 || x >= w || i >= geo::kMaxSquares) return false;
@@ -23784,7 +23713,7 @@ bool map_walked(int x, int y, int dir)
 }
 bool map_place(int x, int y)
 {
-    if (peek_on() || !d || !d->ovc || !pool_overland()) return false;
+    if (!d || !d->ovc || !pool_overland()) return false;
     const int ay = d->ovc->y0 + y;
     return x >= 0 && x < geo::kSize && ay >= 0 && ay < overland::kH && d->ovc->place[x + ay * geo::kSize];
 }

@@ -3337,10 +3337,9 @@ a PC, PortMaster handhelds):
     in the repo), the square and facing, the game's clock, "8 party
     members"; at the right the party as Enhanced Map/Party Display cards - icon (each
     record's, an NPC's own picture), name, hit points or state, classes,
-    a bar. An Enhanced Map/Party Display panel beside the game (480x320 with Companion
-    Views on; a wide handheld - `play::set_side_panel`) shows the party
-    there instead (its Party view while `play::saves_shown()`), and the
-    save's words fill the screen. Read from SAVGAMx (the position, the
+    a bar - always in the game screen: an Enhanced Map/Party Display panel beside the
+    game keeps the party in play and its map (Tom, 2026-12-12; v0.275.3 -
+    `play::set_side_panel` does nothing now). Read from SAVGAMx (the position, the
     block and clock words at their places per format, the end's member
     files) and each member's record into a `SavePeek` (~4 KB on the heap
     while the question is up). The list drawn again as the question ends.

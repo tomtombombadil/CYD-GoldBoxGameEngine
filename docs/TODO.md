@@ -398,6 +398,12 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.275.3 (Tom, 2026-12-12: "the save slot and load slot preview does not show inside the game display as
+  originally intended. It replaces the current party's display"): Save Slot Info draws the slot's party in the game
+  screen's right half always; the Map / Party display (boards' panel, the port's, the app's) keeps the party in play
+  and the current map - `panel_member` / `panel_icon` / `map()` / `pos_*` no longer follow the slot; the save's map
+  is no longer read; `set_side_panel` does nothing. Seen through the port at 1280 x 720 (PoolRad, slots A and J:
+  the slot's 3 / 6 members in the game screen, the panel's 3 and the Slums map unchanged).
 - [x] v0.275.2 (a player's report via Tom, 2026-12-11: Secret on a Batlexp G350 - "cast detect magic in the loot screen
   ... moved to the encamp screen and the game locks itself when trying to leave"): (1) Esc on View Character's Spells
   list (the PortMaster port's B) took the list for the camp's and opened the camp's Magic menu - from a treasure the

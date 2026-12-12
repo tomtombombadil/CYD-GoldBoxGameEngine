@@ -306,16 +306,12 @@ struct Options {
                                   // 3 Clear Caps (the Clear capitals only)
 };
 void set_options(const Options& o);
-// A Companion panel stands beside the game screen (480x320; a wide
-// handheld): Save Slot Info's screen then leaves the party to it (false,
-// the default: the party drawn in the game screen's right half)
+// No longer does anything (Tom, 2026-12-12): Save Slot Info always draws the
+// slot's party in the game screen's right half, its place at the left; a
+// Companion panel beside the game keeps the party in play and its map
 void set_side_panel(bool on);
-// Save / Load Which show a slot's save (Save Slot Info): the Party view is
-// that save's party meanwhile - a side panel shows it
+// Save / Load Which show a slot's save (Save Slot Info) in the game screen
 bool saves_shown();
-// (meanwhile map(), pos_x(), pos_y() and dir() are the highlighted slot's too -
-// its map and the party's place on it, for a front end whose map stays in
-// sight beside the save's screen; map() is null for a save with no 3D map)
 // The title's lightning (Pool): the colour palette entry `index` shows now,
 // or -1 (as itself)
 int flash(int& index);

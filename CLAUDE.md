@@ -644,14 +644,13 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   slot's save - its words left (time where the platform has a clock -
   `plat::file_time`, a weak stand-in on the boards; the place from
   `engine/places.*`, our own block -> name table, Tom OK'd; square, clock,
-  "N party members"), Companion-style cards with icons right; with a
-  Enhanced Map/Party Display panel beside the game (`play::set_side_panel`, 480x320 / a wide
-  handheld) the panel's Party view shows them (`play::saves_shown`). v0.208.0
-  (Tom, 2026-11-17, from the port's 16:9 / 1:1 panels): with a side panel
-  `play::map()` / `pos_x` / `pos_y` / `dir` are the highlighted save's
-  meanwhile (its GEO block read from the save's map word, or the saved
-  script's map load) - nullptr out of doors, in the Dark Queen, or when
-  the save names no map (the originals' stock saves).
+  "N party members"), Companion-style cards with icons right - **always, a
+  panel beside the game or not**. **The Enhanced Map/Party Display keeps the party in play and
+  its map** (Tom, 2026-12-12: "The current party's display should continue to display the
+  current party, and the map should display the current location. But the right half of the
+  game display should display the save/load game slot's party" - v0.275.3; 0.200.x - 0.275.2
+  gave a side panel the save's party and, from 0.208.0, its map). `play::set_side_panel` does
+  nothing now.
 - Quick Actions (Tom, 2026-11-09; `CYD_QUICK_ACTIONS`, Settings key,
   `comforts_off2` bit 8, on by default; SPEC 11): the Game menu's Quick
   tab - an ENGINE page (Tom: "the game/settings menu of the engine ...

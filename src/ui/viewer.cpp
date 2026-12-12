@@ -3642,7 +3642,6 @@ void apply_options()
     o.cloud_near = comfort_on(kCCloud);
     o.pool_classes = comfort_on(kCPoolCls);
     o.adnd = adnd_on();
-    play::set_side_panel(ui::large() && comfort_on(kCCompanion));     // (Save Slot Info: the party in the panel)
     o.font = comfort_on(kCFont) ? cfg->game_font : kFontGame;
     play::set_options(o);
 }
@@ -6920,13 +6919,7 @@ void comp_update(bool big)
         else if (!fight && comp_view == View::Battle) comp_view = comp_kept;
         comp_force = true;
     }
-    // (Save Slot Info: the slot's party in the panel while Save / Load Which asks)
-    static bool comp_saves = false;
-    if (play::saves_shown() != comp_saves && comp_on()) {
-        comp_saves = !comp_saves;
-        comp_view = comp_saves ? View::Party : comp_kept;
-        comp_force = true;
-    }
+    // (Save Slot Info: the slot's party is the game screen's - the panel keeps its view, Tom, 2026-12-12)
     if (!comp_on() && comp_view != View::Map) {
         comp_view = comp_kept = View::Map;
         comp_force = true;

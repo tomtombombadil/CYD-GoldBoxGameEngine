@@ -424,7 +424,8 @@
 // Load Which asks, the highlighted slot's save in the text box above the
 // menu - when it was written (where the platform has a clock: the
 // handhelds), where the party is, its members' levels, hit points and state
-// - and the Companion's Party view shows that save's party. Settings key
+// - the save's party in the screen's right half (the Companion's views keep
+// the party in play and its map - Tom, 2026-12-12). Settings key
 // Save Slot Info (on by default; As Original turns it off). Where: play.cpp
 // SavePeek, slot_info, text::Menu::dim.
 #ifndef CYD_SAVE_INFO
