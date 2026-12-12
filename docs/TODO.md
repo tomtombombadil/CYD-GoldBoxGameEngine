@@ -427,8 +427,7 @@ later versions, the Project's notes and the other repos; the closed ones are at 
   west of the drawn corridor's start - the book's drawing and its printed coordinates disagree there (the arrow is
   as far off there: the counters are the game's). The party's square on arriving from New Verdigris: counters 0,15
   = u 2, v 16 = marker 1 (playsim BIGPATH) - the grid and BigArea right; the arrow's offset was the PortMaster front
-  end's (its v0.72.4). **Not done, say so**: the Mines' ten levels' markers (their numbers and letters - B, C, J, M, U
-  - none placed; a letter needs a code of its own in Marker::number and the front ends' label match).
+  end's (its v0.72.4). The Mines' ten levels' markers: done v0.275.5 (letters as 1000 + the capital).
 - [x] v0.275.3 (Tom, 2026-12-12: "the save slot and load slot preview does not show inside the game display as
   originally intended. It replaces the current party's display"): Save Slot Info draws the slot's party in the game
   screen's right half always; the Map / Party display (boards' panel, the port's, the app's) keeps the party in play
@@ -2367,7 +2366,7 @@ later versions, the Project's notes and the other repos; the closed ones are at 
         in no piece of the table.
       * Champions' Flying Citadel tower levels: a marker needs the level the party is on (three shared boxes).
       Markers still unplaced on maps that have pictures (classify's lists, second work folder): Secret's mines
-      (their numbers are two-digit level codes printed small on the big drawings - none read); the Ruins done v0.275.4.
+      (done v0.275.5 - their rings found by shape); the Ruins done v0.275.4.
 - [x] v0.272.0 (Tom, 2026-12-08 14:58, from his own books: several "missing" markers were **the key reader's faults** -
       "Note where the headings are in the text. That's where each map's marker text starts"):
       **Curse's keys made anew** (tools/cluebook/keys_curse.py: each section by where it starts and ends in reading
