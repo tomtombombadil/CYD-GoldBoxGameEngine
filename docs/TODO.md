@@ -398,6 +398,18 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.275.4 (Tom, 2026-12-12: "In Secret, in the Ruins of Old Verdigris ... the party should appear on map marker 1.
+  Also in the legend map display the markers are all messed up ... the map does not zoom out"): **the Ruins' markers
+  read by eye** - all 17 of the key's numbers on 38 squares (the two the reading had found were wrong: a 2 and a 4
+  read on the wrong squares - overrides.json `del`); a number printed in a 2 x 2 room (3, 12) lights its four squares,
+  11 the two it straddles. **The Western (23) and Eastern (16) Crevasses' markers** from their keys' own coordinates
+  - the game's counters, the squares big_pos puts the party on (BigArea dx / dy) - seen on the pictures: each on its
+  corridor where the book's pointer lands, but the Eastern Crevasses' 1 and 2 ([265,85], [270,83]) about 7 squares
+  west of the drawn corridor's start - the book's drawing and its printed coordinates disagree there (the arrow is
+  as far off there: the counters are the game's). The party's square on arriving from New Verdigris: counters 0,15
+  = u 2, v 16 = marker 1 (playsim BIGPATH) - the grid and BigArea right; the arrow's offset was the PortMaster front
+  end's (its v0.72.4). **Not done, say so**: the Mines' ten levels' markers (their numbers and letters - B, C, J, M, U
+  - none placed; a letter needs a code of its own in Marker::number and the front ends' label match).
 - [x] v0.275.3 (Tom, 2026-12-12: "the save slot and load slot preview does not show inside the game display as
   originally intended. It replaces the current party's display"): Save Slot Info draws the slot's party in the game
   screen's right half always; the Map / Party display (boards' panel, the port's, the app's) keeps the party in play
@@ -2287,8 +2299,8 @@ later versions, the Project's notes and the other repos; the closed ones are at 
         were under the ground piece's blank paper - now the game's walls.
       **Not placed, say so**: Manshoon's 17 (Gelt's gaze - no event square; rows 10 - 11 somewhere) and the Top
       Level's 18 - 20 (no 4-wide part of the game's map found for it); the Flying Citadel's tower levels (a marker
-      needs the level the party is on - an engine call, not a table row); Secret's mines' markers, the Ruins' other
-      15; the Dark Queen (Tom's matrix). 5,454 rows.
+      needs the level the party is on - an engine call, not a table row); Secret's mines' markers (the Ruins' done
+      v0.275.4); the Dark Queen (Tom's matrix). 5,454 rows.
       The sweep's events mode with BLOCK alone takes the monsters from the boot save's area (Champions' Duerghast
       showed "MON2CHA #16: no monster" - the tool's start, not the game: the files are by (area + 1) / 2).
 - [x] v0.273.2 (Tom, 2026-12-08 17:37: "You should be able to add magical plusses to arrows in the items tab, but you
@@ -2336,7 +2348,7 @@ later versions, the Project's notes and the other repos; the closed ones are at 
         in no piece of the table.
       * Champions' Flying Citadel tower levels: a marker needs the level the party is on (three shared boxes).
       Markers still unplaced on maps that have pictures (classify's lists, second work folder): Secret's mines
-      (their numbers are two-digit level codes printed small on the big drawings - none read), the Ruins (2 of 17).
+      (their numbers are two-digit level codes printed small on the big drawings - none read); the Ruins done v0.275.4.
 - [x] v0.272.0 (Tom, 2026-12-08 14:58, from his own books: several "missing" markers were **the key reader's faults** -
       "Note where the headings are in the text. That's where each map's marker text starts"):
       **Curse's keys made anew** (tools/cluebook/keys_curse.py: each section by where it starts and ends in reading
