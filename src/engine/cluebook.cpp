@@ -640,6 +640,9 @@ const KeyFix kKeyFixes[] = {
     {games::Game::TreasuresOfTheSavageFrontier, "byAmanitas", "by Amanitas"},
     {games::Game::TreasuresOfTheSavageFrontier, "forces ofZhentil", "forces of Zhentil"},
     {games::Game::TreasuresOfTheSavageFrontier, "number ofyell", "number of yeti"},
+    {games::Game::SecretOfTheSilverBlades, "12* 17 Each room", "Each room"},   // (Mine Level 1's 12-17: its number misread)
+    {games::Game::SecretOfTheSilverBlades, "patrol of 1 4 Phase", "patrol of 14 Phase"},   // (Mine Level 10's 105)
+    {games::Game::SecretOfTheSilverBlades, "Basilisks here. *", "Basilisks here."},
     {games::Game::SecretOfTheSilverBlades, "Ciiants", "Giants"},
     {games::Game::SecretOfTheSilverBlades, "Ciiant's", "Giant's"},
     {games::Game::SecretOfTheSilverBlades, "Ciiant", "Giant"},

@@ -398,6 +398,25 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.275.5 (Tom, 2026-12-12: "review all of Secret's maps and make sure they are correct and working properly,
+  including the markers"). Every map of both editions (Steam's book; GOG's in Tom's two-part upload) measured against
+  the game: the small maps by the game's own walls over the cut picture (the shift that puts them on the book's dark
+  lines, by halves - a shift and a scale), the Mines by the playsim's walk from each lift (BIGWALK, BIGSET
+  4C69 = level, 4C05 = level less the script's first) - the share of walked squares whose middle is on a drawn
+  corridor, its plateau's middle; Levels 9 / 10 (the walk doesn't start on GEO2:49 - a fight on loading, opcode CC)
+  by the M ring (the lift, counters 50,50 on every level). **Grids corrected**, both editions: the Castle Entrance
+  (0.3 of a square), Dungeon Level 1 (0.25), Black Circle HQ, Dungeon Level 2 (Steam), the Drider Base, the Middle
+  Level (0.03 - 0.1), the ten Mine levels (up to 0.48: their corridors drawn half a square off the grid). After:
+  every small map within 0.06, every walked Mine level within 0.08. **Markers**: the Castle Entrance's read off the
+  old picture - 34 squares beside the numbers dropped (the found readings carried to the new grid, table.py's rule
+  again); Dungeon Level 1 (61, 66); the Sanctum's 7 (14,12); the Frost Giant Village's second 29 room and its 27's
+  second square; **the Mines' 120** (rings found by shape, read with their labels by eye, each on the nearest drawn /
+  walked square) - **letter markers** (B, C, J, M, U: Marker::number 1000 + the capital, `kLetterMark`; the front ends
+  match a one-letter label). **Keys**: Mine Level 1's 12-17 ran on into a false "18" (its "and 18 gems") - joined; Mine
+  Level 10's section (101 - 106, 112) the reading had missed - added; two OCR fixes. **Names**: GEO1:34 had none -
+  "Black Circle Headquarters" (both editions). Not placed, said so: the Temple of Tyr's 1 (on the page's approach
+  drawing, in the Ruins' counters 47 - 57 - not on the temple's map); Level 10's "D" (no key entry); the Eastern
+  Crevasses' 1 / 2 stay at the book's printed coordinates (its drawing has them 7 squares east).
 - [x] v0.275.4 (Tom, 2026-12-12: "In Secret, in the Ruins of Old Verdigris ... the party should appear on map marker 1.
   Also in the legend map display the markers are all messed up ... the map does not zoom out"): **the Ruins' markers
   read by eye** - all 17 of the key's numbers on 38 squares (the two the reading had found were wrong: a 2 and a 4
@@ -2299,7 +2318,7 @@ later versions, the Project's notes and the other repos; the closed ones are at 
         were under the ground piece's blank paper - now the game's walls.
       **Not placed, say so**: Manshoon's 17 (Gelt's gaze - no event square; rows 10 - 11 somewhere) and the Top
       Level's 18 - 20 (no 4-wide part of the game's map found for it); the Flying Citadel's tower levels (a marker
-      needs the level the party is on - an engine call, not a table row); Secret's mines' markers (the Ruins' done
+      needs the level the party is on - an engine call, not a table row); (Secret's mines' markers done v0.275.5; the Ruins' done
       v0.275.4); the Dark Queen (Tom's matrix). 5,454 rows.
       The sweep's events mode with BLOCK alone takes the monsters from the boot save's area (Champions' Duerghast
       showed "MON2CHA #16: no monster" - the tool's start, not the game: the files are by (area + 1) / 2).

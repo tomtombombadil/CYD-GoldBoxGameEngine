@@ -2603,6 +2603,7 @@ const KeyMap kKeyMaps7[] = {
     {3, 96, 25, {0, 0, 0, 0}},
     {3, 97, 26, {0, 0, 0, 0}},
     {3, 98, 27, {0, 0, 0, 0}},
+    {2, 210, 28, {0, 0, 0, 0}},   // (Mine Level 10's own entries - the reading had missed its section)
 };
 const Key kKeys7[] = {
     {0, 5, "1", {3247, 2403, 4547, 2774}},
@@ -2699,7 +2700,7 @@ const Key kKeys7[] = {
     {3, 9, "24", {1620, 455, 2452, 548}},
     {4, 10, "11", {1586, 519, 2892, 993}},
     {4, 10, "12-17", {3265, 2100, 4507, 2286}},
-    {4, 10, "18", {3264, 1812, 4590, 2086}},
+    {4, 10, "12-17", {3264, 1812, 4590, 2086}},   // (its "18 gems" runs on from 12-17 - not an entry of its own)
     {5, 10, "21", {3264, 1030, 4561, 1601}},
     {5, 10, "22", {3262, 502, 4574, 977}},
     {5, 10, "23-25", {4736, 2001, 5904, 2284}},
@@ -3024,6 +3025,13 @@ const Key kKeys7[] = {
     {27, 28, "25", {1552, 2560, 2789, 2750}},
     {27, 28, "26", {1551, 2320, 2860, 2509}},
     {27, 28, "26", {3267, 3447, 4572, 3750}},
+    {28, 14, "101", {128, 1990, 1400, 2269}},
+    {28, 14, "102", {126, 1654, 1407, 1935}},
+    {28, 14, "103", {124, 1318, 1322, 1599}},
+    {28, 14, "104", {1589, 2093, 2790, 2373}},
+    {28, 14, "105", {1587, 1763, 2798, 2039}},
+    {28, 14, "106", {1589, 1516, 2785, 1703}},
+    {28, 14, "112", {1583, 1087, 2810, 1463}},
 };
 const KeyMap kKeyMaps8[] = {
     {1, 16, 0, {0, 0, 0, 0}},
@@ -3565,7 +3573,7 @@ const KeyBook kKeyBooks[] = {
     {games::Game::GatewayToTheSavageFrontier, 33, kKeyMaps4, 20, kKeys4, 402},
     {games::Game::PoolOfRadiance, 34, kKeyMaps5, 28, kKeys5, 219},
     {games::Game::PoolsOfDarkness, 39, kKeyMaps6, 32, kKeys6, 409},
-    {games::Game::SecretOfTheSilverBlades, 33, kKeyMaps7, 37, kKeys7, 419},
+    {games::Game::SecretOfTheSilverBlades, 33, kKeyMaps7, 38, kKeys7, 426},
     {games::Game::TreasuresOfTheSavageFrontier, 40, kKeyMaps8, 28, kKeys8, 498},
 };
 const int kKeyBookCount = 9;

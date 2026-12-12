@@ -133,8 +133,10 @@ bool key_col(games::Game game, uint8_t geo, uint8_t block, int x, int y, KeyCol*
 struct Marker {
     uint8_t  geo, block;    // the map (as Map's)
     uint8_t  x, y;          // the square
-    uint16_t number;
+    uint16_t number;        // the key's number - or a letter's: 1000 + its capital ("B": 1066 - Secret's Mines'
+                            // B, C, J, M, U, every level's own key letters; the front ends match a one-letter label)
 };
+constexpr uint16_t kLetterMark = 1000;
 struct MarkerBook {
     games::Game   game;
     const Marker* at;       // sorted by geo, block
