@@ -3202,6 +3202,9 @@ const Profile kProfiles[] = {
                // Enlarge 0x0C - as the fights' facts; the readied items' codes:
                // items::kSecretPassive; the Boots of Speed's 0x4A)
                .stat_fx = {0x26, 0x71, 0x0C, 0x0E, 0x44, 0x3E},
+               // (Detect Magic as Curse's: effect 5, the cleric's spell 5, the magic-user's 0x0B, the druids' 0x4D -
+               // the treasure menu's Detect, GAME.OVR's " Detect Exit"; the "* " on magic items while it lasts)
+               .detect = {0x05, 0x05, 0x0B, 0x4D},
                .passive = items::kSecretPassive,
                .light_magic_armour = true, .speed_fx = 0x4A, .sell_secret = true, .sell_keep = 0x49,
                // (its Join 0x29391, Id 0x2A19B, the parting test 0x28222)

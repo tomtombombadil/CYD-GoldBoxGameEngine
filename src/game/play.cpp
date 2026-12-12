@@ -22933,6 +22933,16 @@ bool back_from_magic(pic::Canvas& c)
             reading_tap('E', c);                // a scroll's spells (Use): as Exit
             return true;
         }
+        if (sl.viewing) {
+            // View Character's Spells: back to View, as its Exit (v0.275.2: Esc - the port's B - took the
+            // list for the camp's and opened the camp's Magic menu; from a treasure the game then hung on
+            // leaving the camp - a player's report, Secret)
+            sl.viewing = false;
+            end_magic();
+            screen = Screen::View;
+            draw_character(c);
+            return true;
+        }
         if (sl.fighting) {
             fight_spell_chosen(0, c);
             return true;

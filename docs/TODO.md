@@ -398,6 +398,14 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.275.2 (a player's report via Tom, 2026-12-11: Secret on a Batlexp G350 - "cast detect magic in the loot screen
+  ... moved to the encamp screen and the game locks itself when trying to leave"): (1) Esc on View Character's Spells
+  list (the PortMaster port's B) took the list for the camp's and opened the camp's Magic menu - from a treasure the
+  party then stood at the exploring menu unable to move (every game; `back_from_magic` now goes back to View, as the
+  list's Exit); (2) Secret's treasure menu had no Detect (its profile lacked `items.detect`; GAME.OVR has
+  " Detect Exit") - and so camp-cast Detect Magic never put "* " on magic items there either: now effect 5, spells
+  5 / 0x0B / 0x4D, as Curse's. Both seen by the port's buttons on a Secret save (before: stuck, walking 0; after:
+  back to View, Detect casts, "* Shield", "* Broad Sword" in Take).
 - [x] v0.275.1: a settings file written before Faerie Fire keeps it off under Original Games (every rule off there -
       the boards' settings load; the PortMaster port's own the same, PM 0.72.0).
 - [x] v0.275.0 (Tom, 2026-12-11: "take care of those as well as the ones you listed as yours"):
