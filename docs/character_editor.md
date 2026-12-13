@@ -39,12 +39,17 @@ Members are the party's, in its order: `0 .. edit_members() - 1`, names by `edit
 - the most hit points: down to what Modify reaches; up to every hit die at its highest - level 1's most
   as the game makes it, then each level the member holds trained with the dice at their highest, the
   Constitution bonus each level (`create::hp_trained_most`; v0.257.1, Tom 2026-11-30: a 5th-level fighter
-  with Constitution 18 is held to 70, not Modify's new-character 54) - or the rulebook's figure when that is more
-  (`create::hp_rule_most`, v0.275.6, Tom 2026-12-12: each class's dice at their highest with its Constitution bonus
-  a level, the classes' totals added, then divided once by the classes held - an 18-Constitution F6 / M7 / T7 is
-  (84 + 42 + 56) / 3 = 60; Secret's training divides each level's roll and bonus and drops the fractions: 55);
+  with Constitution 18 is held to 70, not Modify's new-character 54). **Since v0.275.7 the rulebook's figure alone**
+  (`create::hp_rule_most`, Tom 2026-12-12): each class's dice at their highest with its Constitution bonus a level
+  (two dice at 1st level for a ranger and a monk only), fixed points past the last hit die, the classes' totals
+  added, then divided once by the classes held - an 18-Constitution F6 / M7 / T7 is (84 + 42 + 56) / 3 = 60 (the
+  game's training: 55, its per-level fractions), an 18-Constitution 8th-level cleric 8 x (8 + 2) = 80 (the game's
+  training: 90 - Secret gives a cleric two dice at 1st level). A value already past it stays reachable;
 - `EditField.can_up` / `can_down`: whether a step changes it - with game limits Strength's 18/xx steps while its
-  value stays 18 (v0.275.6: the front ends' + went by value < hi and stayed dark);
+  value stays 18 (v0.275.6: the front ends' + went by value < hi and stayed dark). A game step counts only when the
+  shown bytes move - the stat's own value, Strength's 18/xx (0x1D) - v0.275.7: Modify writes the in-use bytes too,
+  so a member whose in-use Strength was apart from its own (a spell, an item) had its + lit at its top (Tom:
+  Demeltina at 18/50); a call that only brings the in-use value into line is followed by a second;
 - an item's magic bonus (`bonus`): weapons, arrows / quarrels, armour, shields and anything whose bonus is its
   armour class - rings / cloaks of protection (v0.275.6), whose saving-throw byte 0x33 follows the plus when it
   equalled it;

@@ -123,8 +123,26 @@ void ed_put(party::Character& c, int id, int32_t v)
 bool ed_game_step(party::Character& c, int id, int dir)
 {
     const party::Character was = c;
-    if (id < 6) create::modify_stat(c, ed->rules->tables, ed->rules->facts, id, dir);
-    else create::modify_hp(c, ed->rules->tables, ed->rules->facts, dir);
+    if (id < 6) {
+        // (a step counts only when the stat itself moves - its own value, and Strength's own 18/xx: Modify writes the
+        // in-use bytes too, so a member whose in-use Strength differs from its own (a spell, a girdle) had a "step"
+        // that changed nothing shown - Tom, 2026-12-12: Demeltina's + lit at her 18/50)
+        const auto key = [id](const party::Character& m) {
+            // (the bytes the editor shows: the stat's own value, the 18/xx as ed_shown reads it)
+            return id == 0 ? m.rec[0x10] * 256 + m.rec[0x1D] : static_cast<int>(m.rec[0x10 + id * 2]);
+        };
+        const int before = key(c);
+        create::modify_stat(c, ed->rules->tables, ed->rules->facts, id, dir);
+        // (Modify works from the in-use value: when that was apart, the first call only brings it into line - a
+        // second goes on from there)
+        if (key(c) == before) create::modify_stat(c, ed->rules->tables, ed->rules->facts, id, dir);
+        if (key(c) == before) {
+            c = was;
+            return false;
+        }
+        return true;
+    }
+    create::modify_hp(c, ed->rules->tables, ed->rules->facts, dir);
     return memcmp(was.rec, c.rec, party::kRecordSize) != 0;
 }
 
@@ -180,13 +198,10 @@ void ed_bounds(const party::Character& c, int id, int32_t& lo, int32_t& hi)
         party::Character probe = c;
         for (int k = 0; k < 400 && ed_game_step(probe, id, -1); ++k) {}
         lo = ed_get(probe, id);
-        hi = create::hp_trained_most(c, t, ed->rules->facts);
-        {
-            // (the rulebook's figure when it is more - Tom, 2026-12-12: the game's per-level fractions cost a
-            // multi-class 5)
-            const int rule = create::hp_rule_most(c, t, ed->rules->facts);
-            if (rule > hi) hi = rule;
-        }
+        // (the rulebook's figure - Tom, 2026-12-12: the game's own training gave a multi-class 5 too few by its
+        // per-level fractions, and a cleric 10 too many by Secret's two dice at 1st level; a value already past it
+        // stays reachable, below)
+        hi = create::hp_rule_most(c, t, ed->rules->facts);
         if (lo > ed_get(c, id)) lo = ed_get(c, id);
         if (hi < ed_get(c, id)) hi = ed_get(c, id);
     } else if (id < 6) {

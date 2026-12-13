@@ -1567,7 +1567,8 @@ void train_classes_now(party::Character& c, const classes::Tables& t, const Fact
 namespace { int class_con_bonus(int con, int cls); }
 int hp_rule_most(const party::Character& c, const classes::Tables& t, const Facts& f)
 {
-    // The rulebook's most (Tom, 2026-12-12: an 18 Constitution F6 / M7 / T7 is (6 x 14 + 7 x 6 + 7 x 8) / 3 = 60, the
+    // The rulebook's most (the editor's bound with game limits - Tom's figures, not the game's training's: higher for
+    // a multi-class, lower for a class Secret gives two dice at 1st level) (Tom, 2026-12-12: an 18 Constitution F6 / M7 / T7 is (6 x 14 + 7 x 6 + 7 x 8) / 3 = 60, the
     // editor had stopped at the game's own training's 55 - Secret divides each level's roll and Constitution by
     // the classes held and drops the fractions): each class's dice at their highest with its Constitution bonus at
     // every level under its last hit die (level 1's dice count - a ranger's two), its fixed points past it, the
@@ -1583,7 +1584,11 @@ int hp_rule_most(const party::Character& c, const classes::Tables& t, const Fact
         if (kr && k == 7) cb = class_con_bonus(con, Fighter);
         const int top = t.max_hit_dice(k) > 1 ? t.max_hit_dice(k) : 99;
         const int dice_levels = lv < top ? lv : top - 1;
-        const int count = f.hp_count[k] > 0 ? f.hp_count[k] : 1;
+        // (the rulebook's 1st level: two dice for a ranger (2d8) and a monk (2d4), one for every other class - Tom,
+        // 2026-12-12: an 18-Constitution 8th-level cleric is 8 x (8 + 2) = 80; Secret's own tables give a cleric two
+        // dice at 1st level, its training's most 90)
+        const int count = k == Ranger || (!kr && k == Monk) ? 2 : 1;
+        (void)f;
         total += (f.hp_dice[k] + cb) * (dice_levels + count - 1);
         const int fixed = k == Fighter || k == Paladin || (kr && k == 7) ? 3 : k == classes::MagicUser ? 1 : 2;
         if (lv >= top) total += fixed * (lv - top + 1);

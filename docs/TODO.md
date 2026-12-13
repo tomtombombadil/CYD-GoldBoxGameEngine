@@ -398,6 +398,10 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.275.7 (Tom, 2026-12-12 20:51 / 20:53): Strength's + dark at the top though the in-use Strength is apart from
+  the member's own (Demeltina at 18/50 - a game step had counted any byte changed); Most Hit Points the rulebook's
+  figure alone (Florentz, Cleric 8, CON 18: 80, was 90 - Secret's two dice at 1st level; rangers / monks two). Checked
+  in the playsim on GOG Secret's save B, every member, and with EDITREC (an in-use Strength set apart).
 - [x] v0.275.6 (Tom, 2026-12-12, Secret's Character Editor): the most hit points up to the rulebook's figure when it is
   more than the game's training (`create::hp_rule_most` - an 18-Constitution F6 / M7 / T7: 60, was 55); `EditField`
   `can_up` / `can_down` (Strength 18/xx's + lit while the xx can go up - checked: a female paladin's stops at 18/50,

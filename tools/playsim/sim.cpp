@@ -2684,6 +2684,10 @@ int main(int argc, char** argv)
                    (int)play::waiting, play::vm ? (int)play::vm->wait() : -1, (int)play::walking(), (int)play::camping,
                    play::menu.prompt, play::menu.s);
         printf("  EDIT ready %d begin %d\n", (int)play::edit_ready(), (int)play::edit_begin());
+        // EDITREC=off=v,...: member WHO's record bytes set first (hex offset, decimal value) - an in-use stat apart from
+        // its own, as a spell or an item leaves it
+        for (const char* q = getenv("EDITREC"); q && *q; q = strchr(q, ',') ? strchr(q, ',') + 1 : nullptr)
+            if (m < play::pt->count) play::pt->m[m].rec[strtol(q, nullptr, 16)] = (uint8_t)atoi(strchr(q, '=') + 1);
         auto dump = [&](const char* what) {
             printf("  EDIT %s limits, member %d:\n", what, m);
             for (int f = 0; f < play::edit_fields(m); ++f) {
