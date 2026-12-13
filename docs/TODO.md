@@ -398,6 +398,14 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.275.8 (Tom, 2026-12-12 22:20: in the Ruins of Old Verdigris "the green arrow on the map got out of sync with
+  my facing. Then later it seemed to re-sync"): Secret's big areas are a few 16 x 16 blocks, some laid turned (90 or
+  180 degrees) in the world the book draws - a step the game takes west there moves the script's counters east. The
+  arrow's place came from the counters (right), its facing from the game's (the block's). `play::map_dir()`: the
+  game's facing turned by the block's turn, learnt at each step from the way the counters moved (`big_track`). Checked
+  with the playsim's BIGFOLLOW (BIGHAND, BIGDIR added; its line shows the facing and mapdir): two walks of the Ruins,
+  234 steps - the turn 0, 90 and 180 degrees met, every step's way equal to mapdir (it had been 152 of 234). Not
+  known until the first step: a game read in a turned block, or the first square after the way in.
 - [x] v0.275.7 (Tom, 2026-12-12 20:51 / 20:53): Strength's + dark at the top though the in-use Strength is apart from
   the member's own (Demeltina at 18/50 - a game step had counted any byte changed); Most Hit Points the rulebook's
   figure alone (Florentz, Cleric 8, CON 18: 80, was 90 - Secret's two dice at 1st level; rangers / monks two). Checked

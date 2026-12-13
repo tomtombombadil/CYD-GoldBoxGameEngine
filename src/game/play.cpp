@@ -23516,6 +23516,11 @@ const BigArea kBigAreas[] = {
 };
 int big_lap = 0, big_prev = -1, big_script = -1;
 bool big_known = false;
+// The block's turn (Tom, 2026-12-12: "the green arrow on the map got out of sync with my facing. Then later it seemed to
+// re-sync"): the big areas are made of a few 16 x 16 blocks, some laid turned in the world the book draws - a step the
+// game takes west there moves the script's counters east. The facing on the book's map is the game's turned by the
+// block's turn, learnt at each step from the way the counters moved (0: none known - the way in, a game read here)
+int big_turn = 0, big_prev_y = -1;
 
 const BigArea* big_area()
 {
@@ -23537,6 +23542,8 @@ void big_forget()
     big_lap = 0;
     big_prev = big_script = -1;
     big_known = false;
+    big_turn = 0;
+    big_prev_y = -1;
 }
 
 // After every step and redraw: the lap counted (a step from another area into this one: lap 0, known)
@@ -23565,13 +23572,24 @@ void big_track()
             big_known = big_known && found;
         }
         big_prev = x;
+        big_prev_y = vm->get(0x4CFE);
+        big_turn = 0;
         return;
     }
+    const int y = vm->get(0x4CFE);
     if (big_prev >= 0) {
         if (big_prev - x > b->wrap / 2) ++big_lap;
         else if (x - big_prev > b->wrap / 2) --big_lap;
+        // (one square moved: which way in the book's world, against the facing the game left the party in)
+        int dx = x - big_prev;
+        if (dx > b->wrap / 2) dx -= b->wrap;
+        if (dx < -b->wrap / 2) dx += b->wrap;
+        const int dy = big_prev_y >= 0 ? y - big_prev_y : 0;
+        const int moved = dx == 0 && dy == -1 ? 0 : dx == 1 && dy == 0 ? 2 : dx == 0 && dy == 1 ? 4 : dx == -1 && dy == 0 ? 6 : -1;
+        if (moved >= 0) big_turn = (moved - (d->gs.dir & 6)) & 6;
     }
     big_prev = x;
+    big_prev_y = y;
 }
 }   // namespace
 
@@ -23586,6 +23604,14 @@ bool big_pos(int* u, int* v, int* wrap, bool* known)
     if (wrap) *wrap = b->wrap;
     if (known) *known = big_known;
     return true;
+}
+
+int map_dir()
+{
+    if (!d) return 0;
+    // (Secret's big areas: the facing on the book's map - the game's turned by the block's turn; big_track)
+    if (big_area()) return (d->gs.dir + big_turn) & 7;
+    return d->gs.dir;
 }
 
 // The stairs (and any other side a step through which lands elsewhere on the same map): each side the party could

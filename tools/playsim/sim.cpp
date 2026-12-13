@@ -2842,10 +2842,14 @@ int main(int argc, char** argv)
             }
         };
         const int script0 = play::d->gs.script;
-        int dir = play::d->gs.dir & 6;
+        int dir = getenv("BIGDIR") ? atoi(getenv("BIGDIR")) & 6 : play::d->gs.dir & 6;     // (BIGDIR: the facing to start with)
         for (int i = 0, n = atoi(bf); i < n; ++i) {
             bool moved = false;
-            for (int t : {6, 0, 2, 4}) {             // (left, ahead, right, back)
+            // (BIGHAND=r: the right hand on the wall - right, ahead, left, back)
+            static const int kLeft[4] = {6, 0, 2, 4}, kRight[4] = {2, 0, 6, 4};
+            const int* turns = getenv("BIGHAND") && getenv("BIGHAND")[0] == 'r' ? kRight : kLeft;
+            for (int ti = 0; ti < 4; ++ti) {
+                const int t = turns[ti];
                 const int nd = (dir + t) & 6;
                 const int ox = play::vm->get(0x4CFD), oy = play::vm->get(0x4CFE), otx = play::d->gs.x, oty = play::d->gs.y;
                 play::d->gs.dir = (uint8_t)nd;
@@ -2863,8 +2867,8 @@ int main(int argc, char** argv)
                     break;
                 }
             }
-            printf("FOLLOW %d %d tile %d %d dir %d 4C69 %X 4C6B %X 4C05 %X%s\n", (int)play::vm->get(0x4CFD),
-                   (int)play::vm->get(0x4CFE), play::d->gs.x, play::d->gs.y, dir, play::vm->get(0x4C69), play::vm->get(0x4C6B),
+            printf("FOLLOW %d %d tile %d %d dir %d facing %d mapdir %d 4C69 %X 4C6B %X 4C05 %X%s\n", (int)play::vm->get(0x4CFD),
+                   (int)play::vm->get(0x4CFE), play::d->gs.x, play::d->gs.y, dir, play::d->gs.dir, play::map_dir(), play::vm->get(0x4C69), play::vm->get(0x4C6B),
                    play::vm->get(0x4C05), moved ? "" : " stuck");
             if (!moved) break;
         }
@@ -2893,8 +2897,8 @@ int main(int argc, char** argv)
             int u = 0, v = 0, w = 0;
             bool known = false;
             const bool in = play::big_pos(&u, &v, &w, &known);
-            printf("PATH %c counters %d,%d big %d u %d v %d known %d\n", *q, (int)play::vm->get(0x4CFD),
-                   (int)play::vm->get(0x4CFE), (int)in, u, v, (int)known);
+            printf("PATH %c counters %d,%d big %d u %d v %d known %d square %d,%d facing %d\n", *q, (int)play::vm->get(0x4CFD),
+                   (int)play::vm->get(0x4CFE), (int)in, u, v, (int)known, play::d->gs.x, play::d->gs.y, play::d->gs.dir);
         }
         if (getenv("SAVENOW")) play::dev_end();         // (the fence off: the save allowed)
         if (getenv("SAVENOW"))

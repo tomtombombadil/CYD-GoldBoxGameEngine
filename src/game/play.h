@@ -411,6 +411,9 @@ bool big_pos(int* u, int* v, int* wrap = nullptr, bool* known = nullptr);
 int pos_x();
 int pos_y();
 int dir();
+// The facing on the cluebook's map: dir() but in Secret's big areas, whose blocks may be laid turned in the world the
+// book draws (the turn learnt from the last step - big_track)
+int map_dir();
 // A place on the map's square (x, y): PoolRad's wilderness - where its
 // scripts have something at that square (a town's edge, a camp, a cave ...);
 // false elsewhere
