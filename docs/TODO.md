@@ -398,6 +398,12 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.275.6 (Tom, 2026-12-12, Secret's Character Editor): the most hit points up to the rulebook's figure when it is
+  more than the game's training (`create::hp_rule_most` - an 18-Constitution F6 / M7 / T7: 60, was 55); `EditField`
+  `can_up` / `can_down` (Strength 18/xx's + lit while the xx can go up - checked: a female paladin's stops at 18/50,
+  the + dark there); Rings / cloaks of protection's magic bonus editable (item types with their armour class in the
+  plus - Secret's 58, 59, 76, 92, 93); `edit_spell_heading` and the spells by class then level. Checked in the
+  playsim (EDITTEST, EDITTYPES) on GOG Secret's save B; a hold-to-repeat on the - / + is the front ends' (PM, app).
 - [x] v0.275.5 (Tom, 2026-12-12: "review all of Secret's maps and make sure they are correct and working properly,
   including the markers"). Every map of both editions (Steam's book; GOG's in Tom's two-part upload) measured against
   the game: the small maps by the game's own walls over the cut picture (the shift that puts them on the book's dark

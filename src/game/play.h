@@ -201,6 +201,9 @@ struct EditField {
     int32_t value, lo, hi;      // (a Choice: value lo .. hi, shown[] its word)
     EditKind kind;
     uint8_t  big;               // 0: steps of 1; 1: a typed number is the easy way (experience, coins)
+    // A step up / down changes it (game limits: the game's own step - Strength 18/xx goes up while its xx can, though
+    // the field's value stays 18; Tom, 2026-12-12: "the plus next to strength when it has 18/xx does not light up")
+    uint8_t  can_up = 0, can_down = 0;
 };
 int  edit_fields(int m);
 bool edit_field(int m, int f, EditField& out);
@@ -251,6 +254,9 @@ bool edit_catalogue_add(int m, int k, char* why, size_t cap);   // given to memb
 // list: the levels they have slots for, the spells they may use and don't know); a learnt one goes into
 // the book (memorizing stays the game's own, at camp)
 int  edit_spells(int m, bool book);
+// The heading before spell k of the list when it starts a level ("Level 3" - a class's name too when the list mixes
+// classes); out "" when it continues one
+bool edit_spell_heading(int m, bool book, int k, char* out, size_t cap);
 bool edit_spell_name(int m, bool book, int k, char* out, size_t cap);
 bool edit_spell_learn(int m, int k);
 // A fight wants the direction keys (Tom, 2026-10-10: a fight's own keys -

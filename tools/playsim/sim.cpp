@@ -2689,8 +2689,9 @@ int main(int argc, char** argv)
             for (int f = 0; f < play::edit_fields(m); ++f) {
                 play::EditField e;
                 if (play::edit_field(m, f, e))
-                    printf("    %2d %-16s %-12s value %ld bounds %ld..%ld%s\n", f, e.label, e.shown, (long)e.value, (long)e.lo,
-                           (long)e.hi, e.kind == play::EditKind::Choice ? " (choice)" : e.big ? " (typed)" : "");
+                    printf("    %2d %-16s %-12s value %ld bounds %ld..%ld%s%s%s\n", f, e.label, e.shown, (long)e.value, (long)e.lo,
+                           (long)e.hi, e.kind == play::EditKind::Choice ? " (choice)" : e.big ? " (typed)" : "",
+                           e.can_down ? " -" : "", e.can_up ? " +" : "");
             }
         };
         dump("game");
@@ -2738,6 +2739,13 @@ int main(int argc, char** argv)
             const int last = play::edit_items(m) - 1;
             printf("  EDIT ready it: %d [%s]\n", (int)play::edit_item_act(m, last, play::ItemAct::Ready, why, sizeof why), why);
         }
+        // EDITTYPES=1: the item types whose magic bonus is their armour class (the editor's bonus rule) - slot, ac
+        if (getenv("EDITTYPES"))
+            for (int ty = 0; ty < 256; ++ty) {
+                const items::TypeInfo& ti = play::names->type(ty);
+                if (ti.ac > 0x7F && ti.slot != items::kSlotArmour && ti.slot != 1)
+                    printf("  EDIT type %d slot %d ac %02X\n", ty, ti.slot, ti.ac);
+            }
         // EDITPLUS=k (-1: the last item): its magic bonus up twice and down once, the name after each
         if (getenv("EDITPLUS")) {
             const int k = atoi(getenv("EDITPLUS")) < 0 ? play::edit_items(m) - 1 : atoi(getenv("EDITPLUS"));

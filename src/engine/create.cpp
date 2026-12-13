@@ -1564,6 +1564,35 @@ void train_classes_now(party::Character& c, const classes::Tables& t, const Fact
 }
 } // namespace
 
+namespace { int class_con_bonus(int con, int cls); }
+int hp_rule_most(const party::Character& c, const classes::Tables& t, const Facts& f)
+{
+    // The rulebook's most (Tom, 2026-12-12: an 18 Constitution F6 / M7 / T7 is (6 x 14 + 7 x 6 + 7 x 8) / 3 = 60, the
+    // editor had stopped at the game's own training's 55 - Secret divides each level's roll and Constitution by
+    // the classes held and drops the fractions): each class's dice at their highest with its Constitution bonus at
+    // every level under its last hit die (level 1's dice count - a ranger's two), its fixed points past it, the
+    // classes' totals added and divided once by the classes held
+    const int con = stat_full(c, 4);
+    const bool kr = t.lay.krynn;
+    int total = 0, n = 0;
+    for (int k = 0; k <= classes::Monk; ++k) {
+        const int lv = c.level(k);
+        if (lv <= 0) continue;
+        ++n;
+        int cb = class_con_bonus(con, k);
+        if (kr && k == 7) cb = class_con_bonus(con, Fighter);
+        const int top = t.max_hit_dice(k) > 1 ? t.max_hit_dice(k) : 99;
+        const int dice_levels = lv < top ? lv : top - 1;
+        const int count = f.hp_count[k] > 0 ? f.hp_count[k] : 1;
+        total += (f.hp_dice[k] + cb) * (dice_levels + count - 1);
+        const int fixed = k == Fighter || k == Paladin || (kr && k == 7) ? 3 : k == classes::MagicUser ? 1 : 2;
+        if (lv >= top) total += fixed * (lv - top + 1);
+    }
+    if (!n) return 1;
+    const int v = total / n;
+    return v < 1 ? 1 : v > 255 ? 255 : v;
+}
+
 int hp_trained_most(const party::Character& c, const classes::Tables& t, const Facts& f)
 {
     // The member made again at level 1 in each class held (the game's own most for a new character - every die

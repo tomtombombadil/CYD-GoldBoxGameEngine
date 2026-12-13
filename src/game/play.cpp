@@ -19852,6 +19852,15 @@ bool edit_field(int m, int f, EditField& out)
     ed_bounds(*c, id, out.lo, out.hi);
     out.kind = id == kEdCond ? EditKind::Choice : EditKind::Number;
     out.big = id == kEdExp || (id >= kEdCoin && id < kEdCoin + 7) ? 1 : 0;
+    if (ed->game && ed->rules && id < 6) {
+        party::Character probe = *c;
+        out.can_up = ed_game_step(probe, id, 1) ? 1 : 0;
+        probe = *c;
+        out.can_down = ed_game_step(probe, id, -1) ? 1 : 0;
+    } else {
+        out.can_up = out.value < out.hi ? 1 : 0;
+        out.can_down = out.value > out.lo ? 1 : 0;
+    }
     return true;
 }
 bool edit_step(int m, int f, int dir) { return ed && ed_step(m, f, dir); }
@@ -19944,7 +19953,36 @@ int ed_spells(int m, bool book, uint8_t* ids, int cap)
 {
     const party::Character* c = ed_ch(m);
     if (!c || !ed->rules || (!mrules && !load_magic())) return 0;
-    return book ? magic::known(*c, ed->rules->tables, ids, cap) : magic::learnable(*c, ed->rules->tables, ids, cap);
+    const classes::Tables& t = ed->rules->tables;
+    const int n = book ? magic::known(*c, t, ids, cap) : magic::learnable(*c, t, ids, cap);
+    // (by class, then level - the headings', Tom 2026-12-12: "insert headers for each level"; a stable sort keeps the
+    // game's order within a level)
+    for (int i = 1; i < n; ++i)
+        for (int j = i; j > 0; --j) {
+            const int a = t.spell_class(ids[j - 1]), b = t.spell_class(ids[j]);
+            if (a < b || (a == b && t.spell_level(ids[j - 1]) <= t.spell_level(ids[j]))) break;
+            const uint8_t x = ids[j];
+            ids[j] = ids[j - 1];
+            ids[j - 1] = x;
+        }
+    return n;
+}
+// The heading over spell k when it begins a class's level ("Level 3"; "Cleric Level 3" when the list holds more than
+// one class's spells); "" otherwise
+bool edit_spell_heading(int m, bool book, int k, char* out, size_t cap)
+{
+    out[0] = 0;
+    uint8_t ids[160];
+    const int n = ed ? ed_spells(m, book, ids, sizeof ids) : 0;
+    if (k < 0 || k >= n) return false;
+    const classes::Tables& t = ed->rules->tables;
+    const int cl = t.spell_class(ids[k]), lv = t.spell_level(ids[k]);
+    if (k > 0 && t.spell_class(ids[k - 1]) == cl && t.spell_level(ids[k - 1]) == lv) return true;
+    bool mixed = false;
+    for (int i = 1; i < n; ++i) mixed = mixed || t.spell_class(ids[i]) != t.spell_class(ids[0]);
+    const char* who = cl == 0 ? "Cleric " : cl == 1 ? "Druid " : "Magic-User ";
+    snprintf(out, cap, "%sLevel %d", mixed ? who : "", lv);
+    return true;
 }
 int edit_spells(int m, bool book)
 {

@@ -4584,8 +4584,8 @@ void draw_editor_row(int r, int k)
         if (!play::edit_field(ed_m, k - 1, f)) return;
         ui::text(row.x + gp, ty, f.label, style::kTextMuted, ui::Font::Small);
         ui::key(ed_value_rect(r), f.shown, f.kind == play::EditKind::Choice ? ui::KeyStyle::Dim : ui::KeyStyle::Normal);
-        ui::key(ed_step_rect(r, -1), "-", f.value > f.lo ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
-        ui::key(ed_step_rect(r, 1), "+", f.value < f.hi ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+        ui::key(ed_step_rect(r, -1), "-", f.can_down ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
+        ui::key(ed_step_rect(r, 1), "+", f.can_up ? ui::KeyStyle::Normal : ui::KeyStyle::Dim);
         return;
     }
     case EdTab::Items: {
@@ -4601,9 +4601,24 @@ void draw_editor_row(int r, int k)
     case EdTab::Add:
         if (!play::edit_catalogue_name(k, nm, sizeof nm)) return;
         break;
-    case EdTab::Spells:
+    case EdTab::Spells: {
         if (!play::edit_spell_name(ed_m, false, k, nm, sizeof nm)) return;
-        break;
+        // (its level at the right - Tom, 2026-12-12: "nothing to tell you what level the spell is")
+        char hd[32];
+        int lv = 0;
+        for (int j = k; j >= 0 && !lv; --j)
+            if (play::edit_spell_heading(ed_m, false, j, hd, sizeof hd) && hd[0]) {
+                const char* q = strstr(hd, "Level ");
+                lv = q ? atoi(q + 6) : 0;
+            }
+        ui::key(row, "");
+        ui::text(row.x + gp * 2, ty, nm, style::kText, ui::Font::Small);
+        if (lv) {
+            snprintf(hd, sizeof hd, "Level %d", lv);
+            ui::text(row.x + row.w - gp * 2 - ui::text_width(hd, ui::Font::Small), ty, hd, style::kTextMuted, ui::Font::Small);
+        }
+        return;
+    }
     case EdTab::Effects:
         if (!play::edit_effect_name(ed_m, k, nm, sizeof nm)) return;
         break;

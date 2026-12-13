@@ -39,7 +39,17 @@ Members are the party's, in its order: `0 .. edit_members() - 1`, names by `edit
 - the most hit points: down to what Modify reaches; up to every hit die at its highest - level 1's most
   as the game makes it, then each level the member holds trained with the dice at their highest, the
   Constitution bonus each level (`create::hp_trained_most`; v0.257.1, Tom 2026-11-30: a 5th-level fighter
-  with Constitution 18 is held to 70, not Modify's new-character 54);
+  with Constitution 18 is held to 70, not Modify's new-character 54) - or the rulebook's figure when that is more
+  (`create::hp_rule_most`, v0.275.6, Tom 2026-12-12: each class's dice at their highest with its Constitution bonus
+  a level, the classes' totals added, then divided once by the classes held - an 18-Constitution F6 / M7 / T7 is
+  (84 + 42 + 56) / 3 = 60; Secret's training divides each level's roll and bonus and drops the fractions: 55);
+- `EditField.can_up` / `can_down`: whether a step changes it - with game limits Strength's 18/xx steps while its
+  value stays 18 (v0.275.6: the front ends' + went by value < hi and stayed dark);
+- an item's magic bonus (`bonus`): weapons, arrows / quarrels, armour, shields and anything whose bonus is its
+  armour class - rings / cloaks of protection (v0.275.6), whose saving-throw byte 0x33 follows the plus when it
+  equalled it;
+- the spells by class, then level; `edit_spell_heading` gives "Level n" where a level starts (a class's name too
+  when the list mixes classes - v0.275.6);
 - levels 1 .. the game's last level; experience up to the most the member's classes' tables ask;
 - hit points 0 .. the most; coins 0-60,000; age to ten years under the race's greatest (where the game
   has one - a fight's ageing mustn't take them; else 0-60,000); condition the game's words.

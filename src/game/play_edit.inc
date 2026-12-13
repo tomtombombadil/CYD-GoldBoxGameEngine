@@ -181,6 +181,12 @@ void ed_bounds(const party::Character& c, int id, int32_t& lo, int32_t& hi)
         for (int k = 0; k < 400 && ed_game_step(probe, id, -1); ++k) {}
         lo = ed_get(probe, id);
         hi = create::hp_trained_most(c, t, ed->rules->facts);
+        {
+            // (the rulebook's figure when it is more - Tom, 2026-12-12: the game's per-level fractions cost a
+            // multi-class 5)
+            const int rule = create::hp_rule_most(c, t, ed->rules->facts);
+            if (rule > hi) hi = rule;
+        }
         if (lo > ed_get(c, id)) lo = ed_get(c, id);
         if (hi < ed_get(c, id)) hi = ed_get(c, id);
     } else if (id < 6) {
@@ -407,7 +413,10 @@ bool ed_bonus_ok(const uint8_t* r)
     // enhancement buttons are missing": they go in the quiver's slot, not the weapon's, and had been left out; the
     // games have Arrows +1 / +2 of their own)
     if (r[0x2E] == d->facts.arrow || r[0x2E] == d->facts.quarrel) return true;
-    return !bundle::is(r) && (slot == items::kSlotWeapon || slot == 1 || slot == items::kSlotArmour);
+    // (and anything whose magic bonus is its armour class - a Ring of Protection, a cloak, bracers: Tom, 2026-12-12, "The
+    // Ring of Protection's magical bonus is not editable when it should be")
+    return !bundle::is(r) && (slot == items::kSlotWeapon || slot == 1 || slot == items::kSlotArmour ||
+                              names->type(r[0x2E]).ac > 0x7F);
 }
 
 // The game's name word that reads exactly "+n" / "-n" (0: none - the plus can't be named, so isn't offered)
@@ -475,7 +484,7 @@ bool ed_plus(party::Character& c, int k, int dir, char* why, size_t cap)
 {
     uint8_t* r = c.items[k];
     if (!ed_bonus_ok(r)) {
-        if (why && cap) snprintf(why, cap, "Only a weapon, arrows or quarrels, a shield or armour has a magic bonus to change.");
+        if (why && cap) snprintf(why, cap, "Only a weapon, arrows or quarrels, armour, a shield or a protection item has a magic bonus to change.");
         return false;
     }
     const int lo = ed->game ? -5 : -9, hi = ed->game ? 5 : 9;
@@ -496,6 +505,10 @@ bool ed_plus(party::Character& c, int k, int dir, char* why, size_t cap)
     const bool on = r[0x34] != 0;
     if (on) rules::worn(c, k, false);
     r[0x32] = static_cast<uint8_t>(static_cast<int8_t>(v));
+    // (a protection item's saving-throw bonus is its plus too - a Ring of Protection +2 saves at +2: kept in step
+    // when it was)
+    if ((names->type(r[0x2E]).ac & 0xFF) == 0x80 && static_cast<int8_t>(r[0x33]) == was)
+        r[0x33] = static_cast<uint8_t>(static_cast<int8_t>(v));
     if (names->stored_names) {
         ed_stored_plus(r, v);
     } else {
