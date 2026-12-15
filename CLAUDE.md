@@ -523,6 +523,20 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   **"As Original" goes back only to what we deliberately copied** (Tom, 2026-12-14: "let's not write code to break
   things we already deliberately fixed. I'm not a purist for the original if the original was broken"): an
   original's mistake the engine never had gets no switch.
+- **A mistake found in one game is looked for in all nine** (Tom, 2026-12-15: "There's no point in fixing one game
+  only to have the same problems in the others"): the same code path, table or rule checked in each game - by its
+  program where we have it, by the engine's path for that game, and in play - and the fix's games mask set from
+  what was found, never from the game it was first seen in. The report names each game and what was found there.
+- **A fix is tested by its effect in the game, every place the game reaches it** (Tom, 2026-12-15; the PM repo's
+  rule of 2026-11-18): a host check of the engine's function is not "tested in the game". Each new switch: its
+  effect seen on and off in play (the playsim on the game's files, or the port's switch_test.py), and every screen
+  that reaches the same rule - a race's adjustments at creation, Modify Character, the Character Editor, Add
+  Character's import - not only the first. Say plainly which were seen and which were not.
+- **Race Adjustments and the race limits** (Tom, 2026-12-15): the adjustments change the dice's rolls at creation
+  only; the stat is then held to the game's race limits table (every game's: the 1st edition Player's Handbook's -
+  elf Dex 7 - 19 / Con 6 - 18, halfling Dex 8 - 18 / Con 10 - 19, dwarf Con 12 - 19 / Cha 3 - 16): a halfling's
+  rolled 18 Dex +1 is 19, held to 18 - and the same at the low end: a roll pushed under the race's minimum is raised
+  to it. Modify Character and the Character Editor keep the same table.
 - **poolrad-decomp** (github.com/episcopus/poolrad-decomp; Tom, 2026-12-14): a reference only - its licence covers
   the project's tools and C host; the decompiled program (`src/`, `c/game/`) is SSI's: read it, never copy its
   code or tables into any of our repos.

@@ -373,7 +373,7 @@ enum Fix : uint8_t {
     kFixSOwn,           // Secret's Own List: elves' +1, dwarves' / gnomes' -4, Con saves, blink, displacement, periapt, 18/xx
     kFixPalCast,        // Paladins' Casting: by the paladin's level (Secret, Darkness, Treasures)
     // Darkness (Treasures / Krynn where said)
-    kFixRaceAdj,        // Race Adjustments at creation (Darkness, Champions, Knights)
+    kFixRaceAdj,        // Race Adjustments at creation (every game but the Dark Queen, whose own are real)
     kFixClericXp,       // Cleric's Experience Bonus from Wisdom 16 (Secret, Darkness, Treasures)
     kFixRemCurse,       // Remove Curse takes off the curse (Darkness, Treasures, Knights, Queen)
     kFixPwBlind,        // Power Word Blind: its time, not for good (Darkness, Treasures)
@@ -443,6 +443,10 @@ struct FixSet {
     // (a mask of the first 64 against the set: the second word kept as it is)
     FixSet operator|(uint64_t m) const { FixSet s = *this; s.w[0] |= m; return s; }
     FixSet operator&(uint64_t m) const { FixSet s = *this; s.w[0] &= m; return s; }
+    FixSet operator|(const FixSet& o) const { return of(w[0] | o.w[0], w[1] | o.w[1]); }
+    FixSet operator&(const FixSet& o) const { return of(w[0] & o.w[0], w[1] & o.w[1]); }
+    FixSet operator~() const { return of(~w[0], ~w[1]); }
+    static FixSet one(int k) { FixSet s; s.set(k, true); return s; }
     bool has(int k) const { return k >= 0 && k < 128 && (w[k >> 6] >> (k & 63) & 1); }
     void set(int k, bool on)
     {

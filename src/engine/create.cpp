@@ -1151,11 +1151,12 @@ void roll(party::Character& c, const classes::Tables& t, const Facts& f, Dice& d
             default: return 0;
             }
         }
-        if (t.lay.pool) {
-            // PoolRad's (poolrad-decomp ovl16:1236): the roll's changes for dwarves Con +1 Cha -1, elves Dex +1
-            // Con -1, halflings Str -1 Dex +1, half-orcs Str +1 Con +1 Cha -2 - but it tests the race menu's loop
-            // variable, 7 after the loop, so the original never adds them; with the Race Adjustments fix the race
-            // picked (Tom, 2026-12-14)
+        if (!t.lay.secret) {
+            // PoolRad's (poolrad-decomp ovl16:1236), Curse's (GAME.OVR 0x215F3) and Gateway's (0x27DAB) - the same
+            // code: the roll's changes for dwarves Con +1 Cha -1, elves Dex +1 Con -1, halflings Str -1 Dex +1,
+            // half-orcs Str +1 Con +1 Cha -2 - but it tests [bp-0x17], the race menu's loop variable, 7 after the
+            // loop, so the originals never add them; with the Race Adjustments fix the race picked (Tom,
+            // 2026-12-14 / 15). Then held to the race's limits as any roll (Tom, 2026-12-15).
             if (!rules::fix(rules::kFixRaceAdj)) return 0;
             switch (race) {
             case 1: return i == 4 ? 1 : i == 5 ? -1 : 0;
@@ -1165,11 +1166,11 @@ void roll(party::Character& c, const classes::Tables& t, const Facts& f, Dice& d
             default: return 0;
             }
         }
-        if (!t.lay.secret) return 0;
-        // (Darkness's program tests the race list's last line - human - not
-        // the race picked (GAME.OVR 0x15449: [bp-0x17]), so it never adds
-        // them; AD&D's with the rules fixes - SPEC 12)
-        if (t.lay.dk && !rules::fix(rules::kFixRaceAdj)) return 0;
+        // (Secret's (GAME.OVR 0x1EA28), Darkness's (0x15449) and Treasures' (0x1AAF5) programs test [bp-0x17],
+        // the race menu's loop variable - its last line, human - not the race picked, so they never add them
+        // (Secret's too: found 2026-12-15 - the engine had added them always); AD&D's with the Race Adjustments
+        // fix - SPEC 12)
+        if (!rules::fix(rules::kFixRaceAdj)) return 0;
         switch (race) {
         case 1: return i == 4 ? 1 : i == 5 ? -1 : 0;
         case 2: return i == 3 ? 1 : i == 4 ? -1 : 0;

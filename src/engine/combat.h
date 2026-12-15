@@ -982,6 +982,16 @@ struct Facts {
     // routine - Darkness GAME.OVR 0x3E5FF, its set at cs:0xEA; Treasures
     // 0x49A96, Death Knights 0x3B92C)
     uint8_t overlays = 0;
+    // Magic resistance by the caster's level worked out signed (Darkness GAME.OVR 0x31C55, Treasures 0x3B5FF, the
+    // Dark Queen DQK.EXE 0x701A: a word compare - under 0 never resists, over 100 always); the others keep a byte
+    // (Pool, Curse, Gateway, Secret, Champions, Death Knights - a sum under 0 wraps to always resisted)
+    bool    mr_signed = false;
+    // Mirror Image takes weapon blows as well as spells - Champions' and Death Knights' handlers (GAME.OVR 0x11634,
+    // 0x1C51B: a blow goes on to the images when no spell is being cast); Secret's, Darkness's, Treasures' by
+    // `secret`, Gateway's by gw.mirror. PoolRad's and Curse's (ovl12:09C0, Curse 0x10643) only while a spell is
+    // cast - the Mirror Image Blows fix (found 2026-12-15: the engine had Champions' and Death Knights' images
+    // stop no blow)
+    bool    mirror_blows = false;
 };
 
 // ---- Monsters (LOAD MONSTER): a group per load (the record its copies

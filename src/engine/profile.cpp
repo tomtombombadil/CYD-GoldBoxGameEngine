@@ -1533,6 +1533,7 @@ constexpr combat::Facts kTreasuresFacts = [] {
     f.stone_body = 0x1E;
     f.gone_no_body = true;
     f.overlays = 0x3E;
+    f.mr_signed = true;
     return f;
 }();
 
@@ -1596,6 +1597,7 @@ constexpr combat::Facts kKnightsFacts = [] {
     f.cloud_ground = 0x1D;
     f.poison_ground = 0x1C;
     f.overlays = 0x3C;
+    f.mirror_blows = true;              // (its handler GAME.OVR 0x1C51B: blows too)
     return f;
 }();
 
@@ -2764,6 +2766,7 @@ constexpr auto kQueenFight = [] {
     // stoned body, a body pictures of COMSPR 14, 13, 12, 20, 21: drawn over the
     // ground under them as Darkness's; its fall routine not read - Darkness's body)
     f.facts.overlays = 0x3E;
+    f.facts.mr_signed = true;
     // (Darkness's effects it shares, handler for handler - the round 22
     // effects sweep: a +3 / +2 weapon needed 0x3C / 0x7D - 0x4EBC5; edged
     // blows half 0x42 - 0x4ED28; the iron golem 0x4F - 0x4EFA5: magic fire
@@ -3569,7 +3572,7 @@ const Profile kProfiles[] = {
                 .race = {0x5E, 0x12, 0x1A, 0x07, 0x2F, 0x30, 0x69, true},
                 .items = {.displace = 0x59, .ring_invisible = 0x38, .fire_ring = 0x3D},
                 // (the kapak's acid pool: GAME.OVR 0x12F1F)
-                .berserk = 0x6B, .acid_ground = 0x1D, .taunted = 0x5B, .hit_needs_damage = true},
+                .berserk = 0x6B, .acid_ground = 0x1D, .taunted = 0x5B, .hit_needs_damage = true, .mirror_blows = true},
                kChampionsFight, sizeof kChampionsFight / sizeof kChampionsFight[0]},
      .script_words = {0x2D2D, 0x2D3E, 0xAA9C, 0xAAA4, 0xAAB1, 0x35AD},
      .random_items = &kChampionsRandom, .random_rows = 0x0B8A,
@@ -4112,7 +4115,7 @@ const Profile kProfiles[] = {
                 .curse_slip = 0x2B,          // (its Remove Curse looks for 0x2B - facts L6)
                 // (a stoned member's body 0x1E, a gone one's none - GAME.OVR 0x3F5C3 / 0x3F63E;
                 // the knives, the clouds and the bodies drawn over the ground under them - 0x3E5FF)
-                .stone_body = 0x1E, .gone_no_body = true, .overlays = 0x3E},
+                .stone_body = 0x1E, .gone_no_body = true, .overlays = 0x3E, .mr_signed = true},
                kDarknessFight, sizeof kDarknessFight / sizeof kDarknessFight[0],
                // COMSPR (its 22 blocks, + 0x80 the second pictures; loaded at a
                // fight's start as slots 13-34 - GAME.OVR 0xD34A): 0-2 the arrows, 3

@@ -1268,7 +1268,7 @@ int sell_value(const uint8_t* item, const ItemFacts& f)
         if (f.sell_keep && it.type() == f.sell_keep) return v;
         if (it.type() == f.arrow || it.type() == f.quarrel) v = ((it.count() * v) & 0xFFFF) / 20;
         else v = (it.count() * v) & 0xFFFF;
-    } else if (fix(kFixSellStack) && (it.count() > 1 || it.type() == f.arrow || it.type() == f.quarrel)) {
+    } else if (!f.sell_secret && fix(kFixSellStack) && (it.count() > 1 || it.type() == f.arrow || it.type() == f.quarrel)) {
         // (the Selling a Stack fix - Tom, 2026-12-14; poolrad-decomp's ovl19:1D1A: the test meant arrows and
         // quarrels, whose value is a bundle of 20's): those count / 20 at any count - a halved pile's single
         // arrows no longer sell for the bundle -, any other pile its count times; kept within a word
@@ -1788,9 +1788,10 @@ const FixInfo kFixes[kFixCount] = {
     {kFixPalCast, "Paladins' Casting", kSecret | kDark | kTreas,
      "A paladin casts at its paladin level less 8, as Curse and PoolRad do (the 1st edition books give no "
      "casting level for paladins). These originals leave the paladin out and cast its spells at a fixed level."},
-    {kFixRaceAdj, "Race Adjustments", kPool | kDark | kChamp | kKnights,
-     "A new character gets its race's ability adjustments. These originals test the human line of the list "
-     "(PoolRad: the list's end) instead of the race picked, so they never add them."},
+    {kFixRaceAdj, "Race Adjustments", kAll & ~kQueen,
+     "A new character's rolls get its race's ability adjustments (an elf Dex +1 Con -1, a dwarf Con +1 Cha -1, a "
+     "halfling Str -1 Dex +1 ...), held to the race's limits. These originals test the race list's last line "
+     "instead of the race picked, so they never add them."},
     {kFixClericXp, "Cleric's Experience Bonus", kSecret | kDark | kTreas,
      "A cleric gets the 10% experience bonus from Wisdom 16. The original asks for more."},
     {kFixRemCurse, "Remove Curse", kDark | kTreas | kKnights | kQueen,
@@ -1889,23 +1890,23 @@ const FixInfo kFixes[kFixCount] = {
     {kFixQPalSpells, "Paladin's Spells Past 18th", kQueen,
      "A paladin's 4th-level cleric spells go on past 18th level: two at 19th, three at 20th and after (PHB p.24, "
      "Paladins Table II). The original stops at one."},
-    {kFixMagicRes, "Magic Resistance", kAll,
-     "A creature's magic resistance by the caster's level stays between 0% and 100%. The originals keep the sum "
-     "in a byte: in PoolRad a low-level caster's spell against a creature with 15% resistance comes out near 100% "
-     "- always resisted."},
-    {kFixPMirror, "Mirror Image Blows", kPool,
-     "A Mirror Image takes a weapon blow as well as a spell aimed at one creature. PoolRad's images only ever "
-     "soaked such spells, never a melee or missile hit."},
+    {kFixMagicRes, "Magic Resistance", kPool | kCurse | kSecret | kChamp | kKnights | kGate,
+     "A creature's magic resistance is 5% more for each level the caster is below 11th and 5% less for each above, "
+     "kept between 0% and 100%. These originals keep the sum in a byte, so a caster of a high enough level wraps "
+     "round to always resisted; PoolRad also takes the 5% the wrong way, which wraps a low-level caster."},
+    {kFixPMirror, "Mirror Image Blows", kPool | kCurse,
+     "A mirror image can take a weapon's blow as well as a spell: d(images + 1) over 1 and the blow strikes an "
+     "image. PoolRad's and Curse's originals let the images take spells only."},
     {kFixPGiants, "Giants vs Dwarves, Gnomes", kPool,
      "Ogres, trolls and giants are -4 to hit a dwarf or gnome. PoolRad's original tested the name of the "
      "dwarf's own target instead of the attacker, so any big humanoid got the -4 while that target was a giant."},
     {kFixTrainXp, "Training's Experience", kAll,
      "Experience over the level after next is taken only once you answer Yes to training. The originals take it "
      "as Train opens, so saying No - or the wrong hall - still costs it."},
-    {kFixSheetMove, "Haste / Slow on the Sheet", static_cast<uint16_t>(kAll & ~kQueen),
-     "The character sheet shows a hasted character's movement doubled and a slowed one's halved. The originals "
+    {kFixSheetMove, "Haste / Slow on the Sheet", kPool | kCurse | kGate,
+     "The character sheet shows a hasted character's movement doubled and a slowed one's halved. These originals "
      "show them the wrong way round."},
-    {kFixSellStack, "Selling a Stack", kPool | kCurse | kChamp | kGate | kQueen,
+    {kFixSellStack, "Selling a Stack", kPool | kCurse | kChamp | kGate,
      "A pile sells for its count times one item's price; arrows and quarrels, priced by the bundle of 20, a "
      "twentieth each at any count. The originals offer a twentieth for every pile, and single arrows split off a "
      "pile sell for a whole bundle's price."},

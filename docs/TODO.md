@@ -398,6 +398,36 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.277.0 (Tom, 2026-12-15: "did you verify that all of these new fixes work in the games as intended ... And did
+  you check all of the other games for the same issues?" - v0.276.0's report had overstated it). Every game's program
+  read for each mistake, every switch's effect seen in the game both ways (`behave toggles` X8, X20 - X27 on the
+  game files; `behave economy` S1 for Selling a Stack):
+  - **Race Adjustments**: Curse (GAME.OVR 0x215F3) and Gateway (0x27DAB) have PoolRad's code - the switch covers them
+    now; **Secret** (0x1EA28) never added them either (its race menu's loop variable) - the engine had added them
+    always, now by the switch; Treasures (0x1AAF5) was covered but hidden from its menu - shown. Every game but the
+    Queen. Each game's creation played both ways (stats held to the race's table, Tom's rule); Modify and the
+    Character Editor keep the table (PoolRad played; the rest share the code).
+  - **Magic Resistance**: the byte sum is PoolRad's, Curse's, Gateway's, Secret's, Champions', Knights'; Darkness,
+    Treasures and the Queen compare a signed word (0x31C55, 0x3B5FF, DQK.EXE 0x701A) - the engine had wrapped
+    theirs too: now signed always (`Facts::mr_signed`). PoolRad's fix adds the 5% a level (its sum takes it away).
+  - **Mirror Image Blows**: Curse (0x10643) has PoolRad's spells-only test - covered; Champions (0x11634) and Knights
+    (0x1C51B) take blows - the engine had not: now always (`Facts::mirror_blows`). The Queen not read (as before).
+  - **Haste / Slow on the Sheet**: PoolRad, Curse (0x2796E), Gateway (0x2E2FE) only; Champions' sheet and the
+    Secret-type games' movement have it right - the engine had shown them all the wrong way: now right always.
+  - **Selling a Stack**: PoolRad, Curse, Gateway, Champions (the economy suite: their programs' /20 for every pile);
+    not the Queen (sells by count) - the fix had also reached the Secret-type games' single arrows: kept off them.
+  - **Training's Experience**: the engine cut before the Yes in every game; seen both ways in all nine. **The
+    originals' order is read only in PoolRad's** - the other eight not set against their programs (open, below).
+  - **Random Treasure / Extra Healing's Name / Bracers AC 2**: PoolRad's own (Curse's and Gateway's rows name their
+    potions right, no blanks; their bracers named AC 2 are +8 - the game files scanned). The Javelin of Lightning
+    and the 48 / 49 shield not met in 3,000 items each way.
+  - **Giants vs Dwarves, Gnomes**: PoolRad's name rule only (the others test flags; Secret's has its own switch).
+  - **Script Dice / Script Damage Flags**: every DAX game's scripts scanned (`tools/devkit/ecl_scan.cpp`): one RANDOM
+    255 in all (PoolRad ECL3 block 0, a 25-in-255 chance), no DAMAGE with bit 6 / 5 and not 7 in any - the second
+    changes nothing a shipped script does. The Queen's scripts not scanned.
+- [ ] Training's Experience in the other originals: Curse, Secret, Darkness, Gateway, Treasures, Champions, Knights,
+  the Queen - does each take the experience before the Yes (as PoolRad's ovl16:2C9D)? Not found by its code yet;
+  DOSBox from an engine save at a hall (No, then View) would answer it.
 - [x] v0.276.0 (Tom, 2026-12-14: "I'd like a fix switch for each candidate ... For the treasure quirks, one switch
   will cover all four"; the twelve we already do right: no switch - "let's not write code to break things we already
   deliberately fixed"): poolrad-decomp's PoolRad mistakes we copied, each a Game Fix (on by default; As Original

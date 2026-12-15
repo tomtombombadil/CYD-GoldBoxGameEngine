@@ -15,6 +15,10 @@
 //   E7 Auto Join Items  a taken item onto its taker's pile of the same, a full pack too / refused
 //   E8 Show Rolls       a fight keeps its rolls for the page / none kept
 //   E9 Camp Fix         (behave features K5: PoolRad's camp has Fix / not)
+// The PoolRad audit's Game Fixes (2026-12-15): X20 Magic Resistance, X21 Mirror Image Blows, X22 Haste / Slow on the
+// Sheet, X23 Training's Experience, X24 Random Treasure, X25 Extra Healing's Name, X26 Bracers AC 2, X27 Giants vs
+// Dwarves, Gnomes (ONLY= magres mirrorblows sheet trainxp pooltreasure poolbracers poolgiants); Selling a Stack is
+// economy S1's. TRANYGAME=1 looks at another game's treasure step / bracers too.
 
 namespace btg {
 
@@ -385,7 +389,7 @@ void loaded_area()
 // the switch's help gives. Where the engine's other suites already test the
 // exact figures (behave levels / pool / secret, the host tests), these are
 // the remaining games' "it takes effect here" check.
-template <typename F> void fix_both(uint64_t bit, F&& f)
+template <typename F> void fix_both(const rules::FixSet& bit, F&& f)
 {
     const rules::FixSet k = rules::fixes_off();
     rules::set_fixes_off(k | bit); f(false);
@@ -406,11 +410,11 @@ bool rules_ready()
     if (!play::load_rules(blv::m) || !blv::m) return printf("  (toggles: no rule tables)\n"), false;
     return true;
 }
-bool lists(uint64_t fixbit, uint16_t adndbit = 0)
+bool lists(const rules::FixSet& fixbit, uint16_t adndbit = 0)
 {
     const int g = static_cast<int>(d->prof->game);
     for (int k = 0; k < rules::kFixCount; ++k)
-        if ((1ull << k) == fixbit) return rules::fix_info(k).games >> g & 1;
+        if (fixbit.has(k)) return rules::fix_info(k).games >> g & 1;
     for (int k = 0; k < rules::kAdndCount; ++k)
         if (rules::adnd_info(k).bit == adndbit) return rules::adnd_info(k).games >> g & 1;
     return false;
@@ -441,7 +445,7 @@ void multi_char(party::Character& a, int id, int bits, int con)
 // (and the penalty is a minus); off, as the original
 void hp_level()
 {
-    const uint64_t bit = 1ull << rules::kFixHpLevel;
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixHpLevel);
     if (!rules_ready() || !lists(bit)) return;
     Making* m = blv::m;
     int gain[2][6] = {}, below = 0;
@@ -497,7 +501,7 @@ void multi_hp()
 // the fix the races' adjustments (dwarves Con +1 ...), off as the original
 void race_adj()
 {
-    const uint64_t bit = 1ull << rules::kFixRaceAdj;
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixRaceAdj);
     if (!rules_ready() || !lists(bit)) return;
     Making* m = blv::m;
     int races[12];
@@ -524,7 +528,7 @@ void race_adj()
 // fix, the row one on (the original) without
 void thief_race()
 {
-    const uint64_t bit = 1ull << rules::kFixThiefRace;
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixThiefRace);
     if (!rules_ready() || !lists(bit)) return;
     Making* m = blv::m;
     int races[12];
@@ -550,7 +554,7 @@ void thief_race()
 // the fighters' bonus with the fix, none without
 void pal_hp()
 {
-    const uint64_t bit = 1ull << rules::kFixPalHp;
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixPalHp);
     if (!rules_ready() || !lists(bit)) return;
     Making* m = blv::m;
     int hp[2] = {};
@@ -574,7 +578,7 @@ void pal_hp()
 // save made)
 void saves18()
 {
-    const uint64_t bit = 1ull << rules::kFixQSaves18;
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixQSaves18);
     if (!rules_ready() || !lists(bit)) return;
     Making* m = blv::m;
     int sv[2] = {};
@@ -594,7 +598,7 @@ void saves18()
 // (2,460,001)
 void spal15()
 {
-    const uint64_t bit = 1ull << rules::kFixSPal15;
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixSPal15);
     if (!rules_ready() || !lists(bit)) return;
     Making* m = blv::m;
     int32_t xp[2] = {};
@@ -608,7 +612,7 @@ void spal15()
 // original's 18th-level count off
 void qpalspells()
 {
-    const uint64_t bit = 1ull << rules::kFixQPalSpells;
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixQPalSpells);
     if (!rules_ready() || !lists(bit)) return;
     Making* m = blv::m;
     int n[2][2] = {};
@@ -630,7 +634,7 @@ void qpalspells()
 // dice - Wisdom 13 at least with the fix (the rule fires), off the original
 void wis13()
 {
-    const uint64_t bit = 1ull << rules::kFixQWis13;
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixQWis13);
     if (!rules_ready() || !lists(bit)) return;
     Making* m = blv::m;
     int races[12];
@@ -897,7 +901,7 @@ void modify_steps()
 // their own fitting ones with the fix, the miss (9) without
 void gw_sounds()
 {
-    const uint64_t bit = 1ull << rules::kFixGSounds;
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixGSounds);
     if (!boot() || !lists(bit)) return;
     const sound::Clips& cl = d->prof->clips;
     int n = 0, bad = 0;
@@ -916,7 +920,7 @@ void gw_sounds()
 // gone with the fix, kept (the original's list lacks it) without
 void bozak()
 {
-    const uint64_t bit = 1ull << rules::kFixBozak;
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixBozak);
     if (!boot() || !lists(bit) || !pt->count) return;
     bool kept[2];
     fix_both(bit, [&](bool on) {
@@ -939,7 +943,7 @@ void bozak()
 // emptied with the fix, the last game's left in it without
 void new_vault()
 {
-    const uint64_t bit = 1ull << rules::kFixVault;
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixVault);
     if (!boot() || !lists(bit)) return;
     const auto& v = d->prof->vault;
     if (!v.slot_file) return (void)printf("  (toggles: X17 - no vault file)\n");
@@ -962,6 +966,312 @@ void new_vault()
            "on %ld, off %ld bytes", sz[1], sz[0]);
 }
 
+// ---- 2026-12-15: the PoolRad audit's switches (Tom: "the effects on the game actually work ... check all of the
+// other games for the same issues"), each in a real fight or the game's own screen, on the game's files. A game a
+// switch doesn't list: its effect must not depend on the switch (the originals' own way, right or not, either way).
+bool fight_up()
+{
+    if (!boot() || !pt->count) return false;
+    if (!start_fight()) return printf("  (toggles: no fight, screen %d)\n", (int)screen), false;
+    return fg && fg->b.n > 1;
+}
+int a_member()
+{
+    for (int i = 0; fg && i < fg->b.n; ++i)
+        if (fg->b.f[i].member >= 0) return i;
+    return -1;
+}
+int a_monster()
+{
+    for (int i = 0; fg && i < fg->b.n; ++i)
+        if (fg->b.f[i].member < 0 && fg->b.f[i].up()) return i;
+    return -1;
+}
+// X20 Magic Resistance: a member made 15% resistant (Pool / Curse's effect, else the record's figure), spells
+// against it at a high caster level (15) and, in PoolRad, a 1st level caster: the byte-sum games resist always
+// with the fix off (the sum wrapped) and never at level 15 / AD&D's 65% at level 1 with it on; the signed games
+// (Darkness, Treasures, the Dark Queen) never either way
+void magic_res()
+{
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixMagicRes);
+    if (!fight_up()) return;
+    combat::Battle& b = fg->b;
+    const int t = a_member();
+    if (t < 0) return (void)printf("  (toggles: X20 - no member)\n");
+    combat::Fighter& f = b.f[t];
+    const uint8_t ty = b.fx->mon.mr15;
+    if (ty && f.aff && f.n_aff && *f.n_aff < party::kMaxAffects) {
+        uint8_t* a = f.aff[(*f.n_aff)++];
+        memset(a, 0, party::kAffectSize);
+        a[0] = ty;
+        a[3] = 0xFF;
+    } else
+        f.magic_res = 15;
+    const bool pool = d->prof->game == games::Game::PoolOfRadiance;
+    int got[2][2] = {};
+    create::Dice dd(4242);
+    fix_both(bit, [&](bool on) {
+        for (int lv = 0; lv < 2; ++lv) {
+            combat::Harm h;
+            h.kind = 8;
+            h.level = lv ? 15 : 1;
+            for (int k = 0; k < 200; ++k) got[on][lv] += combat::resists(b, t, b.fx->charm ? b.fx->charm : 0x0B, h, dd);
+        }
+    });
+    if (lists(bit)) {
+        // (PoolRad off: its own sum 15 - 5 x (11 - level) - at level 15 35%, at level 1 -35 wrapped: always)
+        const bool ok = got[1][1] == 0 && (pool ? got[0][1] > 40 && got[0][1] < 100 && got[0][0] == 200 &&
+                                                      got[1][0] > 100 && got[1][0] < 170
+                                                : got[0][1] == 200);
+        expect(P, "X20 Magic Resistance: 15% vs a 15th level caster always resisted (off - the byte wraps; PoolRad its 35%), never "
+                  "(on); PoolRad's 1st level caster always (off), about 65% (on)", ok,
+               "level 15 on %d off %d, level 1 on %d off %d of 200", got[1][1], got[0][1], got[1][0], got[0][0]);
+    } else
+        expect(P, "X20 Magic Resistance: not listed here - a 15th level caster never resisted, the switch either way",
+               got[0][1] == 0 && got[1][1] == 0, "level 15 on %d off %d of 200", got[1][1], got[0][1]);
+}
+// X21 Mirror Image Blows: a monster with 3 images attacked by a member 60 times - images lost to blows with the
+// fix (PoolRad, Curse); none without; games not listed: as their original (blows taken in Secret, Darkness,
+// Treasures, Gateway, Champions, Death Knights), the switch either way
+void mirror_blows()
+{
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixPMirror);
+    int images[2] = {}, hits[2] = {};
+    bool took = false, ok = true;
+    fix_both(bit, [&](bool on) {
+        if (!fight_up() || !fg->b.fx->mirror) { ok = false; return; }   // (a fresh fight each way)
+        rules::set_fixes_off(rules::with_fix(rules::fixes_off(), rules::kFixPMirror, on));     // (the boot set the rules)
+        combat::Battle& b = fg->b;
+        took = b.fx->secret || b.fx->gw.mirror || b.fx->mirror_blows;
+        const int t = a_member(), a = a_monster();
+        if (t < 0 || a < 0 || !b.f[t].aff || !b.f[t].n_aff) { ok = false; return; }
+        create::Dice dd(777);                   // (the same dice both ways)
+        for (int k = 0; k < 200; ++k) {
+            combat::Fighter& f = b.f[t];
+            combat::lose_aff(f, b.fx->mirror);
+            if (*f.n_aff < party::kMaxAffects) {
+                uint8_t* x = f.aff[(*f.n_aff)++];
+                memset(x, 0, party::kAffectSize);
+                x[0] = b.fx->mirror;
+                x[1] = 60;
+                x[3] = static_cast<uint8_t>(b.fx->mirror_plain ? 3 : 3 << 4 | 5);
+            }
+            party::Character& mc = pt->m[f.member];
+            mc.rec[0x1A4] = 200;                // (never down: the next blow must find it standing; AC at its worst -
+            mc.rec[0x195] = party::Okay;        //  the member's own record, and the fighter's where it keeps a copy)
+            mc.rec[0x19A] = 0;
+            if (f.rec.whole() != mc.rec) {
+                f.rec[0x1A4] = 200;
+                f.rec[0x195] = party::Okay;
+                f.rec[0x19A] = 0;
+            }
+            b.f[a].attacks[0] = b.f[a].attacks[1] = 1;
+            b.f[t].received = 0;
+            const combat::Attack r = combat::attack(b, a, t, names, dd);
+            for (int h = 0; h < r.n; ++h) images[on] += r.image[h], hits[on] += r.hits[h].hit;
+        }
+    });
+    if (!ok) return (void)printf("  (toggles: X21 - no fight, mirror, member or monster)\n");
+    if (lists(bit))
+        expect(P, "X21 Mirror Image Blows: a monster's blows at a member with 3 images - images lost (fix on), none (off)",
+               images[1] > 0 && images[0] == 0, "images on %d, off %d; hits on %d, off %d (200 attacks)", images[1], images[0],
+               hits[1], hits[0]);
+    else
+        expect(P, "X21 Mirror Image Blows: not listed here - the images take blows as the original's, the switch either way",
+               images[0] == images[1] && (took ? images[0] > 0 : images[0] == 0),
+               "images on %d, off %d; hits on %d, off %d (200 attacks)", images[1], images[0], hits[1], hits[0]);
+}
+// X22 Haste / Slow on the Sheet: a member hasted, then slowed, the sheet's movement - doubled / halved with the fix
+// (PoolRad, Curse, Gateway); the other way round without; other games doubled / halved either way
+void sheet()
+{
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixSheetMove);
+    if (!boot() || !pt->count) return;
+    party::Character& c = pt->m[0];
+    int mv[2][2] = {};
+    const int base = c.movement();
+    fix_both(bit, [&](bool on) {
+        for (int k = 0; k < 2; ++k) {
+            rules::remove_affects(c, 0x27);
+            rules::remove_affects(c, 0x2A);
+            if (c.n_affects < party::kMaxAffects) {
+                memset(c.affects[c.n_affects], 0, party::kAffectSize);
+                c.affects[c.n_affects][0] = k ? 0x2A : 0x27;
+                c.affects[c.n_affects][1] = 10;
+                ++c.n_affects;
+            }
+            int m = c.movement();
+            sheet_move(c, m);
+            mv[on][k] = m;
+        }
+    });
+    rules::remove_affects(c, 0x27);
+    rules::remove_affects(c, 0x2A);
+    const bool right_on = mv[1][0] == base * 2 && mv[1][1] == base / 2;
+    if (lists(bit))
+        expect(P, "X22 Haste / Slow on the Sheet: hasted doubled, slowed halved (fix on), the other way round (off)",
+               right_on && mv[0][0] == base / 2 && mv[0][1] == base * 2, "base %d; on %d / %d, off %d / %d", base, mv[1][0],
+               mv[1][1], mv[0][0], mv[0][1]);
+    else
+        expect(P, "X22 Haste / Slow on the Sheet: not listed here - hasted doubled, slowed halved either way",
+               right_on && mv[0][0] == mv[1][0] && mv[0][1] == mv[1][1], "base %d; on %d / %d, off %d / %d", base,
+               mv[1][0], mv[1][1], mv[0][0], mv[0][1]);
+}
+// X23 Training's Experience: a member at the Trainer with experience far past the level after next, Train
+// Character answered No - kept (fix on), cut to one under that level (off: as the original's ovl16:2C9D); then
+// Yes - cut either way. Every game the switch lists
+void train_xp()
+{
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixTrainXp);
+    if (!boot() || !lists(bit)) return;
+    uint32_t after_no[2] = {}, after_yes[2] = {}, given = 0;
+    bool asked[2] = {};
+    fix_both(bit, [&](bool on) {
+        if (!boot() || !pt->count) return;
+        rules::set_fixes_off(rules::with_fix(rules::fixes_off(), rules::kFixTrainXp, on));
+        if (!cheat_open(3, C)) return (void)printf("  (toggles: X23 - no Trainer)\n");
+        int who = -1;
+        for (int i = 0; i < pt->count && who < 0; ++i)
+            if (pt->m[i].level(classes::Fighter) > 0 && pt->m[i].health() == party::Okay) who = i;
+        if (who < 0) return (void)printf("  (toggles: X23 - no fighter)\n");
+        party::Character& ch = pt->m[who];
+        if (!trainer) load_rules(trainer);
+        if (!trainer) return;
+        const int L = ch.level(classes::Fighter);
+        given = static_cast<uint32_t>(trainer->tables.exp_needed(classes::Fighter, L + 2, &ch)) + 5000;
+        if (getenv("X23GIVE")) given = static_cast<uint32_t>(strtoul(getenv("X23GIVE"), nullptr, 10));
+        // (a game whose hall reads another table - Darkness - says Not Enough Experience: twice as much, up to 4 times)
+        for (int tries = 0; tries < 4; ++tries, given *= 2) {
+            for (int k = 0; k < 4; ++k) ch.rec[0x127 + k] = static_cast<uint8_t>(given >> (8 * k));
+            pt->selected = who;
+            pm_picked = true;
+            pm_choose_key('T', C);
+            asked[on] = screen == Screen::YesNo && ask == Ask::Train;
+            if (asked[on]) break;
+        }
+        if (getenv("X23LOG")) printf("  X23 on %d: who %d L%d exp %u screen %d ask %d prompt [%s]\n", (int)on, who, L, ch.exp(), (int)screen, (int)ask, menu.prompt);
+        if (!asked[on]) return;
+        train_go('N', C);
+        after_no[on] = ch.exp();
+        if (getenv("X23LOG")) printf("  X23 after No: exp %u screen %d\n", ch.exp(), (int)screen);
+        pm_picked = true;
+        pm_choose_key('T', C);
+        if (screen == Screen::YesNo && ask == Ask::Train) train_go('Y', C);
+        after_yes[on] = ch.exp();
+    });
+    expect(P, "X23 Training's Experience: No at the hall keeps the experience (fix on), cuts it (off - the original); Yes "
+              "cuts it either way", asked[0] && asked[1] && after_no[1] == given && after_no[0] < given &&
+              after_yes[1] < given && after_yes[0] < given,
+           "given %u; on No %u Yes %u, off No %u Yes %u", given, after_no[1], after_yes[1], after_no[0], after_yes[0]);
+}
+// X24 Random Treasure / X25 Extra Healing's Name (PoolRad): the game's own TREASURE step (the program's rows, its
+// dice) asked for 3,000 items each way - the fix: the wand at d3 (the "Wand of Magic Missiles" 0x31 start too),
+// every potion and wand named, the potion row 1 "Potion Extra Healing" (words B9 BB); off: the originals' blanks,
+// row 1's words as the program has them
+void pool_treasure()
+{
+    const rules::FixSet tb = rules::FixSet::one(rules::kFixPTreasure), xb = rules::FixSet::one(rules::kFixPExtraHeal);
+    if (!boot() || !host || (!lists(tb) && !getenv("TRANYGAME"))) return;     // (TRANYGAME=1: another game's step looked at)
+    struct Count { int blank = 0, wand31 = 0, extra = 0, extra_b9 = 0, n = 0; } c[2];
+    for (int on = 0; on < 2; ++on) {
+        rules::set_fixes_off(on ? rules::FixSet{} : tb | xb);
+        for (int round = 0; round < 60; ++round) {
+            items::Ground& g = *ground;
+            g.n = 0;
+            host->random_items(50, g);
+            for (int i = 0; i < g.n; ++i) {
+                const uint8_t* it = g.item[i];
+                ++c[on].n;
+                const int t = it[0x2E];
+                if (getenv("TRLOG") && (t == 0x47 || t == 0x4E || t == 0x2B || t == 0x29 || t == 0x30))
+                    printf("  TR on %d type %02X words %02X %02X %02X plus %d\n", on, t, it[0x2F], it[0x30], it[0x31], it[0x32]);
+                // (a blank: no name words at all; the Wand of Lightning - row 0x31 - words 9D A7 45; row 1's potion:
+                // off "Extra of Potion" BB A7 40, on "Healing Extra Potion" B9 BB 40 - read last word first)
+                if ((t == 0x47 || t == 0x4E) && !it[0x2F] && !it[0x30] && !it[0x31]) ++c[on].blank;
+                if (t == 0x4E && it[0x2F] == 0x9D) ++c[on].wand31;
+                if (t == 0x47 && ((it[0x2F] == 0xBB && it[0x30] == 0xA7) || (it[0x2F] == 0xB9 && it[0x30] == 0xBB))) {
+                    ++c[on].extra;
+                    if (it[0x2F] == 0xB9 && it[0x30] == 0xBB) ++c[on].extra_b9;
+                }
+            }
+            g.n = 0;
+        }
+    }
+    rules::set_fixes_off(rules::FixSet{});
+    expect(P, "X24 Random Treasure: the game's TREASURE step - nameless potions / wands only off, the d3 wand's Wand of "
+              "Lightning (row 0x31) only on", c[0].blank > 0 && c[1].blank == 0 && c[1].wand31 > 0 && c[0].wand31 == 0,
+           "%d / %d items; blank on %d off %d, wand 0x31 on %d off %d", c[1].n, c[0].n, c[1].blank, c[0].blank,
+           c[1].wand31, c[0].wand31);
+    expect(P, "X25 Extra Healing's Name: row 1's potion \"Potion Extra Healing\" (on), \"Potion of Extra\" (off - the program's)",
+           c[1].extra > 0 && c[1].extra_b9 == c[1].extra && c[0].extra > 0 && c[0].extra_b9 == 0,
+           "row-1 potions on %d (named %d), off %d (named %d)", c[1].extra, c[1].extra_b9, c[0].extra, c[0].extra_b9);
+}
+// X26 Bracers AC 2 (PoolRad): the shaman's items (MON7ITM block 43) as a fight loads them - the pair named AC 2
+// +8 (on), +6 (off)
+void pool_bracers()
+{
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixPBracers);
+    if (!boot()) return;
+    if (getenv("TRANYGAME")) {          // (every monster's items in the game's MON<n>ITM files: bracers named AC 2 - word
+        int seen = 0, odd = 0;          //  0xDC - and their plus)
+        for (int f = 0; f <= 9; ++f)
+            for (int blk = 0; blk < 256; ++blk) {
+                char fn[16];
+                snprintf(fn, sizeof fn, "MON%dITM.DAX", f);
+                uint8_t buf[party::kMaxItems * items::kRecordSize];
+                const int n = read_monster_items(fn, blk, buf, party::kMaxItems);
+                for (int i = 0; i < n; ++i) {
+                    const uint8_t* it = buf + i * items::kRecordSize;
+                    if (it[0x2E] == 0x4D && it[0x30] == 0xDC) {
+                        ++seen;
+                        if (it[0x32] != 8) ++odd, printf("  BR %s #%d: plus %d\n", fn, blk, it[0x32]);
+                    }
+                }
+            }
+        printf("  BR bracers AC 2 seen %d, not +8 %d\n", seen, odd);
+    }
+    if (!lists(bit)) return;
+    int plus[2] = {-1, -1};
+    fix_both(bit, [&](bool on) {
+        uint8_t buf[party::kMaxItems * items::kRecordSize];
+        const int n = read_monster_items("MON7ITM.DAX", 43, buf, party::kMaxItems);
+        for (int i = 0; i < n; ++i)
+            if (buf[i * items::kRecordSize + 0x2E] == 0x4D && buf[i * items::kRecordSize + 0x30] == 0xDC)
+                plus[on] = buf[i * items::kRecordSize + 0x32];
+    });
+    expect(P, "X26 Bracers AC 2: the shaman's pair loaded +8 (on), +6 (off - the data's)", plus[1] == 8 && plus[0] == 6,
+           "on %d, off %d", plus[1], plus[0]);
+}
+// X27 Giants vs Dwarves, Gnomes (PoolRad): in a real fight a foe renamed OGRE (a humanoid of size 2) swinging at a
+// dwarf member whose own target is not a giant - the -4 with the fix (the attacker's name), none off (the
+// original tests the dwarf's target's name)
+void pool_giants()
+{
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixPGiants);
+    if (!boot() || !lists(bit)) return;
+    int mods[2] = {99, 99};
+    fix_both(bit, [&](bool on) {
+        if (!fight_up()) return;
+        rules::set_fixes_off(rules::with_fix(rules::fixes_off(), rules::kFixPGiants, on));
+        combat::Battle& b = fg->b;
+        int t = -1;
+        for (int i = 0; i < b.n && t < 0; ++i)
+            if (b.f[i].member >= 0 && pt->m[b.f[i].member].race() == 1) t = i;     // a dwarf
+        const int a = a_monster();
+        if (t < 0 || a < 0) return (void)printf("  (toggles: X27 - no dwarf / foe)\n");
+        static const char kOgre[] = "\x04OGRE";
+        for (int k = 0; k < 5; ++k) b.f[a].rec[k] = static_cast<uint8_t>(kOgre[k]);
+        b.f[a].rec[0x11A] = 1;
+        b.f[a].rec[0xDE] = 2;
+        b.f[t].target = a == 0 ? 1 : 0;
+        if (b.f[t].target == t) b.f[t].target = -1;
+        b.f[a].attacks[0] = b.f[a].attacks[1] = 1;
+        create::Dice dd(5);
+        mods[on] = combat::attack(b, a, t, names, dd).roll_mods;
+    });
+    expect(P, "X27 Giants vs Dwarves, Gnomes: an OGRE's blow at a dwarf - 4 worse with the fix, the same as any foe's off",
+           mods[1] != 99 && mods[0] != 99 && mods[1] == mods[0] - 4, "roll mods on %d, off %d", mods[1], mods[0]);
+}
 void run()
 {
     const char* only = getenv("ONLY");
@@ -994,6 +1304,13 @@ void run()
     if (want("gwsounds")) gw_sounds();
     if (want("bozak")) bozak();
     if (want("vault")) new_vault();
+    if (want("magres")) magic_res();
+    if (want("mirrorblows")) mirror_blows();
+    if (want("sheet")) sheet();
+    if (want("trainxp")) train_xp();
+    if (want("pooltreasure")) pool_treasure();
+    if (want("poolbracers")) pool_bracers();
+    if (want("poolgiants")) pool_giants();
 }
 
 } // namespace btg

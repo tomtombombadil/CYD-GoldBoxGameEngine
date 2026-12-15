@@ -3861,12 +3861,18 @@ void view_keys(const party::Character& ch, char* keys, size_t cap)
 
 void draw_character_gateway(pic::Canvas& c, const party::Character& ch);
 
-// The sheet's movement: the originals double it for 0x2A (Slow) and halve it for 0x27 (Haste) - the wrong way
-// round (PoolRad's ovl19:0608, poolrad-decomp; every DAX game's sheet here does the same); with the Haste and Slow
-// on the Sheet fix Haste doubles and Slow halves, as the fight does (Tom, 2026-12-14)
+// The sheet's movement: Haste (0x27) doubles it, Slow (0x2A) halves it. PoolRad's, Curse's and Gateway's sheets do
+// it the wrong way round (PoolRad ovl19:0608 - poolrad-decomp -, Curse GAME.OVR 0x2796E, Gateway 0x2E2FE): kept
+// there unless the Haste and Slow on the Sheet fix is on (Tom, 2026-12-14). Champions' sheet (0x276EA) and Secret's,
+// Darkness's, Treasures' and Death Knights' movement routines (Secret 0x3A7A4, Darkness 0x351F2, Treasures 0x3F123,
+// Death Knights 0x33443 - the record's movement doubled / halved) have it right: no switch there (found
+// 2026-12-15 - the engine had shown every game's the wrong way round)
 void sheet_move(const party::Character& ch, int& mv)
 {
-    const bool fixed = rules::fix(rules::kFixSheetMove);
+    const games::Game g = d->prof->game;
+    const bool swapped_game = g == games::Game::PoolOfRadiance || g == games::Game::CurseOfTheAzureBonds ||
+                              g == games::Game::GatewayToTheSavageFrontier;
+    const bool fixed = !swapped_game || rules::fix(rules::kFixSheetMove);
     if (ch.has_affect(fixed ? 0x27 : 0x2A)) mv *= 2;
     if (ch.has_affect(fixed ? 0x2A : 0x27)) mv /= 2;
 }

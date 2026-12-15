@@ -1078,6 +1078,16 @@ int main(int argc, char** argv)
         play::opts.item_fixes = false;              // (Play's start sets the rules from its options)
         play::opts.adnd = 0;
     }
+    if (getenv("FIXOFFN")) {                        // FIXOFFN=a,b,...: those Game Fixes off (rules::Fix numbers), the rest as set
+        rules::FixSet s = play::opts.fixes_off;
+        for (const char* q = getenv("FIXOFFN"); q && *q;) {
+            s.set(atoi(q), true);
+            q = strchr(q, ',');
+            if (q) ++q;
+        }
+        play::opts.fixes_off = s;
+        rules::set_fixes_off(s);
+    }
     if (getenv("PAGELOG")) play::log_pages = true;     // (every fight page's lines, any run)
     if (getenv("NOPORTRAIT")) play::opts.portrait = false;
     if (getenv("SIDEPANEL")) play::set_side_panel(true);       // SIDEPANEL=1: a Companion panel beside the game (480x320)     // NOPORTRAIT=1: Icon Portrait off (View as the original)
@@ -1135,6 +1145,20 @@ int main(int argc, char** argv)
     }
     const char* e = play::open(dir, game, C, getenv("CACHE"));
     if (e) { printf("open: %s\n", e); return 1; }
+    if (getenv("RACELIMITS")) {                     // RACELIMITS=1: the game's race limits table - each race code's
+        play::MagicRules* mr = nullptr;              // Str lo m/f, hi m/f, 18/xx m/f, then Int .. Cha lo hi
+        if (!play::load_rules(mr)) { printf("  no rule tables\n"); return 1; }
+        const classes::Tables& t = mr->tables;
+        for (int race = 0; race <= 8; ++race) {
+            const uint16_t lim = static_cast<uint16_t>(t.lay.stat_limits + t.race_row(race) * 16);
+            printf("  race %d row %d: str %d/%d..%d/%d xx %d/%d", race, t.race_row(race), t.u8(lim), t.u8(lim + 1),
+                   t.u8(lim + 2), t.u8(lim + 3), t.u8(lim + 4), t.u8(lim + 5));
+            static const char* const kN[6] = {"", "int", "wis", "dex", "con", "cha"};
+            for (int i = 1; i < 6; ++i) printf(" %s %d..%d", kN[i], t.u8(lim + 4 + i * 2), t.u8(lim + 5 + i * 2));
+            printf("\n");
+        }
+        return 0;
+    }
     if (getenv("CAMPWORDS")) { char cw[48]; play::camp_words(cw, sizeof cw); printf("  camp words [%s] -> [%s]\n", play::d->w_camp_menu, cw); return 0; }    // CAMPWORDS=1: the camp menu's words, read from the program
     // VMSEED=n: the scripts' random numbers from seed n (the board seeds them at every Play)
     if (getenv("VMSEED") && play::vm) play::vm->seed(static_cast<uint32_t>(strtoul(getenv("VMSEED"), nullptr, 10)));

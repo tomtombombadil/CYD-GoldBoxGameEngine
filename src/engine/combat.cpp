@@ -3242,11 +3242,13 @@ Attack attack(Battle& b, int a, int c, const items::Names* names, create::Dice& 
                 // Secret: Mirror Image takes weapon blows too (its handler 0x11751 is
                 // in the blow's damage phase 5, GAME.OVR 0x15098) - d(images + 1) over 1
                 // (Gateway's too: 0x123FD)
-                // (PoolRad's handler takes a hit only while a spell is cast - ovl12:09C0, poolrad-decomp -, so its
-                // images never stop a blow; with the Mirror Image Blows fix a blow too, d(images + 1) over 1, as
-                // Champions' - Tom, 2026-12-14)
-                const bool pool_mirror = b.tables && b.tables->by_name && rules::fix(rules::kFixPMirror);
-                if ((b.fx->secret || gw.mirror || pool_mirror) && b.fx->mirror) {
+                // (PoolRad's and Curse's handlers take a hit only while a spell is cast - ovl12:09C0, poolrad-decomp;
+                // Curse GAME.OVR 0x10643 -, so their images never stop a blow; with the Mirror Image Blows fix a blow
+                // too, d(images + 1) over 1, as Champions' and Death Knights' always - Tom, 2026-12-14 / 15)
+                // (the Dark Queen's not read: as before, spells only)
+                const bool spells_only = !b.fx->secret && !gw.mirror && !b.fx->mirror_blows && !b.fx->q.tick_at_start;
+                const bool pool_mirror = spells_only && rules::fix(rules::kFixPMirror);
+                if ((b.fx->secret || gw.mirror || b.fx->mirror_blows || pool_mirror) && b.fx->mirror) {
                     const int mi = find_aff(tg, b.fx->mirror);
                     const int images = mi < 0 ? 0 : b.fx->mirror_plain ? tg.aff[mi][3] : tg.aff[mi][3] >> 4;
                     if (mi >= 0 && d.roll(images + 1, 1) > 1) {
@@ -3718,15 +3720,18 @@ bool resists(Battle& b, int c, int effect, const Harm& h, create::Dice& d)
             return true;
         }
     }
-    // Magic resistance by the caster's level (byte sums: a high level wraps
+    // Magic resistance by the caster's level (byte sums: a sum under 0 wraps
     // round to always resisted, as in the original - PoolRad's ovl12:2915,
     // poolrad-decomp; with the Magic Resistance fix the sum kept to 0 - 100,
     // as Curse's own program does - Tom, 2026-12-14)
+    // (Darkness, Treasures and the Dark Queen: signed in their programs - no switch. PoolRad's own also takes the
+    // level's part away - weak casters through more easily - against the AD&D rule; the fix adds it, as Curse's
+    // and the rest's programs do)
     const bool mr_fix = rules::fix(rules::kFixMagicRes);
-    auto mr_sum = [&](int v) { return mr_fix ? (v < 0 ? 0 : v > 100 ? 100 : v) : v & 0xFF; };
+    auto mr_sum = [&](int v) { return mr_fix || fx.mr_signed ? (v < 0 ? 0 : v > 100 ? 100 : v) : v & 0xFF; };
     auto chance = [&](uint8_t type, int base) {
         if (!magic || !hasx(f, type)) return false;
-        const int v = mr_sum(m.mr_low ? base - (11 - h.level) * 5 : base + (11 - h.level) * 5);
+        const int v = mr_sum(m.mr_low && !mr_fix ? base - (11 - h.level) * 5 : base + (11 - h.level) * 5);
         return d.roll(100, 1) <= v;
     };
     if (chance(m.mr50, 50) || chance(m.mr15, 15)) return true;
@@ -3857,10 +3862,11 @@ int harm(Battle& b, int c, int amount, const Harm& h, create::Dice& d, bool* dow
         auto chance = [&](uint8_t type, int base) {
             if (!(h.kind & 8) || !hasx(f, type)) return false;
             // (Pool's code takes the level's part away: weak casters get through more easily)
-            const int odds = m.mr_low ? base - (11 - h.level) * 5 : base + (11 - h.level) * 5;
-            // (a byte: a low caster against 15% wraps round to always resisted - with the Magic Resistance fix
-            // kept to 0 - 100)
-            const int v = rules::fix(rules::kFixMagicRes) ? (odds < 0 ? 0 : odds > 100 ? 100 : odds) : odds & 0xFF;
+            const bool mr_fix = rules::fix(rules::kFixMagicRes);
+            const int odds = m.mr_low && !mr_fix ? base - (11 - h.level) * 5 : base + (11 - h.level) * 5;
+            // (a byte: a sum under 0 wraps round to always resisted - with the Magic Resistance fix, or a signed
+            // program, kept to 0 - 100)
+            const int v = mr_fix || b.fx->mr_signed ? (odds < 0 ? 0 : odds > 100 ? 100 : odds) : odds & 0xFF;
             return d.roll(100, 1) <= v;
         };
         if (chance(m.mr50, 50) || chance(m.mr15, 15)) safe = true;

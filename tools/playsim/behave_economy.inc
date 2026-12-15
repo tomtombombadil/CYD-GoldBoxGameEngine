@@ -11,7 +11,8 @@
 //      +3 at 9 or less only for armour with a plus (byte 0x32 not 0)
 //   C1 carried past the Strength allowance: 0x200 or less no change, to
 //      0x300 9, to 0x400 6, more 3 (Curse 0x37A9A, every game the same)
-//   S1 Sell's price: value / 2; a pile: Curse's family count x / 20 (every
+//   S1 Sell's price (the Selling a Stack fix on: its rule in Curse's family - a pile its count times, arrows /
+//      quarrels a twentieth at any count; off the programs'): value / 2; a pile: Curse's family count x / 20 (every
 //      pile), Secret / Darkness / Treasures arrows and quarrels / 20, the
 //      others x count (Secret's 0x49 one's price); 16-bit products
 //   S2 Sell's coins: Curse / Pool / Gateway platinum + the odd gold, the
@@ -277,8 +278,15 @@ int sell_want(const uint8_t* it)
 {
     int v = u16(it + 0x3A) / 2;
     const int n = it[0x39], t = it[0x2E];
-    if (n <= 1) return v;
     const bool dark_rule = d->facts.sell_secret;
+    if (!dark_rule && rules::fix(rules::kFixSellStack) && (n > 1 || t == d->facts.arrow || t == d->facts.quarrel)) {
+        // (the Selling a Stack fix, Tom 2026-12-14: a pile its count times, arrows / quarrels a twentieth at any
+        // count, within a word - not the programs' price, the fix's)
+        const long s = t == d->facts.arrow || t == d->facts.quarrel ? static_cast<long>(n > 0 ? n : 1) * v / 20
+                                                                    : static_cast<long>(n) * v;
+        return s > 0xFFFF ? 0xFFFF : static_cast<int>(s);
+    }
+    if (n <= 1) return v;
     if (!dark_rule) return ((n * v) & 0xFFFF) / 20;
     if (secret_files() && t == 0x49) return v;
     if (t == d->facts.arrow || t == d->facts.quarrel) return ((n * v) & 0xFFFF) / 20;

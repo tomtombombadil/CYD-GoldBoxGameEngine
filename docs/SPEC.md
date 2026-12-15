@@ -3502,6 +3502,10 @@ a PC, PortMaster handhelds):
 
 ## 12. Where the engine differs from the original games (Tom, 2026-10-10: keep this list up to date)
 
+- **v0.277.0** (each game's program read): Race Adjustments for Curse, Gateway and Secret too (Secret's own never added
+  them - the engine had); Magic Resistance signed in Darkness, Treasures and the Queen (their programs'), Mirror Image
+  taking blows in Champions and Knights, Haste / Slow right on the sheet in every game but PoolRad / Curse / Gateway
+  (their switches); Selling a Stack also Champions', not the Queen's.
 - **PoolRad's mistakes from poolrad-decomp (v0.276.0)** - each a Game Fix, on by default, As Original: the
   original's: Race Adjustments (PoolRad's races' own, never added by its program - it tests the race menu's loop
   variable), Magic Resistance (the level's sum a byte: a low caster against 15% always resisted), Mirror Image

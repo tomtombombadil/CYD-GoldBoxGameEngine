@@ -9329,15 +9329,22 @@ static void test_pool_monsters()
     give(3, m.gas_escape);
     CHECK(combat::damage(b, 3, 150) && b.f[3].escaped && b.f[3].status() == party::Running && !b.f[3].up() &&
           b.f[3].size == 0);
-    // Magic resistance, Pool's way: a 1st level caster always gets through 50%
+    // Magic resistance, Pool's way: a 1st level caster always gets through 50% (the Magic Resistance fix off;
+    // on, AD&D's 50 + 50: always resisted)
     setup();
     give(3, m.mr50);
     {
         combat::Harm h;
         h.level = 1;
         int resisted = 0;
+        rules::set_fixes_off(rules::with_fix(rules::FixSet{}, rules::kFixMagicRes, false));
         for (int k = 0; k < 50; ++k) resisted += combat::resists(b, 3, fx.charm, h, d);
         CHECK(resisted == 0);
+        rules::set_fixes_off(rules::FixSet{});
+        create::Dice d3(9);
+        int fixed = 0;
+        for (int k = 0; k < 50; ++k) fixed += combat::resists(b, 3, fx.charm, h, d3);
+        CHECK(fixed == 50);
         m.mr_low = 0;                               // (Curse's: 50 + 50 - always)
         resisted = 0;
         for (int k = 0; k < 50; ++k) resisted += combat::resists(b, 3, fx.charm, h, d);
@@ -9347,6 +9354,7 @@ static void test_pool_monsters()
     // 15% against a 1st level caster: 15 - 50 a byte - always resisted in the original; the Magic Resistance
     // fix keeps it to 0 - 100: never (poolrad-decomp ovl12:2915)
     setup();
+    create::Dice d2(77);
     m.mr15 = 0x6A;
     give(3, m.mr15);
     for (int on = 0; on < 2; ++on) {
@@ -9354,10 +9362,28 @@ static void test_pool_monsters()
         combat::Harm h;
         h.level = 1;
         int resisted = 0;
-        for (int k = 0; k < 50; ++k) resisted += combat::resists(b, 3, fx.charm, h, d);
-        CHECK(resisted == (on ? 0 : 50));
+        for (int k = 0; k < 400; ++k) resisted += combat::resists(b, 3, fx.charm, h, d2);
+        // (the fix: AD&D's 15 + 5 x 10 = 65% - about 260 of 400)
+        if (on) CHECK(resisted > 220 && resisted < 300);
+        else CHECK(resisted == 400);
         rules::set_fixes_off(rules::FixSet{});
     }
+    // A 15th level caster in a byte-sum game (Curse's way): 15 - 20 wraps to always resisted; the fix: never.
+    // A signed game (Darkness): never, whatever the switch
+    m.mr_low = 0;
+    for (int sg = 0; sg < 2; ++sg)
+        for (int on = 0; on < 2; ++on) {
+            fx.mr_signed = sg;
+            rules::set_fixes_off(rules::with_fix(rules::FixSet{}, rules::kFixMagicRes, on));
+            combat::Harm h;
+            h.level = 15;
+            int resisted = 0;
+            for (int k = 0; k < 50; ++k) resisted += combat::resists(b, 3, fx.charm, h, d2);
+            CHECK(resisted == (on || sg ? 0 : 50));
+        }
+    fx.mr_signed = false;
+    rules::set_fixes_off(rules::FixSet{});
+    m.mr_low = 1;
     m.mr15 = 0;
     // The dragon's fear each round: Hit Dice 0-3 paralysed for the fight,
     // 4-5 cursed, 6 and up nothing (no saves made here)
