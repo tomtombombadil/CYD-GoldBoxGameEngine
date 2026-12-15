@@ -7,37 +7,6 @@ Reviewed 2026-12-05 (Tom: "Make sure there aren't false entries"): every open it
 later versions, the Project's notes and the other repos; the closed ones are at the top of Done, each with why.
 
 ## Tom
-- [ ] **Tom: PoolRad set against poolrad-decomp - which to change** (Tom, 2026-12-14: "do not change any of our code
-      yet"; the audit 2026-12-14). github.com/episcopus/poolrad-decomp: SSI's DOS 1.3 decompiled byte for byte into
-      Turbo Pascal, a C translation, a whitepaper, 31 patches of the original's bugs (`fixes/`). **Its licence covers
-      the project's tools and its C host only; the decompiled program (`src/`, `c/game/`) is SSI's - read it as a
-      reference, never copy it or its tables into our repos** (as the original program itself). Steam's PoolRad: the
-      DAX files and START.EXE the same bytes as its 1.3; GAME.OVR the same size, not the same bytes (what Steam
-      changed not known - the project doesn't ship the file). The 31 against our engine (code read; not played):
-      - **We do the original's mistake, no switch** (Game Fix candidates): racial ability adjustments never added
-        (create.cpp race_adj: nothing for Pool / Curse; kFixRaceAdj covers Darkness, Champions, Knights); magic
-        resistance wraps above level 11 (combat.cpp `chance`, every game - their note says Curse's own is signed and
-        clamped, so ours may be wrong for Curse too); Mirror Image never takes a weapon blow (Pool / Curse: spells
-        only); the dwarves' / gnomes' -4 against giants tests the defender's target's name; Training takes the
-        experience before the hall's check and the Yes (play.cpp train_character); the sheet's movement shows haste
-        halved and slow doubled (play.cpp, three sheets); every stack sells for a twentieth (rules::sell_value), and a
-        halved pile of arrows keeps the bundle's value - single arrows sell for twenty times; random treasure: the
-        wand's d3 + 1 (the Wand of Lightning never, a 4 blank), the potion's d11 (11 blank), the javelin's 5 the
-        straddling row 0x90 ("of"), a second d100 of 48 / 49 the last type again (treasure.cpp, kPoolPicks); the
-        random Extra Healing potion's words (the same row); the shaman's Bracers AC 2 +6 (AC 4, the data's); RAND 255
-        rolls 0 - 254; DAMAGE without bit 7 counts bits 6 / 5 as hits (no shipped script).
-      - **Covered by a switch already**: Magic Missile (AD&D rule), Protection from Evil's -2 (AD&D rule), FINDSPELL
-        (Who Has It Memorized - ours doesn't wipe the first member's spell byte the original does), PASSTIME (Script
-        Clock).
-      - **Ours already does the right thing - so As Original isn't the original here**: Dispel Magic every target (Pool,
-        in a fight and in camp; the other games keep the first target's), the diagonal step's cost tested before the
-        parting shots, a magic-user with nothing left to learn (no byte written), scribing from several scrolls,
-        Appraise's Enter (the highlighted word) and Keep with no items, an overloaded character's coin room (0), traded
-        coins' weight, ROB's item chance (its third operand), Bash at Strength 19 and up (a later game's odds), Quick
-        with darts beside a foe (another weapon, the turn over - no hang), the location line after a script's move
-        (drawn with the panel - not seen in play).
-      - **Not ours to have**: the 8-body table, the Add Character menu's unset locals, the menus' memory leaks, the
-        clock's Word minutes (DOS timing).
 - [ ] **Tom: the code review's open three** (v0.258.1 fixed the rest - Tom, 2026-12-01: "fix the issues, testing
       each one"; `docs/CODE_REVIEW_TODO.md` "The fixes" says how each was checked): **M7** (play.cpp's size - five
       steps proposed there, no behaviour change, a version each: say when), **m13** (with M7), **m14** (the switches
@@ -429,6 +398,55 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.276.0 (Tom, 2026-12-14: "I'd like a fix switch for each candidate ... For the treasure quirks, one switch
+  will cover all four"; the twelve we already do right: no switch - "let's not write code to break things we already
+  deliberately fixed"): poolrad-decomp's PoolRad mistakes we copied, each a Game Fix (on by default; As Original
+  off): Race Adjustments now PoolRad's too (dwarves Con +1 Cha -1, elves Dex +1 Con -1, halflings Str -1 Dex +1,
+  half-orcs Str +1 Con +1 Cha -2); **Magic Resistance** (every game: the level's sum kept to 0 - 100, not a byte -
+  a 1st level caster against 15% was always resisted); **Mirror Image Blows** (PoolRad: a blow takes an image,
+  d(images + 1) over 1); **Giants vs Dwarves, Gnomes** (PoolRad: the attacker's own name, not its target's);
+  **Training's Experience** (every game: the cut to one under the next level waits for the Yes); **Haste / Slow on
+  the Sheet** (the DAX games: haste doubles, slow halves); **Selling a Stack** (PoolRad, Curse, Champions, Gateway,
+  the Dark Queen: a pile its count times, arrows / quarrels a twentieth at any count); **Random Treasure** (PoolRad:
+  the wand d3, the potion d10, the Javelin of Lightning's row, a second 48 / 49 a shield); **Extra Healing's Name**;
+  **Bracers AC 2** (PoolRad's shaman: AC 2, not the data's AC 4); **Script Dice** (RAND 255: 0 - 255); **Script
+  Damage Flags** (DAMAGE without bit 7: bit 6 every member, bit 5 no roll, the low five the hits). Found on the way:
+  PoolRad's own Mirror Image read its images from the wrong nibble in a fight (`mirror_plain` now set for Pool - no
+  switch, the original's camp cast had it right). The fixes are a `rules::FixSet` now (67 of them). Tested: host
+  checks of each fix both ways but Mirror Image Blows, Training's Experience, Haste / Slow on the Sheet and Bracers
+  AC 2 (built and read, not run); PM's smoke test and play_test.py on PoolRad (Steam) with every fix on.
+  The audit itself, kept:
+  **Tom: PoolRad set against poolrad-decomp - which to change** (Tom, 2026-12-14: "do not change any of our code
+      yet"; the audit 2026-12-14). github.com/episcopus/poolrad-decomp: SSI's DOS 1.3 decompiled byte for byte into
+      Turbo Pascal, a C translation, a whitepaper, 31 patches of the original's bugs (`fixes/`). **Its licence covers
+      the project's tools and its C host only; the decompiled program (`src/`, `c/game/`) is SSI's - read it as a
+      reference, never copy it or its tables into our repos** (as the original program itself). Steam's PoolRad: the
+      DAX files and START.EXE the same bytes as its 1.3; GAME.OVR the same size, not the same bytes (what Steam
+      changed not known - the project doesn't ship the file). The 31 against our engine (code read; not played):
+      - **We do the original's mistake, no switch** (Game Fix candidates): racial ability adjustments never added
+        (create.cpp race_adj: nothing for Pool / Curse; kFixRaceAdj covers Darkness, Champions, Knights); magic
+        resistance wraps above level 11 (combat.cpp `chance`, every game - their note says Curse's own is signed and
+        clamped, so ours may be wrong for Curse too); Mirror Image never takes a weapon blow (Pool / Curse: spells
+        only); the dwarves' / gnomes' -4 against giants tests the defender's target's name; Training takes the
+        experience before the hall's check and the Yes (play.cpp train_character); the sheet's movement shows haste
+        halved and slow doubled (play.cpp, three sheets); every stack sells for a twentieth (rules::sell_value), and a
+        halved pile of arrows keeps the bundle's value - single arrows sell for twenty times; random treasure: the
+        wand's d3 + 1 (the Wand of Lightning never, a 4 blank), the potion's d11 (11 blank), the javelin's 5 the
+        straddling row 0x90 ("of"), a second d100 of 48 / 49 the last type again (treasure.cpp, kPoolPicks); the
+        random Extra Healing potion's words (the same row); the shaman's Bracers AC 2 +6 (AC 4, the data's); RAND 255
+        rolls 0 - 254; DAMAGE without bit 7 counts bits 6 / 5 as hits (no shipped script).
+      - **Covered by a switch already**: Magic Missile (AD&D rule), Protection from Evil's -2 (AD&D rule), FINDSPELL
+        (Who Has It Memorized - ours doesn't wipe the first member's spell byte the original does), PASSTIME (Script
+        Clock).
+      - **Ours already does the right thing - so As Original isn't the original here**: Dispel Magic every target (Pool,
+        in a fight and in camp; the other games keep the first target's), the diagonal step's cost tested before the
+        parting shots, a magic-user with nothing left to learn (no byte written), scribing from several scrolls,
+        Appraise's Enter (the highlighted word) and Keep with no items, an overloaded character's coin room (0), traded
+        coins' weight, ROB's item chance (its third operand), Bash at Strength 19 and up (a later game's odds), Quick
+        with darts beside a foe (another weapon, the turn over - no hang), the location line after a script's move
+        (drawn with the panel - not seen in play).
+      - **Not ours to have**: the 8-body table, the Add Character menu's unset locals, the menus' memory leaks, the
+        clock's Word minutes (DOS timing).
 - [x] v0.275.8 (Tom, 2026-12-12 22:20: in the Ruins of Old Verdigris "the green arrow on the map got out of sync with
   my facing. Then later it seemed to re-sync"): Secret's big areas are a few 16 x 16 blocks, some laid turned (90 or
   180 degrees) in the world the book draws - a step the game takes west there moves the script's counters east. The

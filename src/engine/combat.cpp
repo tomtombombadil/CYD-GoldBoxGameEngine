@@ -3024,9 +3024,14 @@ Attack attack(Battle& b, int a, int c, const items::Names* names, create::Dice& 
             };
             if (hasx(at, fx.race.dwarf_orc) && tg.rec[0x11A] == 1 && tg.rec[kSize] == 1 && named(tg.rec, 4, 8)) ++side;
             if (hasx(at, fx.race.gnome_foe) && tg.rec[0x11A] == 1 && tg.rec[kSize] == 1 && named(tg.rec, 0, 4)) ++side;
-            if (hasx(tg, fx.race.giants) && at.rec[0x11A] == 1 && (at.rec[kSize] & 0x7F) == 2 && tg.target >= 0 &&
-                tg.target < b.n && named(b.f[tg.target].rec, 12, 8))
-                side -= 4;
+            // (with the Dwarves' and Gnomes' Giants fix the attacker's own name against the five - OGRE, OGRE
+            // LEADER, TROLL, FIRE GIANT, HILL GIANT; the original's three more rows are the turn-undead table's:
+            // ovl12:11F9, poolrad-decomp - Tom, 2026-12-14)
+            if (hasx(tg, fx.race.giants) && at.rec[0x11A] == 1 && (at.rec[kSize] & 0x7F) == 2) {
+                if (rules::fix(rules::kFixPGiants) ? named(at.rec, 12, 5)
+                                                   : tg.target >= 0 && tg.target < b.n && named(b.f[tg.target].rec, 12, 8))
+                    side -= 4;
+            }
             if (hasx(tg, fx.race.gnome_extra) && at.rec[0x11A] == 1) {
                 uint8_t at_name[16];
                 at.rec.read(at_name, 0, 16);
@@ -3237,9 +3242,14 @@ Attack attack(Battle& b, int a, int c, const items::Names* names, create::Dice& 
                 // Secret: Mirror Image takes weapon blows too (its handler 0x11751 is
                 // in the blow's damage phase 5, GAME.OVR 0x15098) - d(images + 1) over 1
                 // (Gateway's too: 0x123FD)
-                if ((b.fx->secret || gw.mirror) && b.fx->mirror) {
+                // (PoolRad's handler takes a hit only while a spell is cast - ovl12:09C0, poolrad-decomp -, so its
+                // images never stop a blow; with the Mirror Image Blows fix a blow too, d(images + 1) over 1, as
+                // Champions' - Tom, 2026-12-14)
+                const bool pool_mirror = b.tables && b.tables->by_name && rules::fix(rules::kFixPMirror);
+                if ((b.fx->secret || gw.mirror || pool_mirror) && b.fx->mirror) {
                     const int mi = find_aff(tg, b.fx->mirror);
-                    if (mi >= 0 && d.roll((tg.aff[mi][3] >> 4) + 1, 1) > 1) {
+                    const int images = mi < 0 ? 0 : b.fx->mirror_plain ? tg.aff[mi][3] : tg.aff[mi][3] >> 4;
+                    if (mi >= 0 && d.roll(images + 1, 1) > 1) {
                         lose_image(b, tg, mi);
                         out.image[out.n] = true;
                         h.hit = false;
@@ -3709,15 +3719,19 @@ bool resists(Battle& b, int c, int effect, const Harm& h, create::Dice& d)
         }
     }
     // Magic resistance by the caster's level (byte sums: a high level wraps
-    // round to always resisted, as in the original)
+    // round to always resisted, as in the original - PoolRad's ovl12:2915,
+    // poolrad-decomp; with the Magic Resistance fix the sum kept to 0 - 100,
+    // as Curse's own program does - Tom, 2026-12-14)
+    const bool mr_fix = rules::fix(rules::kFixMagicRes);
+    auto mr_sum = [&](int v) { return mr_fix ? (v < 0 ? 0 : v > 100 ? 100 : v) : v & 0xFF; };
     auto chance = [&](uint8_t type, int base) {
         if (!magic || !hasx(f, type)) return false;
-        const int v = (m.mr_low ? base - (11 - h.level) * 5 : base + (11 - h.level) * 5) & 0xFF;
+        const int v = mr_sum(m.mr_low ? base - (11 - h.level) * 5 : base + (11 - h.level) * 5);
         return d.roll(100, 1) <= v;
     };
     if (chance(m.mr50, 50) || chance(m.mr15, 15)) return true;
     // Secret's: the record's own magic resistance (GAME.OVR 0x35FCA)
-    if (magic && f.magic_res && d.roll(100, 1) <= ((f.magic_res + (11 - h.level) * 5) & 0xFF)) return true;
+    if (magic && f.magic_res && d.roll(100, 1) <= mr_sum(f.magic_res + (11 - h.level) * 5)) return true;
     const bool sleep_charm = effect > 0 && ((m.sleep && effect == m.sleep) || (fx.charm && effect == fx.charm));
     const bool paralysis = effect > 0 && m.paralyzed && effect == m.paralyzed;
     if (hasx(f, m.elf_sleep) && sleep_charm && d.roll(100, 1) <= 90) return true;
@@ -3844,7 +3858,10 @@ int harm(Battle& b, int c, int amount, const Harm& h, create::Dice& d, bool* dow
             if (!(h.kind & 8) || !hasx(f, type)) return false;
             // (Pool's code takes the level's part away: weak casters get through more easily)
             const int odds = m.mr_low ? base - (11 - h.level) * 5 : base + (11 - h.level) * 5;
-            return d.roll(100, 1) <= (odds & 0xFF);
+            // (a byte: a low caster against 15% wraps round to always resisted - with the Magic Resistance fix
+            // kept to 0 - 100)
+            const int v = rules::fix(rules::kFixMagicRes) ? (odds < 0 ? 0 : odds > 100 ? 100 : odds) : odds & 0xFF;
+            return d.roll(100, 1) <= v;
         };
         if (chance(m.mr50, 50) || chance(m.mr15, 15)) safe = true;
         if (hasx(f, m.no_fire) && (h.kind & 1)) safe = true;

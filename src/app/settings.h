@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include "engine/rules.h"
 
 // Game sound (Tom, 2026-10-09): Tandy unless the player picks another. Off
 // (3) only in older files: since 2026-10-24 Mute does it (read as Tandy,
@@ -59,6 +60,10 @@ struct Settings {
     uint8_t saved_stacked_ac = 0;
     uint8_t pool_classes = 0;     // Paladins and Rangers in Pool of Radiance (CYD_POOL_CLASSES; Tom, 2026-12-06): off unless turned on
     uint8_t saved_pool_classes = 0;
+    // the Game Fixes past the 64th (rules::Fix 64 on - v0.276.0, Tom's PoolRad fixes of 2026-12-14): 0 in older
+    // files = on (Original Games: off - settings_load)
+    uint8_t fixes_off2[2] = {};
+    uint8_t saved_fixes_off2[2] = {};
 };
 
 // The Volume key (Tom, 2026-10-24): 0-100% in 5% steps, kept in the 0-255
@@ -110,15 +115,23 @@ inline void settings_set_rules_off(Settings& s, uint16_t v)
     s.rules_off = static_cast<uint8_t>(v);
     s.rules_off2 = static_cast<uint8_t>(v >> 8);
 }
-inline uint64_t settings_fixes_off(const uint8_t* b)
+// (the first 64 fixes in fixes_off's 8 bytes, the next 16 in fixes_off2's 2 - saved: the saved_ pair)
+inline rules::FixSet settings_fixes_off(const Settings& s, bool saved = false)
 {
+    const uint8_t* b = saved ? s.saved_fixes_off : s.fixes_off;
+    const uint8_t* h = saved ? s.saved_fixes_off2 : s.fixes_off2;
     uint64_t v = 0;
     for (int i = 7; i >= 0; --i) v = v << 8 | b[i];
-    return v;
+    return rules::FixSet::of(v, static_cast<uint64_t>(h[0] | h[1] << 8));
 }
-inline void settings_set_fixes_off(uint8_t* b, uint64_t v)
+inline void settings_set_fixes_off(Settings& s, const rules::FixSet& f, bool saved = false)
 {
+    uint8_t* b = saved ? s.saved_fixes_off : s.fixes_off;
+    uint8_t* h = saved ? s.saved_fixes_off2 : s.fixes_off2;
+    uint64_t v = f.w[0];
     for (int i = 0; i < 8; ++i, v >>= 8) b[i] = static_cast<uint8_t>(v);
+    h[0] = static_cast<uint8_t>(f.w[1]);
+    h[1] = static_cast<uint8_t>(f.w[1] >> 8);
 }
 
 

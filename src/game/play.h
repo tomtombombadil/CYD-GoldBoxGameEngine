@@ -11,6 +11,7 @@
 #include "engine/games.h"
 #include "engine/geo.h"
 #include "engine/picture.h"
+#include "engine/rules.h"
 
 namespace play {
 
@@ -288,7 +289,7 @@ struct Options {
     bool quick_acts = true;       // the per-character Quick Actions and the Game menu's Quick tab (CYD_QUICK_ACTIONS)
     bool read_time = true;        // timed messages at least 1 s (CYD_READ_TIME)
     uint16_t adnd = 0xFFFF;       // the AD&D 1E Rules on (rules::Adnd bits - CYD_ADND_RULES)
-    uint64_t fixes_off = 0;       // the Game Fixes switched off one by one (bit = rules::Fix; item_fixes off: all)
+    rules::FixSet fixes_off;      // the Game Fixes switched off one by one (bit = rules::Fix; item_fixes off: all)
     bool auto_join = true;        // a taken item joins its taker's same pile (CYD_AUTO_JOIN)
     bool save_info = true;        // Save / Load Which show the slots' saves (CYD_SAVE_INFO)
     bool add_info = true;         // Add Character shows the highlighted character (CYD_ADD_INFO)

@@ -1314,11 +1314,11 @@ constexpr treasure::Facts::Pick kPoolPicks[] = {
     {0x3F, 0, 0, {0x49}},
     {0x43, 0, 0, {0x91}},
     {0x45, 10, 0, {0x29, 0x79, 0x79, 0x79, 0x79, 0x79, 0x81, 0x81, 0x81, 0x81}},
-    {0x4E, 3, 1, {0x31, 0x41, 0x71, 0}},                  // (d3 + 1: 2, 3, 4 - none)
+    {0x4E, 3, 1, {0x31, 0x41, 0x71, 0}, 3, 0},            // (d3 + 1: 2, 3, 4 - none; the fix: d3)
     {0x4F, 0, 0, {0x39}},
     {0x54, 0, 0, {0x09}},
     {0x5C, 0, 0, {0x61}},
-    {0x47, 11, 0, {0x11, 0x11, 0x11, 0x11, 0x11, 0x01, 0x01, 0x01, 0x19, 0x51, 0}},
+    {0x47, 11, 0, {0x11, 0x11, 0x11, 0x11, 0x11, 0x01, 0x01, 0x01, 0x19, 0x51, 0}, 10, 0},    // (11: none; the fix: d10)
     {0x46, 10, 0, {0x59, 0x59, 0x59, 0x59, 0x59, 0x59, 0x59, 0x89, 0x89, 0x89}},
 };
 constexpr treasure::Facts kPoolRandom = {
@@ -1341,6 +1341,8 @@ constexpr treasure::Facts kPoolRandom = {
     0x45,
     kPoolPicks, sizeof kPoolPicks / sizeof kPoolPicks[0],
     0x90, 0x61,
+    0x69,                   // (the javelin of lightning's row, the Random Treasure fix)
+    0x01, {0xB9, 0xBB},     // (Extra Healing's row: its words "Extra", "of", "Potion" -> "Healing", "Extra")
 };
 
 // Pool's wilderness (poolrad_overland_facts.md): the map, the areas'
@@ -1625,6 +1627,9 @@ constexpr combat::Facts kPoolFacts = [] {
                     {0x06, 0, 0, 0x59, 0x38, 0, 0x03, 0x48},
                     0, true, 0x32, true, true};
     f.face_n = 2;                       // (its attack set-up: received < 3 - GAME.OVR 0x1408D)
+    // (Mirror Image: the images alone, 1d4, a hit takes one, gone at 0 - ovl22 CastMirrorImage, ovl12:09C0
+    // ImageAbsorbsHit, poolrad-decomp; the camp's cast had it, the fight's and the absorb read the high nibble)
+    f.mirror_plain = true;
     f.race.pool_ranger = true;          // (Paladins and Rangers: no effect of its own for the ranger's giants)
     f.mon.half_fire = 0x5D;
     f.mon.shuns = 0x7E;

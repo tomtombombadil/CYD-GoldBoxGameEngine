@@ -1268,6 +1268,14 @@ int sell_value(const uint8_t* item, const ItemFacts& f)
         if (f.sell_keep && it.type() == f.sell_keep) return v;
         if (it.type() == f.arrow || it.type() == f.quarrel) v = ((it.count() * v) & 0xFFFF) / 20;
         else v = (it.count() * v) & 0xFFFF;
+    } else if (fix(kFixSellStack) && (it.count() > 1 || it.type() == f.arrow || it.type() == f.quarrel)) {
+        // (the Selling a Stack fix - Tom, 2026-12-14; poolrad-decomp's ovl19:1D1A: the test meant arrows and
+        // quarrels, whose value is a bundle of 20's): those count / 20 at any count - a halved pile's single
+        // arrows no longer sell for the bundle -, any other pile its count times; kept within a word
+        const int n = it.count() > 0 ? it.count() : 1;
+        const long s = it.type() == f.arrow || it.type() == f.quarrel ? static_cast<long>(n) * v / 20
+                                                                       : static_cast<long>(n) * v;
+        v = s > 0xFFFF ? 0xFFFF : static_cast<int>(s);
     } else if (it.count() > 1) {
         // Curse's family: every pile the count / 20 (its arrows' test, type
         // 0x49 AND 0x1C, never holds; the value is a bundle of 20's - the
@@ -1702,7 +1710,7 @@ int jewel_value(int r, create::Dice& d, int div, int span41)
 }
 
 namespace {
-uint64_t g_fixes_off = 0;       // (bit k: Fix k switched off)
+FixSet g_fixes_off;             // (bit k: Fix k switched off)
 uint16_t g_adnd = kAdndAll;
 uint8_t g_enh = kEnhAll;
 
@@ -1780,9 +1788,9 @@ const FixInfo kFixes[kFixCount] = {
     {kFixPalCast, "Paladins' Casting", kSecret | kDark | kTreas,
      "A paladin casts at its paladin level less 8, as Curse and PoolRad do (the 1st edition books give no "
      "casting level for paladins). These originals leave the paladin out and cast its spells at a fixed level."},
-    {kFixRaceAdj, "Race Adjustments", kDark | kChamp | kKnights,
+    {kFixRaceAdj, "Race Adjustments", kPool | kDark | kChamp | kKnights,
      "A new character gets its race's ability adjustments. These originals test the human line of the list "
-     "instead of the race picked, so they never add them."},
+     "(PoolRad: the list's end) instead of the race picked, so they never add them."},
     {kFixClericXp, "Cleric's Experience Bonus", kSecret | kDark | kTreas,
      "A cleric gets the 10% experience bonus from Wisdom 16. The original asks for more."},
     {kFixRemCurse, "Remove Curse", kDark | kTreas | kKnights | kQueen,
@@ -1880,7 +1888,42 @@ const FixInfo kFixes[kFixCount] = {
      "p.24). The original's table asks 2,460,001."},
     {kFixQPalSpells, "Paladin's Spells Past 18th", kQueen,
      "A paladin's 4th-level cleric spells go on past 18th level: two at 19th, three at 20th and after (PHB p.24, "
-     "Paladins Table II). The original stops at one."}
+     "Paladins Table II). The original stops at one."},
+    {kFixMagicRes, "Magic Resistance", kAll,
+     "A creature's magic resistance by the caster's level stays between 0% and 100%. The originals keep the sum "
+     "in a byte: in PoolRad a low-level caster's spell against a creature with 15% resistance comes out near 100% "
+     "- always resisted."},
+    {kFixPMirror, "Mirror Image Blows", kPool,
+     "A Mirror Image takes a weapon blow as well as a spell aimed at one creature. PoolRad's images only ever "
+     "soaked such spells, never a melee or missile hit."},
+    {kFixPGiants, "Giants vs Dwarves, Gnomes", kPool,
+     "Ogres, trolls and giants are -4 to hit a dwarf or gnome. PoolRad's original tested the name of the "
+     "dwarf's own target instead of the attacker, so any big humanoid got the -4 while that target was a giant."},
+    {kFixTrainXp, "Training's Experience", kAll,
+     "Experience over the level after next is taken only once you answer Yes to training. The originals take it "
+     "as Train opens, so saying No - or the wrong hall - still costs it."},
+    {kFixSheetMove, "Haste / Slow on the Sheet", static_cast<uint16_t>(kAll & ~kQueen),
+     "The character sheet shows a hasted character's movement doubled and a slowed one's halved. The originals "
+     "show them the wrong way round."},
+    {kFixSellStack, "Selling a Stack", kPool | kCurse | kChamp | kGate | kQueen,
+     "A pile sells for its count times one item's price; arrows and quarrels, priced by the bundle of 20, a "
+     "twentieth each at any count. The originals offer a twentieth for every pile, and single arrows split off a "
+     "pile sell for a whole bundle's price."},
+    {kFixPTreasure, "Random Treasure", kPool,
+     "PoolRad's random treasure as meant: a wand can be the Wand of Lightning and is never blank, a potion is never "
+     "blank, the Javelin of Lightning can drop (the original's roll gave an item called \"of\"), and two rolls no "
+     "longer repeat the item before."},
+    {kFixPExtraHeal, "Extra Healing's Name", kPool,
+     "A random Extra Healing potion is named \"Potion Extra Healing\", as the placed ones are. PoolRad's original "
+     "names it \"Potion of Extra\"."},
+    {kFixPBracers, "Bracers AC 2", kPool,
+     "The nomad shaman's Bracers AC 2 give AC 2. Its pair in the game's files carries the AC 4 pair's bonus; a pair "
+     "already carried in a saved game keeps it."},
+    {kFixPRand, "Script Dice", kPool,
+     "A PoolRad script's roll of 0 to 255 can come up 255. The original's stops at 254."},
+    {kFixPDamage, "Script Damage Flags", kPool,
+     "A PoolRad script's damage without a saving throw reads its whole-party and no-roll flags as such. The "
+     "original counts them as hits - 64 or more. No script of the game uses them; for anyone's own scripts."},
 };
 
 const AdndInfo kAdnd[kAdndCount] = {
@@ -1929,19 +1972,19 @@ const AdndInfo kAdnd[kAdndCount] = {
 };
 } // namespace
 
-void set_fixes(bool on) { g_fixes_off = on ? 0 : ~0ull; }
-void set_fixes_off(uint64_t off) { g_fixes_off = off; }
-uint64_t fixes_off() { return g_fixes_off; }
+void set_fixes(bool on) { g_fixes_off = on ? FixSet{} : FixSet::all(); }
+void set_fixes_off(const FixSet& off) { g_fixes_off = off; }
+FixSet fixes_off() { return g_fixes_off; }
 #ifdef CYD_TEST_HOOKS
 namespace test {
-uint64_t seen_fix = 0, off_fix = 0;
+FixSet seen_fix, off_fix;
 uint16_t seen_adnd = 0, off_adnd = 0;
 uint8_t seen_enh = 0, off_enh = 0;
 }
 bool fix(Fix f)
 {
-    test::seen_fix |= 1ull << f;
-    return !((g_fixes_off | test::off_fix) >> f & 1);
+    test::seen_fix.set(f, true);
+    return !g_fixes_off.has(f) && !test::off_fix.has(f);
 }
 bool adnd(uint16_t rule)
 {
@@ -1954,7 +1997,7 @@ bool enh(uint8_t e)
     return (g_enh & ~test::off_enh & e) != 0;
 }
 #else
-bool fix(Fix f) { return !(g_fixes_off >> f & 1); }
+bool fix(Fix f) { return !g_fixes_off.has(f); }
 bool adnd(uint16_t rule) { return (g_adnd & rule) != 0; }
 bool enh(uint8_t e) { return (g_enh & e) != 0; }
 #endif
@@ -1962,7 +2005,22 @@ const FixInfo& fix_info(int k) { return kFixes[k >= 0 && k < kFixCount ? k : 0];
 void set_adnd(uint16_t bits) { g_adnd = bits; }
 uint16_t adnd_bits() { return g_adnd; }
 const AdndInfo& adnd_info(int k) { return kAdnd[k >= 0 && k < kAdndCount ? k : 0]; }
-bool all_fixes() { return g_fixes_off == 0; }
+bool all_fixes() { return !g_fixes_off.any(); }
+FixSet fix_mask(const char* hex)
+{
+    FixSet s;
+    if (!hex || !*hex) return s;
+    if (!strcmp(hex, "all")) return FixSet::all();
+    int n = 0;
+    while (hex[n]) ++n;
+    for (int i = 0; i < n; ++i) {
+        const char c = hex[n - 1 - i];
+        const int v = c >= '0' && c <= '9' ? c - '0' : (c | 0x20) >= 'a' && (c | 0x20) <= 'f' ? (c | 0x20) - 'a' + 10 : -1;
+        if (v < 0 || i >= 32) break;
+        s.w[i / 16] |= static_cast<uint64_t>(v) << (4 * (i % 16));
+    }
+    return s;
+}
 void set_enh(uint8_t bits) { g_enh = bits; }
 void set_all(bool on)
 {

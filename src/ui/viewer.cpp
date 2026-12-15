@@ -3609,7 +3609,7 @@ bool quick_on() { return comfort_on(kCQuick); }
 
 // The AD&D 1E Rules on (rules::Adnd bits) and the Game Fixes off, as the Settings keep them
 uint16_t adnd_on() { return CYD_ADND_RULES ? static_cast<uint16_t>(rules::kAdndAll & ~settings_rules_off(*cfg)) : 0; }
-uint64_t fixes_off_now() { return CYD_ITEM_FIXES ? settings_fixes_off(cfg->fixes_off) : ~0ull; }
+rules::FixSet fixes_off_now() { return CYD_ITEM_FIXES ? settings_fixes_off(*cfg) : rules::FixSet::all(); }
 
 void apply_options()
 {
@@ -3968,7 +3968,11 @@ void toggle_adnd(uint16_t bit)
 }
 void toggle_fix(int k)
 {
-    settings_set_fixes_off(cfg->fixes_off, settings_fixes_off(cfg->fixes_off) ^ (1ull << k));
+    {
+        rules::FixSet f = settings_fixes_off(*cfg);
+        f.flip(k);
+        settings_set_fixes_off(*cfg, f);
+    }
     settings_save(*cfg);
     apply_options();
 }
@@ -3987,7 +3991,7 @@ void toggle_original()
         cfg->saved_comforts_off3 = cfg->comforts_off3;
         cfg->saved_rules_off = cfg->rules_off;
         cfg->saved_rules_off2 = cfg->rules_off2;
-        memcpy(cfg->saved_fixes_off, cfg->fixes_off, sizeof cfg->fixes_off);
+        settings_set_fixes_off(*cfg, settings_fixes_off(*cfg), true);
         cfg->saved_max_hp = cfg->max_hp;
         cfg->saved_no_race_limits = cfg->no_race_limits;
         cfg->saved_auto_identify = cfg->auto_identify;
@@ -4000,7 +4004,7 @@ void toggle_original()
         for (int c = 0; c < kComforts; ++c) all |= comfort_bit(c);
         set_comforts_off(all);
         settings_set_rules_off(*cfg, rules::kAdndAll);
-        settings_set_fixes_off(cfg->fixes_off, ~0ull);
+        settings_set_fixes_off(*cfg, rules::FixSet::all());
         cfg->max_hp = 0;
         cfg->no_race_limits = 0;
         cfg->auto_identify = 0;
@@ -4016,7 +4020,7 @@ void toggle_original()
         cfg->comforts_off3 = cfg->saved_comforts_off3;
         cfg->rules_off = cfg->saved_rules_off;
         cfg->rules_off2 = cfg->saved_rules_off2;
-        memcpy(cfg->fixes_off, cfg->saved_fixes_off, sizeof cfg->fixes_off);
+        settings_set_fixes_off(*cfg, settings_fixes_off(*cfg, true));
         cfg->max_hp = cfg->saved_max_hp;
         cfg->no_race_limits = cfg->saved_no_race_limits;
         cfg->auto_identify = cfg->saved_auto_identify;
@@ -5165,7 +5169,7 @@ bool item_switch(const Item& it) { return it.kind == kIAdnd || it.kind == kIFix 
 bool item_on(const Item& it)
 {
     if (it.kind == kIAdnd) return (adnd_on() & rules::adnd_info(it.id).bit) != 0;
-    if (it.kind == kIFix) return !(fixes_off_now() >> it.id & 1);
+    if (it.kind == kIFix) return !fixes_off_now().has(it.id);
     if (it.kind == kIOriginal) return cfg->original != 0;
     return false;
 }

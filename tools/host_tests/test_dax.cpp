@@ -2813,8 +2813,10 @@ static void test_treasure_champions()
 // Pool's random treasure: its kinds (93-98 a d16 of rings, potions,
 // necklaces ...; 99-100 type 0x45), each kind's row by its die, +3 on a 20
 // (bracers AC 2), 3 scroll bands, the javelin of lightning's odd start
-static void test_treasure_pool()
+static void treasure_pool_run(bool fixed)
 {
+    rules::set_fixes_off(fixed ? rules::FixSet{} : rules::with_fix(rules::with_fix(rules::FixSet{}, rules::kFixPTreasure, false),
+                                                                   rules::kFixPExtraHeal, false));
     const profile::Profile* pr = profile::find(games::Game::PoolOfRadiance, 65231, 68592);
     CHECK(pr && pr->random_items && pr->random_rows == 0x0972);
     if (!pr || !pr->random_items) return;
@@ -2824,7 +2826,7 @@ static void test_treasure_pool()
     create::Dice d(9);
     uint8_t it[items::kRecordSize];
     uint8_t last = 0;
-    int threes = 0, misc = 0, scrolls = 0;
+    int threes = 0, misc = 0, scrolls = 0, extra = 0, wand1 = 0, javelin_fixed = 0;
     for (int i = 0; i < 4000; ++i) {
         treasure::make(it, f, rows, d, &last);
         const int t = it[0x2E];
@@ -2846,14 +2848,20 @@ static void test_treasure_pool()
             ++misc;
             const int start = it[0x2F];                                     // (word k = k: the row's first word)
             if (start == 0) {
-                CHECK(t == 0x4E || t == 0x47);                              // (none: a nameless item)
+                CHECK(!fixed && (t == 0x4E || t == 0x47));                  // (none: a nameless item - the fix: never)
+                continue;
+            }
+            if (fixed && t == 0x47 && start == 0xB9) {                      // (the fix: "Potion Extra Healing")
+                CHECK(it[0x30] == 0xBB && (it[0x37] | it[0x38] << 8) == 0x04);
+                ++extra;
                 continue;
             }
             CHECK(it[0x30] == start + 1 && it[0x31] == start + 2 && (it[0x37] | it[0x38] << 8) == start + 3);
             if (t == 0x45) CHECK(start == 0x29 || start == 0x79 || start == 0x81);
-            if (t == 0x47) CHECK(start == 0x11 || start == 0x01 || start == 0x19 || start == 0x51);
+            if (t == 0x47) CHECK(start == 0x11 || (start == 0x01 && !fixed) || start == 0x19 || start == 0x51);
             if (t == 0x46) CHECK(start == 0x59 || start == 0x89);
-            if (t == 0x4E) CHECK(start == 0x41 || start == 0x71);
+            if (t == 0x4E) CHECK(start == 0x41 || start == 0x71 || (fixed && start == 0x31));
+            if (t == 0x4E && start == 0x31) ++wand1;
             if (t == 0x5C) CHECK(start == 0x61 && it[0x32] == 2 && it[0x33] == 2);
             continue;
         }
@@ -2862,7 +2870,9 @@ static void test_treasure_pool()
                   (it[0x32] == 8 && it[0x2F] == f.ac2_word));
             continue;
         }
+        if (t == f.javelin && it[0x2F] == 0x69) ++javelin_fixed;
         if (t == f.javelin && it[0x2F] == 0x90) {
+            CHECK(!fixed);
             CHECK(it[0x30] == 0x91 && (it[0x37] | it[0x38] << 8) == 0x93);  // (read across two rows)
             continue;
         }
@@ -2870,6 +2880,14 @@ static void test_treasure_pool()
         CHECK(it[0x32] >= 1 && it[0x32] <= 3);
     }
     CHECK(threes > 30 && scrolls > 1000 && misc > 200 && misc < 400);
+    CHECK(fixed ? (extra > 0 && wand1 > 0) : (extra == 0 && wand1 == 0 && javelin_fixed == 0));
+    rules::set_fixes_off(rules::FixSet{});
+}
+
+static void test_treasure_pool()
+{
+    treasure_pool_run(false);
+    treasure_pool_run(true);
 }
 
 // The scripts and the party: LOAD CHARACTER, the selected character's fields
@@ -2989,8 +3007,8 @@ static void test_pool_spell_fix()
         c[3 + i * 4] = static_cast<uint8_t>((0x9900 + first) >> 8);
     }
     for (int on = 0; on < 2; ++on) {
-        const uint64_t keep = rules::fixes_off();
-        rules::set_fixes_off(on ? keep & ~(1ull << rules::kFixPSpell) : keep | 1ull << rules::kFixPSpell);
+        const rules::FixSet keep = rules::fixes_off();
+        rules::set_fixes_off(rules::with_fix(keep, rules::kFixPSpell, on));
         static ecl::GameState gs;
         gs = ecl::GameState{};
         PartyHost host;
@@ -3005,6 +3023,104 @@ static void test_pool_spell_fix()
         vm->run(vm->entry(4));
         if (on) CHECK(vm->get(0x4D04) == 4 && vm->get(0x4D05) == 2);         // the fix: member 2, place 4
         else CHECK(vm->get(0x4D04) == 1 && vm->get(0x4D05) == 0);            // the original: place 1, the first
+        delete vm;
+        rules::set_fixes_off(keep);
+    }
+}
+
+// PoolRad's RANDOM 255 (Game Fix Script Dice): the original's range is a byte, so 0 - 254; the fix 0 - 255
+static void test_pool_rand_fix()
+{
+    const profile::Profile* pp = profile::find(games::Game::PoolOfRadiance, 65231, 68592);
+    CHECK(pp && pp->ecl_ops && pp->ecl_ops->pool_map);
+    if (!pp || !pp->ecl_ops) return;
+    static party::Party pa;
+    pa = party::Party{};
+    pa.count = 1;
+    pa.m[0].rec[0] = 1; pa.m[0].rec[1] = 'A'; pa.m[0].rec[0x196] = 1;
+    Bytes c;
+    for (int i = 0; i < 5; ++i) { c.push_back(0); op_addr(c, 0); }
+    const size_t first = c.size();
+    c.push_back(0x08); op_imm(c, 255); op_addr(c, 0x4D04);
+    c.push_back(0x00);
+    for (int i = 0; i < 5; ++i) {
+        c[1 + i * 4] = 1;
+        c[2 + i * 4] = static_cast<uint8_t>((0x9900 + first) & 0xFF);
+        c[3 + i * 4] = static_cast<uint8_t>((0x9900 + first) >> 8);
+    }
+    for (int on = 0; on < 2; ++on) {
+        const rules::FixSet keep = rules::fixes_off();
+        rules::set_fixes_off(rules::with_fix(keep, rules::kFixPRand, on));
+        static ecl::GameState gs;
+        gs = ecl::GameState{};
+        PartyHost host;
+        host.p = &pa;
+        memcpy(gs.code, c.data(), c.size());
+        gs.code_len = static_cast<uint32_t>(c.size());
+        static const char* const kWords[ecl::kScriptWords] = {"", "", "", "", "", ""};
+        ecl::Vm* vm = new ecl::Vm(gs, host, *pp->ecl_ops);
+        vm->set_party(&pa);
+        vm->set_words(kWords);
+        CHECK(vm->init_script());
+        int top = 0, zeros = 0;
+        for (int k = 0; k < 4000; ++k) {
+            vm->run(vm->entry(4));
+            const int v = vm->get(0x4D04);
+            CHECK(v >= 0 && v <= 255);
+            if (v > top) top = v;
+            zeros += v == 0;
+        }
+        CHECK(zeros > 0);
+        if (on) CHECK(top == 255);
+        else CHECK(top == 254);
+        delete vm;
+        rules::set_fixes_off(keep);
+    }
+}
+
+// PoolRad's DAMAGE without bit 7 (Game Fix Script Damage Flags): the original counts the flags byte as the
+// number of hits, each rolled to hit; the fix reads bit 6 as every member, bit 5 as no roll, the low five bits
+// the hits. DAMAGE 0x60 1 1 4 0 against AC 255: the original - 96 tries, none hit; the fix - all three take 5
+static void test_pool_damage_fix()
+{
+    const profile::Profile* pp = profile::find(games::Game::PoolOfRadiance, 65231, 68592);
+    CHECK(pp && pp->ecl_ops && pp->ecl_ops->pool_map);
+    if (!pp || !pp->ecl_ops) return;
+    Bytes c;
+    for (int i = 0; i < 5; ++i) { c.push_back(0); op_addr(c, 0); }
+    const size_t first = c.size();
+    c.push_back(0x2E); op_imm(c, 0x60); op_imm(c, 1); op_imm(c, 1); op_imm(c, 4); op_imm(c, 0);
+    c.push_back(0x00);
+    for (int i = 0; i < 5; ++i) {
+        c[1 + i * 4] = 1;
+        c[2 + i * 4] = static_cast<uint8_t>((0x9900 + first) & 0xFF);
+        c[3 + i * 4] = static_cast<uint8_t>((0x9900 + first) >> 8);
+    }
+    for (int on = 0; on < 2; ++on) {
+        static party::Party pa;
+        pa = party::Party{};
+        pa.count = 3;
+        for (int i = 0; i < 3; ++i) {
+            pa.m[i].rec[0] = 1; pa.m[i].rec[1] = static_cast<uint8_t>('A' + i);
+            pa.m[i].rec[0x196] = 1; pa.m[i].rec[0x1A4] = pa.m[i].rec[0x78] = 100;
+            pa.m[i].rec[0x19A] = 255;
+        }
+        const rules::FixSet keep = rules::fixes_off();
+        rules::set_fixes_off(rules::with_fix(keep, rules::kFixPDamage, on));
+        static ecl::GameState gs;
+        gs = ecl::GameState{};
+        PartyHost host;
+        host.p = &pa;
+        memcpy(gs.code, c.data(), c.size());
+        gs.code_len = static_cast<uint32_t>(c.size());
+        static const char* const kWords[ecl::kScriptWords] = {"", "", "", "", "", ""};
+        ecl::Vm* vm = new ecl::Vm(gs, host, *pp->ecl_ops);
+        vm->set_party(&pa);
+        vm->set_words(kWords);
+        CHECK(vm->init_script());
+        vm->run(vm->entry(4));
+        for (int k = 0; k < 40 && vm->in_damage(); ++k) vm->resume();      // (Pool: a line, then its hit)
+        for (int i = 0; i < 3; ++i) CHECK(pa.m[i].rec[0x1A4] == (on ? 95 : 100));
         delete vm;
         rules::set_fixes_off(keep);
     }
@@ -7391,6 +7507,27 @@ static void test_create()
         CHECK(m.rec[0xF8] == 1);
     }
 
+    // PoolRad's race adjustments (Game Fix Race Adjustments; poolrad-decomp ovl16:1236): the original never adds
+    // them; with the fix a halfling's Dex +1, Str -1 - the averages over many rolls
+    {
+        classes::Tables tp = t;
+        tp.lay.pool = true;
+        static party::Character h;
+        double sum[2][6] = {};
+        for (int on = 0; on < 2; ++on) {
+            rules::set_fixes_off(rules::with_fix(rules::FixSet{}, rules::kFixRaceAdj, on));
+            create::Dice dh(31);
+            for (int k = 0; k < 600; ++k) {
+                create::begin(h, tp, f, dh, 5, 0, create::Fighter, 0);
+                create::roll(h, tp, f, dh);
+                for (int i = 0; i < 6; ++i) sum[on][i] += h.stat(i);
+            }
+        }
+        rules::set_fixes_off(rules::FixSet{});
+        const double dex = (sum[1][3] - sum[0][3]) / 600, wis = (sum[1][2] - sum[0][2]) / 600;
+        CHECK(dex > 0.5 && dex < 1.5 && wis > -0.4 && wis < 0.4);
+    }
+
     // Human Change: a human fighter with Str 15+ may become a cleric or a
     // magic-user (the fixture's classes for humans; no 9+ minimums there)
     {
@@ -7565,12 +7702,25 @@ static void test_item_piles()
     // Sell: half the value; every pile / 20 (Curse's arrows' test never
     // holds - GAME.OVR 0x2984E)
     const rules::ItemFacts f{73, 28, {}};
+    rules::set_fixes_off(rules::with_fix(rules::FixSet{}, rules::kFixSellStack, false));
     CHECK(rules::sell_value(sword, f) == 150);
     CHECK(rules::sell_value(arrows, f) == 1);                     // 21 x (2 / 2) / 20
     uint8_t darts[items::kRecordSize];
     memcpy(darts, arrows, sizeof darts);
     darts[0x2E] = 9; darts[0x3A] = 100; darts[0x39] = 10;
     CHECK(rules::sell_value(darts, f) == 10 * 50 / 20);
+    uint8_t one[items::kRecordSize];
+    memcpy(one, arrows, sizeof one);
+    one[0x39] = 1; one[0x3A] = 40;
+    CHECK(rules::sell_value(one, f) == 20);                       // (a single arrow: the bundle's price)
+    // Selling a Stack (the fix): a pile its count times, arrows a twentieth at any count, within a word
+    rules::set_fixes_off(rules::FixSet{});
+    CHECK(rules::sell_value(sword, f) == 150);
+    CHECK(rules::sell_value(arrows, f) == 1);
+    CHECK(rules::sell_value(darts, f) == 10 * 50);
+    CHECK(rules::sell_value(one, f) == 1);
+    darts[0x39] = 200; darts[0x3A] = 0xFF; darts[0x3B] = 0x7F;
+    CHECK(rules::sell_value(darts, f) == 0xFFFF);
 }
 
 static void test_temple()
@@ -9194,6 +9344,21 @@ static void test_pool_monsters()
         CHECK(resisted == 50);
         m.mr_low = 1;
     }
+    // 15% against a 1st level caster: 15 - 50 a byte - always resisted in the original; the Magic Resistance
+    // fix keeps it to 0 - 100: never (poolrad-decomp ovl12:2915)
+    setup();
+    m.mr15 = 0x6A;
+    give(3, m.mr15);
+    for (int on = 0; on < 2; ++on) {
+        rules::set_fixes_off(rules::with_fix(rules::FixSet{}, rules::kFixMagicRes, on));
+        combat::Harm h;
+        h.level = 1;
+        int resisted = 0;
+        for (int k = 0; k < 50; ++k) resisted += combat::resists(b, 3, fx.charm, h, d);
+        CHECK(resisted == (on ? 0 : 50));
+        rules::set_fixes_off(rules::FixSet{});
+    }
+    m.mr15 = 0;
     // The dragon's fear each round: Hit Dice 0-3 paralysed for the fight,
     // 4-5 cursed, 6 and up nothing (no saves made here)
     setup();
@@ -9291,11 +9456,19 @@ static void test_pool_monsters()
         CHECK(plain > 900 && plain < 1100 && dwarf > plain + 40 && not_type < dwarf - 40);
         const int bugbear = rate(3, 0, [&]() { name(3, "BUGBEAR"); rec[3][0x11A] = 1; give(0, 0x30); });
         CHECK(bugbear < plain - 250);
+        rules::set_fixes_off(rules::with_fix(rules::FixSet{}, rules::kFixPGiants, false));
         const int ogre = rate(3, 0, [&]() {
             name(3, "OGRE"); rec[3][0x11A] = 1; rec[3][0xDE] = 2; give(0, 0x2F); b.f[0].target = 3; });
         const int ogre_no_target = rate(3, 0, [&]() {
             name(3, "OGRE"); rec[3][0x11A] = 1; rec[3][0xDE] = 2; give(0, 0x2F); b.f[0].target = -1; });
         CHECK(ogre < plain - 250 && ogre_no_target > plain - 120);
+        // (the fix: the attacker's own name - an ORC of size 2 fighting an OGRE not penalised, an OGRE always)
+        rules::set_fixes_off(rules::FixSet{});
+        const int ogre_fixed = rate(3, 0, [&]() {
+            name(3, "OGRE"); rec[3][0x11A] = 1; rec[3][0xDE] = 2; give(0, 0x2F); b.f[0].target = -1; });
+        const int orc_vs_ogre = rate(3, 0, [&]() {
+            name(3, "ORC"); rec[3][0x11A] = 1; rec[3][0xDE] = 2; give(0, 0x2F); b.f[0].target = 3; });
+        CHECK(ogre_fixed < plain - 250 && orc_vs_ogre > plain - 120);
         fx.race = {};
     }
     // The rot's months outside fights: Charisma 2 less (3 at least), a month
@@ -10620,7 +10793,9 @@ static void test_fix_switches()
         CHECK(f.help && strlen(f.help) > 20);
         CHECK(f.games != 0);
         for (int j = 0; j < k; ++j) CHECK(strcmp(f.name, rules::fix_info(j).name) != 0);
-        rules::set_fixes_off(1ull << k);
+        rules::FixSet one;
+        one.set(k, true);
+        rules::set_fixes_off(one);
         for (int j = 0; j < rules::kFixCount; ++j) CHECK(rules::fix(static_cast<rules::Fix>(j)) == (j != k));
         CHECK(!rules::all_fixes());
     }
@@ -11087,16 +11262,18 @@ int main()
 #ifdef CYD_TEST_HOOKS
     // (the toggle checks - tools/devkit/toggles_host.sh: FIXOFF / ADNDOFF / ENHOFF hex masks
     // hold those switches off whatever the tests set; the CHECKs that then fail are that switch's)
-    rules::test::off_fix = getenv("FIXOFF") ? strtoull(getenv("FIXOFF"), nullptr, 16) : 0;
+    rules::test::off_fix = rules::fix_mask(getenv("FIXOFF"));
     rules::test::off_adnd = static_cast<uint16_t>(getenv("ADNDOFF") ? strtoul(getenv("ADNDOFF"), nullptr, 16) : 0);
     rules::test::off_enh = static_cast<uint8_t>(getenv("ENHOFF") ? strtoul(getenv("ENHOFF"), nullptr, 16) : 0);
-    if (!rules::test::off_fix && !rules::test::off_adnd && !rules::test::off_enh)   // (it checks the switches themselves)
+    if (!rules::test::off_fix.any() && !rules::test::off_adnd && !rules::test::off_enh)   // (it checks the switches themselves)
 #endif
     test_fix_switches();
     test_bundles();
     test_levelbook();
     test_vace();
     test_pool_spell_fix();
+    test_pool_rand_fix();
+    test_pool_damage_fix();
     test_drained();
     test_rle_known_bytes();
     test_cluebook();

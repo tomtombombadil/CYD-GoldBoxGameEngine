@@ -43,7 +43,7 @@ Settings settings_load()
     if (magic == kMagic1 && n >= static_cast<int>(4 + kSize1)) {
         memcpy(&s, d + 4, kSize1);
         // (SET1's one Game Fixes switch off: every fix off now - each its own since v0.209.0)
-        if (s.comforts_off & kOffItemFixes) settings_set_fixes_off(s.fixes_off, ~0ull);
+        if (s.comforts_off & kOffItemFixes) settings_set_fixes_off(s, rules::FixSet::all());
         // (the bits of switches gone since: Tap to Stop Demo, Journal Pop-Up -
         // their places are Coin Exchange's and Flasks of Oil's now, both on)
         s.comforts_off &= static_cast<uint8_t>(~(kOffItemFixes | kOffDemoTap | kOffJournal));
@@ -63,6 +63,8 @@ Settings settings_load()
     if (s.original > 1) s.original = 1;
     // (an AD&D 1E Rule newer than the file - Faerie Fire, v0.275.0 - is off under Original Games, as every rule is)
     if (s.original) settings_set_rules_off(s, static_cast<uint16_t>(settings_rules_off(s) | rules::kAdndAll));
+    // (and a Game Fix newer than the file - past the 64th, v0.276.0 - too)
+    if (s.original) s.fixes_off2[0] = s.fixes_off2[1] = 0xFF;
     // (the switches gone with the menus of v0.209.0 - Tom: always on now -
     // never off, whatever an older file says)
     s.comforts_off2 &= static_cast<uint8_t>(~(kOff2Cheats | kOff2ReadTime));

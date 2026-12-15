@@ -416,15 +416,57 @@ enum Fix : uint8_t {
     kFixKBlink,         // Blink's Words: camp Blink says "is blinking" (Death Knights - the original's says nothing)
     kFixSPal15,         // Paladin's 15th Level: 2,450,001 experience, the 350,000 step (Secret's table: 2,460,001)
     kFixQPalSpells,     // Paladin's Spells Past 18th: 4th-level cleric spells 2 at 19th, 3 from 20th (the Dark Queen: 1)
+    // (Tom, 2026-12-14: PoolRad set against poolrad-decomp - its fixes of the original's mistakes our engine
+    // repeated; the decompiled program is SSI's: read, never copied)
+    kFixMagicRes,       // Magic Resistance: the chance kept to 0 - 100 (the originals' byte wraps: always resisted)
+    kFixPMirror,        // Mirror Image Blows: PoolRad's images take weapon blows too
+    kFixPGiants,        // Dwarves and Gnomes vs Giants: PoolRad's -4 by the attacker's own name
+    kFixTrainXp,        // Training's Experience: cut only after the Yes
+    kFixSheetMove,      // Haste and Slow on the Sheet: Haste doubles the movement shown, Slow halves it
+    kFixSellStack,      // Selling a Stack: its count times one's price; arrows / quarrels a twentieth each
+    kFixPTreasure,      // Random Treasure: PoolRad's wand d3, potion d10, the Javelin of Lightning, 48 / 49 a shield
+    kFixPExtraHeal,     // Extra Healing's Name: PoolRad's random one "Potion Extra Healing"
+    kFixPBracers,       // Bracers AC 2: PoolRad's shaman's pair +8
+    kFixPRand,          // Script Dice: PoolRad's RAND 255 rolls up to 255
+    kFixPDamage,        // Script Damage Flags: PoolRad's DAMAGE without bit 7 reads bits 6 / 5 as modes
     kFixCount
 };
-static_assert(kFixCount <= 64, "the fixes' bits");
+// The fixes switched off, a bit each (k: word k / 64, bit k % 64) - two words since the 65th fix (v0.276.0, Tom's
+// PoolRad fixes of 2026-12-14); the settings keep the first word where they always did, the second beside it
+struct FixSet {
+    uint64_t w[2] = {0, 0};
+    FixSet() = default;
+    // (a 64-bit mask - the first 64 fixes, as the settings and the tests had them - converts; the second word none)
+    FixSet(uint64_t lo) { w[0] = lo; }
+    bool operator==(const FixSet& o) const { return w[0] == o.w[0] && w[1] == o.w[1]; }
+    bool operator!=(const FixSet& o) const { return !(*this == o); }
+    // (a mask of the first 64 against the set: the second word kept as it is)
+    FixSet operator|(uint64_t m) const { FixSet s = *this; s.w[0] |= m; return s; }
+    FixSet operator&(uint64_t m) const { FixSet s = *this; s.w[0] &= m; return s; }
+    bool has(int k) const { return k >= 0 && k < 128 && (w[k >> 6] >> (k & 63) & 1); }
+    void set(int k, bool on)
+    {
+        if (k < 0 || k >= 128) return;
+        if (on) w[k >> 6] |= 1ull << (k & 63);
+        else w[k >> 6] &= ~(1ull << (k & 63));
+    }
+    void flip(int k) { set(k, !has(k)); }
+    bool any() const { return w[0] || w[1]; }
+    static FixSet all() { FixSet s; s.w[0] = s.w[1] = ~0ull; return s; }
+    static FixSet of(uint64_t lo, uint64_t hi = 0) { FixSet s; s.w[0] = lo; s.w[1] = hi; return s; }
+};
+// A hex mask of fixes switched off (the tests' FIXOFF: its last 16 digits the first word, the digits before them the
+// second; "all" every one; null none)
+FixSet fix_mask(const char* hex);
+// s with fix k on (its bit cleared) or off (set) - the tests' way to turn one switch
+inline FixSet with_fix(FixSet s, int k, bool on) { s.set(k, !on); return s; }
+static_assert(kFixCount <= 128, "the fixes' bits");
 // Every fix on (true) or off - the tests' and As Original's way; the
 // Settings' own choice: set_fixes_off
 void set_fixes(bool on);
 // The fixes switched off (bit k = Fix k); the rest on
-void set_fixes_off(uint64_t off);
-uint64_t fixes_off();
+void set_fixes_off(const FixSet& off);
+FixSet fixes_off();
 bool fix(Fix f);
 // What the Settings show of a fix: its key's words, the games it touches
 // (bit = games::Game), what it does
@@ -493,7 +535,7 @@ bool all_fixes();
 // switches were asked since the masks were last cleared, and switches held off
 // whatever set_* says
 namespace test {
-extern uint64_t seen_fix, off_fix;
+extern FixSet seen_fix, off_fix;
 extern uint16_t seen_adnd, off_adnd;
 extern uint8_t seen_enh, off_enh;
 }

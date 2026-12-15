@@ -298,7 +298,7 @@ void thief_fix()
                 a.rec[0x109 + classes::Thief] = static_cast<uint8_t>(L);
                 blv::set_stat(a, 3, dex);
                 party::Character b = a;
-                const uint64_t keep = rules::fixes_off();
+                const rules::FixSet keep = rules::fixes_off();
                 rules::set_fixes_off(keep & ~(1ull << rules::kFixThief));
                 classes::thief_skills(a, blv::m->tables);
                 rules::set_fixes_off(keep | 1ull << rules::kFixThief);
@@ -331,14 +331,14 @@ void npc_share()
     int left[2];
     static party::Character keep;
     keep = pt->m[0];
-    const uint64_t k = rules::fixes_off();
+    const rules::FixSet k = rules::fixes_off();
     for (int on = 0; on < 2; ++on) {
         pt->m[0].rec[0xF7] = 0x80 | 50;
         pt->m[0].rec[0xF8] = 1;
         for (int i = 0; i < pt->count; ++i) pt->m[i].rec[0x195] = party::Okay;
         ground->clear();
         ground->money[3] = 1000 * pt->count;
-        rules::set_fixes_off(on ? k & ~(1ull << rules::kFixPShare) : k | 1ull << rules::kFixPShare);
+        rules::set_fixes_off(rules::with_fix(k, rules::kFixPShare, on));
         npc_share_page(C);
         left[on] = ground->money[3];
     }
@@ -359,8 +359,8 @@ void loaded_area()
     int got[2];
     for (int on = 0; on < 2; ++on) {
         if (!boot()) return;
-        const uint64_t k = rules::fixes_off();
-        rules::set_fixes_off(on ? k & ~(1ull << rules::kFixPLoad) : k | 1ull << rules::kFixPLoad);
+        const rules::FixSet k = rules::fixes_off();
+        rules::set_fixes_off(rules::with_fix(k, rules::kFixPLoad, on));
         vm->set(0x4C1E, 77);
         if (!save_game_now('J')) {
             expect(P, "X4 Loaded Game's Area: a save", false);
@@ -387,7 +387,7 @@ void loaded_area()
 // the remaining games' "it takes effect here" check.
 template <typename F> void fix_both(uint64_t bit, F&& f)
 {
-    const uint64_t k = rules::fixes_off();
+    const rules::FixSet k = rules::fixes_off();
     rules::set_fixes_off(k | bit); f(false);
     rules::set_fixes_off(k & ~bit); f(true);
     rules::set_fixes_off(k);
@@ -780,7 +780,7 @@ void flame_tongue()
     uint8_t sw[items::kRecordSize] = {};
     sw[0x2E] = ff.type; sw[0x2F] = ff.word; sw[0x30] = ff.plus_word; sw[0x31] = ff.type; sw[0x32] = ff.plus;
     sw[0x3D] = ff.spell;
-    const uint64_t keep_fix = rules::fixes_off();
+    const rules::FixSet keep_fix = rules::fixes_off();
     const uint16_t keep_adnd = rules::adnd_bits();
     const uint8_t keep_enh = static_cast<uint8_t>((rules::enh(rules::kEnhCoins) ? rules::kEnhCoins : 0) | (rules::enh(rules::kEnhOil) ? rules::kEnhOil : 0));
     const Options keep_o = opts;

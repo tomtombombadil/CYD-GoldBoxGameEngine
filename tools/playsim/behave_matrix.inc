@@ -445,7 +445,7 @@ void held_step()
         return;
     }
     int x_after[2];
-    const uint64_t keep = rules::fixes_off();
+    const rules::FixSet keep = rules::fixes_off();
     // (three goes - the first only settles the field: the squares an earlier
     // check left taken show as taken on its first step)
     for (int go = 0; go < 3; ++go) {
@@ -457,7 +457,7 @@ void held_step()
         put(A, 0, 10, 10);
         put(B, 1, 12, 10);                  // (not next to it: any blow on the held is a cruel one - no step either way)
         add_aff(A, held);
-        rules::set_fixes_off(on ? keep & ~(1ull << rules::kFixHeld) : keep | 1ull << rules::kFixHeld);
+        rules::set_fixes_off(rules::with_fix(keep, rules::kFixHeld, on));
         dice(2);                            // (the free attack misses)
         play::fg->cur = A;
         if (getenv("HELDDBG")) {
@@ -490,11 +490,11 @@ void harm_fix()
         return;
     }
     int hp[2];
-    const uint64_t keep = rules::fixes_off();
+    const rules::FixSet keep = rules::fixes_off();
     for (int on = 0; on < 2; ++on) {
         put(A, 0, 10, 10);
         put(B, 1, 11, 10, 2);
-        rules::set_fixes_off(on ? keep & ~(1ull << rules::kFixHarm) : keep | 1ull << rules::kFixHarm);
+        rules::set_fixes_off(rules::with_fix(keep, rules::kFixHarm, on));
         create::g_die_hook = [](int n) { return n == 20 ? 0 : n - 1; };      // (saves failed, the 1d4 at 4)
         combat::SpellLine lines[8];
         const int tg[1] = {B};
@@ -520,13 +520,13 @@ void cleric_xp()
     }
     uint32_t got[2];
     int share = 0;
-    const uint64_t keep = rules::fixes_off();
+    const rules::FixSet keep = rules::fixes_off();
     for (int on = 0; on < 2; ++on) {
         put(A, 0, 10, 10);
         F(A).rec[0x75] = 0;
         F(A).rec[0x15] = static_cast<uint8_t>(b.fx->cleric_xp_wis);
         for (int k = 0; k < 4; ++k) F(A).rec[0x127 + k] = 0;
-        rules::set_fixes_off(on ? keep & ~(1ull << rules::kFixClericXp) : keep | 1ull << rules::kFixClericXp);
+        rules::set_fixes_off(rules::with_fix(keep, rules::kFixClericXp, on));
         share = combat::award(b, 1000, true);
         got[on] = F(A).rec[0x127] | F(A).rec[0x128] << 8;
     }
@@ -554,12 +554,12 @@ void stirge()
     if (!gw.ways || !gw.stirge || !gw.sucking) return (void)printf("  (matrix: Stirge - none in this game)\n");
     int mins[2] = {-1, -1};
     bool held[2];
-    const uint64_t keep = rules::fixes_off();
+    const rules::FixSet keep = rules::fixes_off();
     for (int on = 0; on < 2; ++on) {
         put(B, 1, 11, 10);
         put(A, 0, 10, 10);
         add_aff(B, gw.stirge);
-        rules::set_fixes_off(on ? keep & ~(1ull << rules::kFixGHolds) : keep | 1ull << rules::kFixGHolds);
+        rules::set_fixes_off(rules::with_fix(keep, rules::kFixGHolds, on));
         create::g_die_hook = [](int n) { return n == 20 ? 19 : 0; };
         play::fg->cur = B;
         combat::attack(play::fg->b, B, A, play::names, play::rng);
@@ -786,12 +786,12 @@ void heal_feeble()
         if (play::d->prof->fight.spells[i].does == combat::SpellDoes::FullHeal) fs = &play::d->prof->fight.spells[i];
     if (!fs) return (void)printf("  (matrix: Heal Cures Feeblemind - no Heal)\n");
     bool kept[2];
-    const uint64_t keep = rules::fixes_off();
+    const rules::FixSet keep = rules::fixes_off();
     for (int on = 0; on < 2; ++on) {
         put(A, 0, 10, 10);
         put(B, 0, 11, 10);
         add_aff(B, fx.heal_feeble2);
-        rules::set_fixes_off(on ? keep & ~(1ull << rules::kFixKHeal) : keep | 1ull << rules::kFixKHeal);
+        rules::set_fixes_off(rules::with_fix(keep, rules::kFixKHeal, on));
         dice(20);
         combat::SpellLine lines[8];
         const int tg[1] = {B};
@@ -823,7 +823,7 @@ void summon_room()
     for (int y = 0; y < 5; ++y)
         for (int x = 0; x < 7; ++x) keep_ground[y][x] = b.ground[8 + y][7 + x];
     int got[2][2];
-    const uint64_t keep = rules::fixes_off();
+    const rules::FixSet keep = rules::fixes_off();
     for (int on = 0; on < 2; ++on) {
         const int n0 = b.n;
         for (int i = 0; i < b.n; ++i)
@@ -835,7 +835,7 @@ void summon_room()
         for (int k = play::ml->reserve_from; k < play::ml->n; ++k) play::ml->m[k].set(0x195, 9);
         m.set(0xDE, 2);
         combat::occupancy(b);
-        rules::set_fixes_off(on ? keep & ~(1ull << rules::kFixSummon) : keep | 1ull << rules::kFixSummon);
+        rules::set_fixes_off(rules::with_fix(keep, rules::kFixSummon, on));
         play::summon(A, *fs);
         got[on][0] = b.n > n0 ? b.f[b.n - 1].x : -1;
         got[on][1] = b.n > n0 ? b.f[b.n - 1].y : -1;
@@ -886,9 +886,9 @@ void bolt_len()
     b.indoors = true;
     combat::occupancy(b);
     int nh[2], end[2], ns[2];
-    const uint64_t keep = rules::fixes_off();
+    const rules::FixSet keep = rules::fixes_off();
     for (int on = 0; on < 2; ++on) {
-        rules::set_fixes_off(on ? keep & ~(1ull << rules::kFixBolt) : keep | 1ull << rules::kFixBolt);
+        rules::set_fixes_off(rules::with_fix(keep, rules::kFixBolt, on));
         int hits[16], n = 0;
         combat::BoltSeg sg[16];
         nh[on] = combat::bolt_path(b, t, A, 13, 10, 7, true, hits, 16, sg, &n, 16);

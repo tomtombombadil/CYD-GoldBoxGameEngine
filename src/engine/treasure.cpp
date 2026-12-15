@@ -1,4 +1,5 @@
 #include "treasure.h"
+#include "rules.h"
 
 #include <cstring>
 
@@ -63,11 +64,21 @@ void create(uint8_t* r, int type, const Facts& f, const Rows& rows, create::Dice
         for (int k = 0; k < f.n_picks; ++k) {
             const Facts::Pick& p = f.picks[k];
             if (p.type != type) continue;
-            const int i = p.sides ? d.roll(p.sides, 1) + p.add - 1 : 0;
+            // (PoolRad's ovl21:1753 / 17A6, poolrad-decomp: the wand's d3 + 1 - its first row, the Wand of
+            // Lightning, never, a 4 none -, the potion's d11 - 11 none; with the Random Treasure fix d3 / d10,
+            // the die rolled as often)
+            const bool fixed = p.fix_sides && rules::fix(rules::kFixPTreasure);
+            const int i = p.sides ? d.roll(fixed ? p.fix_sides : p.sides, 1) + (fixed ? p.fix_add : p.add) - 1 : 0;
             const int start = i >= 0 && i < 11 ? p.start[i] : 0;
             if (start && start + 7 < kRowWords) {
                 from_row(r, &rows.w[start]);
                 if (start == f.plus2_start) r[0x32] = r[0x33] = 2;
+                // (the Extra Healing potion's row names it "Potion of Extra" - its words Extra, of, Potion; with
+                // the Extra Healing's Name fix "Potion Extra Healing", as the placed ones read)
+                if (f.extra_heal_start && start == f.extra_heal_start && rules::fix(rules::kFixPExtraHeal)) {
+                    r[0x2F] = f.extra_heal_words[0];
+                    r[0x30] = f.extra_heal_words[1];
+                }
             }
             return;
         }
@@ -123,7 +134,11 @@ void create(uint8_t* r, int type, const Facts& f, const Rows& rows, create::Dice
     set16(r, 0x3A, plus * f.value.of(type));
     // A javelin of lightning (Pool's first word 0x90 isn't a row's start:
     // the original reads across two rows)
-    if (type == f.javelin && d.roll(5, 1) == 5) from_row(r, f.javelin_start ? &rows.w[f.javelin_start] : rows.row(6));
+    // (with the Random Treasure fix PoolRad's row of the Javelin of Lightning, 0x69 - poolrad-decomp ovl21:10D5)
+    if (type == f.javelin && d.roll(5, 1) == 5) {
+        const int js = f.javelin_fix_start && rules::fix(rules::kFixPTreasure) ? f.javelin_fix_start : f.javelin_start;
+        from_row(r, js ? &rows.w[js] : rows.row(6));
+    }
 }
 
 int secret_roll(const SecretFacts& s, int t, create::Dice& d)
@@ -258,8 +273,8 @@ void make(uint8_t* rec, const Facts& f, const Rows& rows, create::Dice& d, uint8
             type = f.ring;
         } else if (j >= 98) {
             type = f.bracers;
-        } else if (j != f.heavy_crossbow && f.keep_type && last && *last) {
-            type = *last;                          // (Pool's 48 / 49: its type left as it was)
+        } else if (j != f.heavy_crossbow && f.keep_type && last && *last && !rules::fix(rules::kFixPTreasure)) {
+            type = *last;                          // (Pool's 48 / 49: its type left as it was; the fix: a shield, as Curse)
         } else {
             type = f.shield;                       // 48, 49, and the heavy crossbow
         }

@@ -574,6 +574,9 @@ int  pm_lines = 0;
 bool pm_picking = false;          // Darkness's Drop: "Pick Character Select" on the party menu
 char pm_pick_for = 0;               // Gateway: the function a member is being picked for ('P': who pays)
 int  train_payer = -1, train_who = -1;      // Gateway: who pays for the training, the trainee
+// (the Training's Experience fix: the cut kept until the Yes - Tom, 2026-12-14)
+uint32_t train_keep = 0;
+bool     train_keep_pending = false;
 bool pm_picked = false;             // ... picked: the function goes on
 int  pm_sel = 0;              // the party menu line the cursor keys highlight
 bool keys_used = false;       // a cursor key was used: highlights where the games had none (the party menu)
@@ -3858,6 +3861,16 @@ void view_keys(const party::Character& ch, char* keys, size_t cap)
 
 void draw_character_gateway(pic::Canvas& c, const party::Character& ch);
 
+// The sheet's movement: the originals double it for 0x2A (Slow) and halve it for 0x27 (Haste) - the wrong way
+// round (PoolRad's ovl19:0608, poolrad-decomp; every DAX game's sheet here does the same); with the Haste and Slow
+// on the Sheet fix Haste doubles and Slow halves, as the fight does (Tom, 2026-12-14)
+void sheet_move(const party::Character& ch, int& mv)
+{
+    const bool fixed = rules::fix(rules::kFixSheetMove);
+    if (ch.has_affect(fixed ? 0x27 : 0x2A)) mv *= 2;
+    if (ch.has_affect(fixed ? 0x2A : 0x27)) mv /= 2;
+}
+
 void draw_character(pic::Canvas& c)
 {
     const party::Character* ch = new_char ? new_char : pt->sel();
@@ -3951,8 +3964,7 @@ void draw_character(pic::Canvas& c)
     snprintf(t, sizeof t, "%d", ch->encumbrance());
     put(c, t, 34, 17, 10);
     int mv = ch->movement();
-    if (ch->has_affect(0x2A)) mv *= 2;          // slow
-    if (ch->has_affect(0x27)) mv /= 2;          // haste
+    sheet_move(*ch, mv);
     put(c, d->v_move, 25, 18, 15);
     snprintf(t, sizeof t, "%d", mv);
     put(c, t, 34, 18, 10);
@@ -4108,8 +4120,7 @@ void draw_character_secret(pic::Canvas& c, const party::Character& ch)
     snprintf(t, sizeof t, "%d", ch.encumbrance());
     right(t, 37, 17, 10);
     int mv = ch.movement();
-    if (ch.has_affect(0x2A)) mv *= 2;          // slow
-    if (ch.has_affect(0x27)) mv /= 2;          // haste
+    sheet_move(ch, mv);
     put(c, d->v_move, 20, 18, 15);
     snprintf(t, sizeof t, "%d", mv);
     right(t, 37, 18, 10);
@@ -4236,8 +4247,7 @@ void draw_character_gateway(pic::Canvas& c, const party::Character& ch)
     snprintf(t, sizeof t, "%d", ch.encumbrance());
     right(t, 37, 17, 10);
     int mv = ch.movement();
-    if (ch.has_affect(0x2A)) mv *= 2;          // slow
-    if (ch.has_affect(0x27)) mv /= 2;          // haste
+    sheet_move(ch, mv);
     put(c, d->v_move, 20, 18, 15);
     snprintf(t, sizeof t, "%d", mv);
     right(t, 37, 18, 10);
@@ -13975,6 +13985,7 @@ void end_training()
     trainer = nullptr;
     train_mask = 0;
     train_pt = 0;
+    train_keep_pending = false;         // (a No, a refusal: the experience as it was)
 }
 
 void train_note(int word, pic::Canvas& c)
@@ -14040,7 +14051,12 @@ void train_character(pic::Canvas& c)
     // the original, before it looks at the hall and the answer
     uint32_t keep = 0;
     const int pick = create::train_pick(ch, t, &keep);
-    for (int i = 0; i < 4; ++i) ch.rec[0x127 + i] = static_cast<uint8_t>(keep >> (8 * i));
+    // (PoolRad's ovl16:2C9D, poolrad-decomp: the cut before the hall's refusals and the "Do you wish to train?",
+    // so a No or the wrong hall still cost it; with the Training's Experience fix it waits for the Yes)
+    train_keep_pending = rules::fix(rules::kFixTrainXp);
+    train_keep = keep;
+    if (!train_keep_pending)
+        for (int i = 0; i < 4; ++i) ch.rec[0x127 + i] = static_cast<uint8_t>(keep >> (8 * i));
     if (!(has & here)) {
         end_training();
         train_note(profile::kTrainClass, c);
@@ -14149,6 +14165,9 @@ bool train_go(char k, pic::Canvas& c)
 {
     party::Character* ch = pt->sel();
     if (k == 'Y' && ch && trainer && train_mask) {
+        if (train_keep_pending)
+            for (int i = 0; i < 4; ++i) ch->rec[0x127 + i] = static_cast<uint8_t>(train_keep >> (8 * i));
+        train_keep_pending = false;
         if (train_pt && !train_free()) {
             party::Character& payer = train_payer >= 0 && train_payer < pt->count ? pt->m[train_payer] : *ch;
             add_coins(payer, 4, -train_pt);
@@ -15243,7 +15262,7 @@ __attribute__((noinline)) void load_party_text(dax::ByteSource& exe, const exepa
         rules::set_berserk_fx(pi.berserk);
         rules::set_no_heal(d->prof->fight.facts.q.no_heal);
         items::set_passive(pi.passive);
-        rules::set_fixes_off(CYD_ITEM_FIXES && opts.item_fixes ? opts.fixes_off : ~0ull);
+        rules::set_fixes_off(CYD_ITEM_FIXES && opts.item_fixes ? opts.fixes_off : rules::FixSet::all());
         bundle::clear();
         apply_enh();
         items::set_flame_fix(&pi.flame, CYD_ADND_RULES && (opts.adnd & rules::kAdndItems));
@@ -20800,7 +20819,7 @@ void set_options(const Options& o)
     if (!d) return;
     // The items the originals got wrong: as now wanted, the party's too (mid-game)
     items::set_flame_fix(&d->prof->items.flame, CYD_ADND_RULES && (opts.adnd & rules::kAdndItems));
-    rules::set_fixes_off(CYD_ITEM_FIXES && opts.item_fixes ? opts.fixes_off : ~0ull);
+    rules::set_fixes_off(CYD_ITEM_FIXES && opts.item_fixes ? opts.fixes_off : rules::FixSet::all());
     apply_enh();
     static uint16_t adnd_was = 0xFFFF;
     const uint16_t adnd_now = CYD_ADND_RULES ? opts.adnd : 0;

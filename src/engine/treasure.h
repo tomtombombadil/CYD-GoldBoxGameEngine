@@ -57,11 +57,17 @@ struct Facts {
     struct Pick {
         uint8_t type, sides, add;
         uint8_t start[11];
+        // (the Random Treasure fix: this die instead - fix_sides 0: as it is - Tom, 2026-12-14)
+        uint8_t fix_sides = 0, fix_add = 0;
     };
     const Pick* picks;
     uint8_t     n_picks;
     uint8_t     javelin_start;              // the javelin of lightning's first word (0: Curse's row 6)
     uint8_t     plus2_start;                // the row made +2 (Pool's 0x61)
+    // (PoolRad's fixes, Tom 2026-12-14 - poolrad-decomp ovl21: the Random Treasure fix's javelin row, the Extra
+    // Healing's Name fix's row and its two name words)
+    uint8_t     javelin_fix_start = 0;
+    uint8_t     extra_heal_start = 0, extra_heal_words[2] = {0, 0};
     // Secret of the Silver Blades makes its items another way (below; null: the above)
     const struct SecretFacts* secret = nullptr;
 };

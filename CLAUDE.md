@@ -516,6 +516,16 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   touches, help). Engine code never asks "the fixes" as one: a new fix gets
   its own `Fix` (and table row), a new 1E rule its own bit. Tests: 
   `rules::set_all(bool)` (all fixes and rules) / `rules::all_fixes()`.
+  **The fixes are a `rules::FixSet`** (two 64-bit words - v0.276.0 passed 64 fixes): `set_fixes_off(FixSet)`,
+  `fixes_off()`, `with_fix(set, k, on)`; a plain 64-bit mask converts (the first 64). Boards: fixes_off's 8 bytes
+  and fixes_off2's 2 in the settings record (`settings_fixes_off` / `settings_set_fixes_off`); PM's settings.cfg
+  `fixes_off` / `fixes_off2`. Original Games turns every one off - a fix newer than a settings file too.
+  **"As Original" goes back only to what we deliberately copied** (Tom, 2026-12-14: "let's not write code to break
+  things we already deliberately fixed. I'm not a purist for the original if the original was broken"): an
+  original's mistake the engine never had gets no switch.
+- **poolrad-decomp** (github.com/episcopus/poolrad-decomp; Tom, 2026-12-14): a reference only - its licence covers
+  the project's tools and C host; the decompiled program (`src/`, `c/game/`) is SSI's: read it, never copy its
+  code or tables into any of our repos.
 - Clear font (Tom, 2026-10-11, v0.73.0): the engine's OWN 8x8 font
   (`tools/fonts/clear8.txt` -> `make_font.py` -> `engine/font_clear.cpp`),
   bold upright capitals + real lower case, a comfort (`CYD_CLEAR_FONT`,

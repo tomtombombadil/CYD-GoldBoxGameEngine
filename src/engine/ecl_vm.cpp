@@ -1969,7 +1969,9 @@ Stop Vm::step()
     case 0x08: {                                // RANDOM: 0 .. v inclusive
         if (!need(2)) return Stop::Error;
         int max = value(o[0]) & 0xFF;
-        if (max < 0xFF) ++max;
+        // (PoolRad's range a byte: RAND 255 rolls 0 - 254; with the Script Dice fix 0 - 255 - poolrad-decomp
+        // ovl03:024D, Tom 2026-12-14)
+        if (max < 0xFF || (set_.pool_map && rules::fix(rules::kFixPRand))) ++max;
         set(o[1].word(), static_cast<uint16_t>(max ? rnd(static_cast<uint32_t>(max)) : 0));
         return Stop::Running;
     }
@@ -2555,6 +2557,29 @@ Stop Vm::step()
             }
         } else if (on_selected) {
             if (party_->selected >= 0 && party_->selected < count) hurt(party_->selected, dmg & 0xFF);
+        } else if (set_.pool_map && rules::fix(rules::kFixPDamage)) {
+            // (PoolRad, bit 7 clear: the original counts every bit as a hit - 0x40 is 64 hits -; with the Script
+            // Damage Flags fix the low five bits the hits, bit 6 each member one, bit 5 no roll to hit - as the
+            // saving-throw mode reads them: poolrad-decomp ovl03:2775, Tom 2026-12-14; no shipped script's DAMAGE
+            // has them)
+            auto beats = [&](int i) {
+                const party::Character& c = party_->m[i];
+                int r = roll(20, 1);
+                if (r == 20) r = 100;
+                return r > 1 && r + t > c.rec[0x19A];
+            };
+            if (f & 0x40) {
+                for (int i = 0; i < count; ++i) {
+                    if ((f & 0x20) || beats(i)) hurt(i, dmg & 0xFF);
+                    dmg = roll(sd, n) + p;
+                }
+            } else {
+                for (int k = 0; k < (f & 0x1F); ++k) {
+                    const int i = roll(count, 1) - 1;
+                    if ((f & 0x20) || beats(i)) hurt(i, dmg & 0xFF);
+                    dmg = roll(sd, n) + p;
+                }
+            }
         } else {
             for (int k = 0; k < f; ++k) {
                 const int i = roll(count, 1) - 1;

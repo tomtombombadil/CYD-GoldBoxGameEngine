@@ -206,7 +206,16 @@ int read_monster_items(const char* file, int block, uint8_t* out, int cap)
 {
     if (!darkness_files() || dkk()) {          // (Death Knights: 63-byte items, as Curse's)
         const int n = read_block(file, block, out, cap * static_cast<int>(items::kRecordSize));
-        return n > 0 ? n / static_cast<int>(items::kRecordSize) : 0;
+        const int k = n > 0 ? n / static_cast<int>(items::kRecordSize) : 0;
+        // (PoolRad: the shaman's Bracers AC 2 - MON7ITM.DAX block 43 - carry +6, AC 4's; with the Bracers AC 2 fix a
+        // pair named "AC 2" (type 0x4D, word 0xDC) gets its +8 as it loads - poolrad-decomp ovl17, Tom 2026-12-14;
+        // the files as they are, a pair already carried keeps its +6)
+        if (pool_files() && rules::fix(rules::kFixPBracers))
+            for (int i = 0; i < k; ++i) {
+                uint8_t* it = out + i * items::kRecordSize;
+                if (it[0x2E] == 0x4D && it[0x30] == 0xDC) it[0x32] = 8;
+            }
+        return k;
     }
     constexpr int kRow = 17;
     uint8_t* rows = static_cast<uint8_t*>(malloc(static_cast<size_t>(cap) * kRow));

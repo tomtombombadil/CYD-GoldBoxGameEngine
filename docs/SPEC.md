@@ -3502,6 +3502,18 @@ a PC, PortMaster handhelds):
 
 ## 12. Where the engine differs from the original games (Tom, 2026-10-10: keep this list up to date)
 
+- **PoolRad's mistakes from poolrad-decomp (v0.276.0)** - each a Game Fix, on by default, As Original: the
+  original's: Race Adjustments (PoolRad's races' own, never added by its program - it tests the race menu's loop
+  variable), Magic Resistance (the level's sum a byte: a low caster against 15% always resisted), Mirror Image
+  Blows (PoolRad's images take spells only), Giants vs Dwarves, Gnomes (the -4 tests the defender's target's name),
+  Training's Experience (cut before the hall's checks and the Yes), Haste / Slow on the Sheet (shown the wrong way
+  round), Selling a Stack (every pile a twentieth; single arrows the bundle's price), Random Treasure (the wand's
+  d3 + 1, the potion's d11 - blanks -, the javelin's straddling row, a second 48 / 49 the last type), Extra
+  Healing's Name, Bracers AC 2 (the data's AC 4), Script Dice (RAND 255 0 - 254), Script Damage Flags (DAMAGE
+  without bit 7: the flags byte counted as hits). The engine's twelve places where it never copied the original
+  (Dispel Magic every target, the diagonal step's cost, scribing, Appraise, coin room, traded coins' weight, ROB,
+  Bash at 19+, Quick with darts, the location line, a magic-user with nothing to learn) have no switch.
+
 - **The Dark Queen's place box in a city (Tom, 2026-11-29)**: the original
   shows only the time there; the engine shows the square and the time as
   every other game does ("x,y N 00:00") - kept.

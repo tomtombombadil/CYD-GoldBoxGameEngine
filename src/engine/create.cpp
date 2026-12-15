@@ -1151,6 +1151,20 @@ void roll(party::Character& c, const classes::Tables& t, const Facts& f, Dice& d
             default: return 0;
             }
         }
+        if (t.lay.pool) {
+            // PoolRad's (poolrad-decomp ovl16:1236): the roll's changes for dwarves Con +1 Cha -1, elves Dex +1
+            // Con -1, halflings Str -1 Dex +1, half-orcs Str +1 Con +1 Cha -2 - but it tests the race menu's loop
+            // variable, 7 after the loop, so the original never adds them; with the Race Adjustments fix the race
+            // picked (Tom, 2026-12-14)
+            if (!rules::fix(rules::kFixRaceAdj)) return 0;
+            switch (race) {
+            case 1: return i == 4 ? 1 : i == 5 ? -1 : 0;
+            case 2: return i == 3 ? 1 : i == 4 ? -1 : 0;
+            case 5: return i == 0 ? -1 : i == 3 ? 1 : 0;
+            case 6: return i == 0 ? 1 : i == 4 ? 1 : i == 5 ? -2 : 0;
+            default: return 0;
+            }
+        }
         if (!t.lay.secret) return 0;
         // (Darkness's program tests the race list's last line - human - not
         // the race picked (GAME.OVR 0x15449: [bp-0x17]), so it never adds
