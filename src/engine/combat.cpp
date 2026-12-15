@@ -1237,10 +1237,17 @@ static bool has_word(const uint8_t* it, uint8_t w)
 
 static void lose_image(Battle& b, Fighter& f, int k)
 {
-    if (b.fx && (b.fx->secret || b.fx->gw.mirror)) {
-        const int images = (f.aff[k][3] >> 4) - 1;
+    // The count in the high bits (Secret's, Darkness's, Treasures', Gateway's, the Dark Queen's - DQK.EXE 0x4E498);
+    // Curse's, Champions' and Death Knights' handlers take one off the whole byte (Curse GAME.OVR 0x1067F,
+    // Champions 0x11674, Death Knights 0x1C551) - the caster's level beside the count, not an image - unless the
+    // Mirror Image's Count fix (found 2026-12-15); PoolRad's byte is the count alone
+    const bool counted = b.fx && !b.fx->mirror_plain &&
+                         (b.fx->secret || b.fx->gw.mirror || b.fx->mirror_shift != 4 || rules::fix(rules::kFixMirrorCount));
+    if (counted) {
+        const int sh = b.fx->mirror_shift;
+        const int images = (f.aff[k][3] >> sh) - 1;
         if (images <= 0) drop_aff(f, k);
-        else f.aff[k][3] = static_cast<uint8_t>(images << 4 | (f.aff[k][3] & 0x0F));
+        else f.aff[k][3] = static_cast<uint8_t>(images << sh | (f.aff[k][3] & ((1 << sh) - 1)));
         return;
     }
     if (--f.aff[k][3] == 0) drop_aff(f, k);
@@ -3245,12 +3252,12 @@ Attack attack(Battle& b, int a, int c, const items::Names* names, create::Dice& 
                 // (PoolRad's and Curse's handlers take a hit only while a spell is cast - ovl12:09C0, poolrad-decomp;
                 // Curse GAME.OVR 0x10643 -, so their images never stop a blow; with the Mirror Image Blows fix a blow
                 // too, d(images + 1) over 1, as Champions' and Death Knights' always - Tom, 2026-12-14 / 15)
-                // (the Dark Queen's not read: as before, spells only)
-                const bool spells_only = !b.fx->secret && !gw.mirror && !b.fx->mirror_blows && !b.fx->q.tick_at_start;
+                // (the Dark Queen's: blows too - DQK.EXE 0x4E410, in its blow event 5; mirror_blows)
+                const bool spells_only = !b.fx->secret && !gw.mirror && !b.fx->mirror_blows;
                 const bool pool_mirror = spells_only && rules::fix(rules::kFixPMirror);
                 if ((b.fx->secret || gw.mirror || b.fx->mirror_blows || pool_mirror) && b.fx->mirror) {
                     const int mi = find_aff(tg, b.fx->mirror);
-                    const int images = mi < 0 ? 0 : b.fx->mirror_plain ? tg.aff[mi][3] : tg.aff[mi][3] >> 4;
+                    const int images = mi < 0 ? 0 : b.fx->mirror_plain ? tg.aff[mi][3] : tg.aff[mi][3] >> b.fx->mirror_shift;
                     if (mi >= 0 && d.roll(images + 1, 1) > 1) {
                         lose_image(b, tg, mi);
                         out.image[out.n] = true;
@@ -3735,8 +3742,11 @@ bool resists(Battle& b, int c, int effect, const Harm& h, create::Dice& d)
         return d.roll(100, 1) <= v;
     };
     if (chance(m.mr50, 50) || chance(m.mr15, 15)) return true;
-    // Secret's: the record's own magic resistance (GAME.OVR 0x35FCA)
-    if (magic && f.magic_res && d.roll(100, 1) <= mr_sum(f.magic_res + (11 - h.level) * 5)) return true;
+    // The record's own magic resistance (Secret GAME.OVR 0x35FCA and the later games' - Facts::rec_mr; Treasures'
+    // never stops its caster's own spell, 0x3B5C8)
+    if (magic && f.magic_res && !(fx.rec_mr == 4 && c == h.caster) &&
+        d.roll(100, 1) <= mr_sum(f.magic_res + (11 - h.level) * 5))
+        return true;
     const bool sleep_charm = effect > 0 && ((m.sleep && effect == m.sleep) || (fx.charm && effect == fx.charm));
     const bool paralysis = effect > 0 && m.paralyzed && effect == m.paralyzed;
     if (hasx(f, m.elf_sleep) && sleep_charm && d.roll(100, 1) <= 90) return true;
@@ -3806,7 +3816,7 @@ int harm(Battle& b, int c, int amount, const Harm& h, create::Dice& d, bool* dow
         // (d(images + 1) over 1) - the effect's whole data byte counts down,
         // gone at 0 (the original's; weapons never meet the images)
         const int mi = b.fx->mirror && h.spell > 0 && h.single && (!b.fx->gw.mirror || h.hostile) ? find_aff(f, b.fx->mirror) : -1;
-        const int images = mi < 0 ? 0 : b.fx->mirror_plain ? f.aff[mi][3] : f.aff[mi][3] >> 4;
+        const int images = mi < 0 ? 0 : b.fx->mirror_plain ? f.aff[mi][3] : f.aff[mi][3] >> b.fx->mirror_shift;
         if (mi >= 0 && d.roll(images + 1, 1) > 1) {
             b.lost_image = c;
             lose_image(b, f, mi);
@@ -3870,6 +3880,20 @@ int harm(Battle& b, int c, int amount, const Harm& h, create::Dice& d, bool* dow
             return d.roll(100, 1) <= v;
         };
         if (chance(m.mr50, 50) || chance(m.mr15, 15)) safe = true;
+        // The record's own magic resistance: the originals' damage event runs it too (Facts::rec_mr - which
+        // damage it tests); magic damage with no caster's level known (a fire shield's zap) not tested - the
+        // level the originals take there is not worked out yet (docs/TODO.md)
+        if (!safe && f.magic_res && b.fx->rec_mr && (h.spell || h.level > 0)) {
+            const int r = b.fx->rec_mr;
+            const bool mg = (h.kind & 8) != 0;
+            const bool tested = r == 1 ? h.spell && mg : r == 3 ? mg : (h.spell || mg) && !(r == 4 && c == h.caster);
+            if (tested) {
+                const int odds = f.magic_res + (11 - h.level) * 5;
+                const int v = rules::fix(rules::kFixMagicRes) || b.fx->mr_signed ? (odds < 0 ? 0 : odds > 100 ? 100 : odds)
+                                                                                 : odds & 0xFF;
+                if (d.roll(100, 1) <= v) safe = true;
+            }
+        }
         if (hasx(f, m.no_fire) && (h.kind & 1)) safe = true;
         troll_hurt(f, m);
         if (hasx(f, m.no_cold) && (h.kind & 2)) safe = true;
@@ -5325,6 +5349,7 @@ int cast(Battle& b, const classes::Tables& st, int caster, int spell, const Figh
     hs.level = pw;
     hs.spell = spell;
     hs.spell_level = e.level;
+    hs.caster = caster;
     {
         // At picked creatures (aim 1-5, 15), not an area (the original's flag)
         const int aim = e.aim & 0x0F;
@@ -5388,7 +5413,9 @@ int cast(Battle& b, const classes::Tables& st, int caster, int spell, const Figh
             }
             int data = pw;
             if (fs.does == SpellDoes::Prayer) data = my * 16 + pw;
-            if (fs.does == SpellDoes::Mirror) data = b.fx && b.fx->mirror_plain ? d.roll(4, 1) : (d.roll(4, 1) << 4) + pw;
+            if (fs.does == SpellDoes::Mirror)
+                data = b.fx && b.fx->mirror_plain ? d.roll(4, 1)
+                       : (d.roll(4, 1) << (b.fx ? b.fx->mirror_shift : 4)) + pw;
             if (e.affect) give_aff(f, e.affect, minutes, data, false);
             if (fs.word) say(who[k], Did::Word, 0);
         }

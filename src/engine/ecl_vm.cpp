@@ -1970,8 +1970,9 @@ Stop Vm::step()
         if (!need(2)) return Stop::Error;
         int max = value(o[0]) & 0xFF;
         // (PoolRad's range a byte: RAND 255 rolls 0 - 254; with the Script Dice fix 0 - 255 - poolrad-decomp
-        // ovl03:024D, Tom 2026-12-14)
-        if (max < 0xFF || (set_.pool_map && rules::fix(rules::kFixPRand))) ++max;
+        // ovl03:024D, Tom 2026-12-14; the Dark Queen's the same - DQK.EXE 0x320A3, 2026-12-15 - and its scripts
+        // use it, ECL.GLB 46, 50, 63)
+        if (max < 0xFF || ((set_.pool_map || set_.queen_damage) && rules::fix(rules::kFixPRand))) ++max;
         set(o[1].word(), static_cast<uint16_t>(max ? rnd(static_cast<uint32_t>(max)) : 0));
         return Stop::Running;
     }

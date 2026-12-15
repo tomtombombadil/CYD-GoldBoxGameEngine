@@ -398,6 +398,36 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.278.0 (Tom, 2026-12-15: "OK, so you tested it and it works as described? If so, go on with the other
+  unfinished items"). v0.277.0's magic resistance had been seen only through the effect routine at 15%:
+  - **Magic resistance, every path**: X20 now gives a member each resistance its game has (15% / 50% effects, or the
+    record's figure), casters of levels 1 / 11 / 15, against a spell's effect and a damage spell, both ways, 400 tries a
+    case - all nine right. Found: **the record's own figure never stopped a damage spell** - every original with one
+    calls it from its damage event (6) as well as the effect event (9): Secret GAME.OVR 0x3638F, Darkness 0x31ED9,
+    Treasures 0x3B980, Champions 0x346D4, Knights 0x303D8, the Queen DQK.EXE 0x7642 (`Facts::rec_mr`, each game's
+    test of which damage). Treasures' never stops the caster's own spell (0x3B5C8 - `Harm::caster`).
+  - **Training's Experience**: every original read - Curse GAME.OVR 0x25237, Secret 0x22555, Darkness 0x18B9F, Gateway
+    0x2BC01, Treasures 0x1E3CA, Champions 0x25391, Knights 0x19780, the Queen DQK.EXE 0x3F8A0 all cut the experience
+    before the refusals and the Yes, as PoolRad's: the switch on every game is right.
+  - **Mirror Image**: the Queen's handler (DQK.EXE 0x4E410) is in its blow event 5 - its images take blows (the engine
+    had them take none) - and keeps the count in the top three bits (`Facts::mirror_shift` 5; the camp's cast too).
+    Curse's, Champions' and Knights' handlers (0x1067F, 0x11674, 0x1C551) take one off the whole byte - the caster's
+    level beside the count -, so three images last 42 blows: a Game Fix of its own, **Mirror Image's Count** (X28).
+    Knights' images seen both ways now (X21's rig picked a member left out of the second fight).
+  - **Script Dice**: the Queen's RANDOM (DQK.EXE 0x320A3) has PoolRad's 0 - 254 and its scripts use RANDOM 255 four
+    times (ECL.GLB 46, 50, 63) - the switch covers it (`tools/devkit/ecl_scan.cpp` reads ECL.GLB now). Its DAMAGE has
+    its own flags (no PoolRad quirk).
+  - **Random Treasure**: 100,000 items each way (X24, TRROUNDS=2000) - the Javelin of Lightning named on (132), its
+    broken name off (116); shields 2,412 on / 1,223 off (the 48 / 49 rolls).
+  - **Race limits in Modify and the Character Editor**: every game's members (dwarves, elves, half-elves, the Krynn
+    races) show their game's table, the adjusted ends included (19 / 17 ...); halflings only in PoolRad's party.
+- [ ] The record's magic resistance in the originals leaves Cloudkill (0x5B) and Confusion (0x52) going when it succeeds
+  (each routine's `cmp 0x5B / 0x52` - only the damage is stopped); the engine stops them. Not yet worked out what the
+  originals then do with those two spells - a fix candidate for Tom.
+- [ ] A fire shield's zap (magic, no spell) against a creature with its own magic resistance: Darkness, Treasures,
+  Knights and the Queen test it, by a caster level the engine doesn't know there (not tested by the engine).
+- [ ] The Queen's Mirror Image handler skips while its 0xC280 flag is set (set around 0x7F9B) unless a table's entry
+  allows - not worked out; the engine lets its images take every blow and single spells.
 - [x] v0.277.0 (Tom, 2026-12-15: "did you verify that all of these new fixes work in the games as intended ... And did
   you check all of the other games for the same issues?" - v0.276.0's report had overstated it). Every game's program
   read for each mistake, every switch's effect seen in the game both ways (`behave toggles` X8, X20 - X27 on the
@@ -425,9 +455,6 @@ later versions, the Project's notes and the other repos; the closed ones are at 
   - **Script Dice / Script Damage Flags**: every DAX game's scripts scanned (`tools/devkit/ecl_scan.cpp`): one RANDOM
     255 in all (PoolRad ECL3 block 0, a 25-in-255 chance), no DAMAGE with bit 6 / 5 and not 7 in any - the second
     changes nothing a shipped script does. The Queen's scripts not scanned.
-- [ ] Training's Experience in the other originals: Curse, Secret, Darkness, Gateway, Treasures, Champions, Knights,
-  the Queen - does each take the experience before the Yes (as PoolRad's ovl16:2C9D)? Not found by its code yet;
-  DOSBox from an engine save at a hall (No, then View) would answer it.
 - [x] v0.276.0 (Tom, 2026-12-14: "I'd like a fix switch for each candidate ... For the treasure quirks, one switch
   will cover all four"; the twelve we already do right: no switch - "let's not write code to break things we already
   deliberately fixed"): poolrad-decomp's PoolRad mistakes we copied, each a Game Fix (on by default; As Original

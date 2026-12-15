@@ -429,6 +429,7 @@ enum Fix : uint8_t {
     kFixPBracers,       // Bracers AC 2: PoolRad's shaman's pair +8
     kFixPRand,          // Script Dice: PoolRad's RAND 255 rolls up to 255
     kFixPDamage,        // Script Damage Flags: PoolRad's DAMAGE without bit 7 reads bits 6 / 5 as modes
+    kFixMirrorCount,    // Mirror Image's Count: Curse, Champions, Death Knights lose an image a hit, not a level
     kFixCount
 };
 // The fixes switched off, a bit each (k: word k / 64, bit k % 64) - two words since the 65th fix (v0.276.0, Tom's

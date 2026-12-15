@@ -3029,11 +3029,20 @@ static void test_pool_spell_fix()
 }
 
 // PoolRad's RANDOM 255 (Game Fix Script Dice): the original's range is a byte, so 0 - 254; the fix 0 - 255
-static void test_pool_rand_fix()
+// (queen: the same with the Dark Queen's flag in place of PoolRad's - DQK.EXE 0x320A3 has the same guard; the
+// script laid out as PoolRad's, only the RANDOM rule read)
+static void test_pool_rand_fix(bool queen = false)
 {
     const profile::Profile* pp = profile::find(games::Game::PoolOfRadiance, 65231, 68592);
     CHECK(pp && pp->ecl_ops && pp->ecl_ops->pool_map);
     if (!pp || !pp->ecl_ops) return;
+    static ecl::OpSet qops;
+    qops = *pp->ecl_ops;
+    if (queen) {
+        qops.pool_map = false;
+        qops.queen_damage = true;
+    }
+    const ecl::OpSet& ops = queen ? qops : *pp->ecl_ops;
     static party::Party pa;
     pa = party::Party{};
     pa.count = 1;
@@ -3041,12 +3050,12 @@ static void test_pool_rand_fix()
     Bytes c;
     for (int i = 0; i < 5; ++i) { c.push_back(0); op_addr(c, 0); }
     const size_t first = c.size();
-    c.push_back(0x08); op_imm(c, 255); op_addr(c, 0x4D04);
+    c.push_back(0x08); op_imm(c, 255); op_addr(c, queen ? 0x4B00 : 0x4D04);
     c.push_back(0x00);
     for (int i = 0; i < 5; ++i) {
         c[1 + i * 4] = 1;
-        c[2 + i * 4] = static_cast<uint8_t>((0x9900 + first) & 0xFF);
-        c[3 + i * 4] = static_cast<uint8_t>((0x9900 + first) >> 8);
+        c[2 + i * 4] = static_cast<uint8_t>(((queen ? 0x8000 : 0x9900) + first) & 0xFF);
+        c[3 + i * 4] = static_cast<uint8_t>(((queen ? 0x8000 : 0x9900) + first) >> 8);
     }
     for (int on = 0; on < 2; ++on) {
         const rules::FixSet keep = rules::fixes_off();
@@ -3058,14 +3067,14 @@ static void test_pool_rand_fix()
         memcpy(gs.code, c.data(), c.size());
         gs.code_len = static_cast<uint32_t>(c.size());
         static const char* const kWords[ecl::kScriptWords] = {"", "", "", "", "", ""};
-        ecl::Vm* vm = new ecl::Vm(gs, host, *pp->ecl_ops);
+        ecl::Vm* vm = new ecl::Vm(gs, host, ops);
         vm->set_party(&pa);
         vm->set_words(kWords);
         CHECK(vm->init_script());
         int top = 0, zeros = 0;
         for (int k = 0; k < 4000; ++k) {
             vm->run(vm->entry(4));
-            const int v = vm->get(0x4D04);
+            const int v = vm->get(queen ? 0x4B00 : 0x4D04);
             CHECK(v >= 0 && v <= 255);
             if (v > top) top = v;
             zeros += v == 0;
@@ -11299,6 +11308,7 @@ int main()
     test_vace();
     test_pool_spell_fix();
     test_pool_rand_fix();
+    test_pool_rand_fix(true);
     test_pool_damage_fix();
     test_drained();
     test_rle_known_bytes();

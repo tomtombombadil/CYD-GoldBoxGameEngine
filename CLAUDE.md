@@ -1196,6 +1196,9 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   broke every board build while the host tests passed). Before a push:
   `g++ -std=gnu++2b -fsyntax-only -Isrc` on src/engine/*.cpp and
   src/game/{play,look,walk}.cpp - and check CI's result after it.
+- **A new member of a struct some profiles fill positionally (`combat::Facts`, ...) goes at its end** (2026-12-15:
+  `mirror_shift` put after `mirror_plain` took the next positional value in Curse's facts - 0 in place of 4 - and the
+  build was clean); then check the new member's value in each game, not only that it compiles.
 - **Nothing worth keeping lives only in scratch** (Tom, 2026-11-08: the
   cloud machine was replaced and the scratch tools - oracle generators,
   the DOSBox differ, run scripts, test saves - were lost): every check

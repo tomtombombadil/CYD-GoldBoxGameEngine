@@ -978,7 +978,7 @@ bool fight_up()
 int a_member()
 {
     for (int i = 0; fg && i < fg->b.n; ++i)
-        if (fg->b.f[i].member >= 0) return i;
+        if (fg->b.f[i].member >= 0 && fg->b.f[i].up()) return i;     // (one in the fight: a later fight may leave some out)
     return -1;
 }
 int a_monster()
@@ -987,10 +987,12 @@ int a_monster()
         if (fg->b.f[i].member < 0 && fg->b.f[i].up()) return i;
     return -1;
 }
-// X20 Magic Resistance: a member made 15% resistant (Pool / Curse's effect, else the record's figure), spells
-// against it at a high caster level (15) and, in PoolRad, a 1st level caster: the byte-sum games resist always
-// with the fix off (the sum wrapped) and never at level 15 / AD&D's 65% at level 1 with it on; the signed games
-// (Darkness, Treasures, the Dark Queen) never either way
+// X20 Magic Resistance: a member given each resistance the game has (the 15% and 50% effects - Pool, Curse,
+// Gateway - or the record's own figure, 15 and 50 - Secret, Darkness, Treasures, the Krynn three), 400 tries a
+// case: against a spell's effect (combat::resists) and against a damage spell (combat::harm, fire and magic, no
+// save), casters of levels 1, 11 and 15, the switch on and off. Expected, AD&D's (fix on; Darkness, Treasures and
+// the Dark Queen always - signed): base + 5 x (11 - level), 0 - 100%; off in the byte games a sum under 0 wraps to
+// always, PoolRad's base - 5 x (11 - level)
 void magic_res()
 {
     const rules::FixSet bit = rules::FixSet::one(rules::kFixMagicRes);
@@ -999,36 +1001,63 @@ void magic_res()
     const int t = a_member();
     if (t < 0) return (void)printf("  (toggles: X20 - no member)\n");
     combat::Fighter& f = b.f[t];
-    const uint8_t ty = b.fx->mon.mr15;
-    if (ty && f.aff && f.n_aff && *f.n_aff < party::kMaxAffects) {
-        uint8_t* a = f.aff[(*f.n_aff)++];
-        memset(a, 0, party::kAffectSize);
-        a[0] = ty;
-        a[3] = 0xFF;
-    } else
-        f.magic_res = 15;
     const bool pool = d->prof->game == games::Game::PoolOfRadiance;
-    int got[2][2] = {};
+    const bool listed = lists(bit);
+    const bool eff = b.fx->mon.mr15 != 0;
+    const int lvls[3] = {1, 11, 15};
+    const int N = 400;
     create::Dice dd(4242);
-    fix_both(bit, [&](bool on) {
-        for (int lv = 0; lv < 2; ++lv) {
-            combat::Harm h;
-            h.kind = 8;
-            h.level = lv ? 15 : 1;
-            for (int k = 0; k < 200; ++k) got[on][lv] += combat::resists(b, t, b.fx->charm ? b.fx->charm : 0x0B, h, dd);
-        }
-    });
-    if (lists(bit)) {
-        // (PoolRad off: its own sum 15 - 5 x (11 - level) - at level 15 35%, at level 1 -35 wrapped: always)
-        const bool ok = got[1][1] == 0 && (pool ? got[0][1] > 40 && got[0][1] < 100 && got[0][0] == 200 &&
-                                                      got[1][0] > 100 && got[1][0] < 170
-                                                : got[0][1] == 200);
-        expect(P, "X20 Magic Resistance: 15% vs a 15th level caster always resisted (off - the byte wraps; PoolRad its 35%), never "
-                  "(on); PoolRad's 1st level caster always (off), about 65% (on)", ok,
-               "level 15 on %d off %d, level 1 on %d off %d of 200", got[1][1], got[0][1], got[1][0], got[0][0]);
-    } else
-        expect(P, "X20 Magic Resistance: not listed here - a 15th level caster never resisted, the switch either way",
-               got[0][1] == 0 && got[1][1] == 0, "level 15 on %d off %d of 200", got[1][1], got[0][1]);
+    bool all = true;
+    for (int base : {15, 50}) {
+        // the member's resistance: the effect, else the record's figure
+        if (eff) {
+            combat::lose_aff(f, b.fx->mon.mr15);
+            combat::lose_aff(f, b.fx->mon.mr50);
+            uint8_t* x = f.aff[(*f.n_aff)++];
+            memset(x, 0, party::kAffectSize);
+            x[0] = base == 15 ? b.fx->mon.mr15 : b.fx->mon.mr50;
+            x[3] = 0xFF;
+            f.magic_res = 0;
+        } else
+            f.magic_res = static_cast<uint8_t>(base);
+        for (int on = 0; on < 2; ++on)
+            for (int li = 0; li < 3; ++li) {
+                const int lv = lvls[li];
+                int got[2] = {};
+                fix_both(bit, [&](bool fon) {
+                    if (fon != (on == 1)) return;
+                    combat::Harm h;
+                    h.kind = 8;
+                    h.level = lv;
+                    h.spell = 0x1F;
+                    for (int k = 0; k < N; ++k) got[0] += combat::resists(b, t, b.fx->charm ? b.fx->charm : 0x0B, h, dd);
+                    combat::Harm hd = h;
+                    hd.kind = 9;
+                    hd.dice = 1;
+                    for (int k = 0; k < N; ++k) {
+                        f.rec[0x1A4] = 200;
+                        f.rec[0x195] = party::Okay;
+                        bool dn = false;
+                        if (combat::harm(b, t, 10, hd, dd, &dn) <= 0) ++got[1];
+                    }
+                    f.rec[0x1A4] = 200;
+                    f.rec[0x195] = party::Okay;
+                });
+                const bool fixed = on || !listed || b.fx->mr_signed;
+                int sum = pool && !on && listed ? base - (11 - lv) * 5 : base + (11 - lv) * 5;
+                int pct = fixed ? (sum < 0 ? 0 : sum > 100 ? 100 : sum) : ((sum & 0xFF) > 100 ? 100 : (sum & 0xFF));
+                const int want = pct * N / 100, slack = pct == 0 || pct == 100 ? 0 : N / 8;
+                for (int path = 0; path < 2; ++path) {
+                    const bool ok = got[path] >= want - slack && got[path] <= want + slack;
+                    all = all && ok;
+                    printf("  X20 %s %d%% level %2d fix %s: %s %3d of %d (expected about %d)%s\n", eff ? "effect" : "record",
+                           base, lv, on ? "on " : "off", path ? "damage" : "effect", got[path], N, want, ok ? "" : "  <-- WRONG");
+                }
+            }
+    }
+    expect(P, "X20 Magic Resistance: every resistance, caster levels 1 / 11 / 15, a spell's effect and its damage, as "
+              "AD&D's rule with the fix (or a signed original), as the original's byte sum without",
+           all, "%s", all ? "every case" : "see the lines above");
 }
 // X21 Mirror Image Blows: a monster with 3 images attacked by a member 60 times - images lost to blows with the
 // fix (PoolRad, Curse); none without; games not listed: as their original (blows taken in Secret, Darkness,
@@ -1054,7 +1083,7 @@ void mirror_blows()
                 memset(x, 0, party::kAffectSize);
                 x[0] = b.fx->mirror;
                 x[1] = 60;
-                x[3] = static_cast<uint8_t>(b.fx->mirror_plain ? 3 : 3 << 4 | 5);
+                x[3] = static_cast<uint8_t>(b.fx->mirror_plain ? 3 : 3 << b.fx->mirror_shift | 5);
             }
             party::Character& mc = pt->m[f.member];
             mc.rec[0x1A4] = 200;                // (never down: the next blow must find it standing; AC at its worst -
@@ -1080,6 +1109,62 @@ void mirror_blows()
         expect(P, "X21 Mirror Image Blows: not listed here - the images take blows as the original's, the switch either way",
                images[0] == images[1] && (took ? images[0] > 0 : images[0] == 0),
                "images on %d, off %d; hits on %d, off %d (200 attacks)", images[1], images[0], hits[1], hits[0]);
+}
+// X28 Mirror Image's Count: a member with 3 images (the caster's level 9 kept beside them), a monster's blows until
+// the images are gone (Mirror Image Blows on, so PoolRad's and Curse's take them): 3 blows lost to images with the
+// fix (Curse, Champions, Death Knights) and in every other game; without it those three take one off the whole byte
+// - 3 x 16 + 9 = 57
+void mirror_count()
+{
+    const rules::FixSet bit = rules::FixSet::one(rules::kFixMirrorCount);
+    int lost[2] = {};
+    bool ok = true;
+    fix_both(bit, [&](bool on) {
+        if (!fight_up() || !fg->b.fx->mirror) { ok = false; return; }
+        rules::FixSet k = rules::with_fix(rules::fixes_off(), rules::kFixMirrorCount, on);
+        rules::set_fixes_off(rules::with_fix(k, rules::kFixPMirror, true));
+        combat::Battle& b = fg->b;
+        const int t = a_member(), a = a_monster();
+        if (t < 0 || a < 0 || !b.f[t].aff || !b.f[t].n_aff) { ok = false; return; }
+        combat::Fighter& f = b.f[t];
+        combat::lose_aff(f, b.fx->mirror);
+        if (*f.n_aff >= party::kMaxAffects) { ok = false; return; }
+        uint8_t* x = f.aff[(*f.n_aff)++];
+        memset(x, 0, party::kAffectSize);
+        x[0] = b.fx->mirror;
+        x[1] = 200;
+        x[3] = static_cast<uint8_t>(b.fx->mirror_plain ? 3 : 3 << b.fx->mirror_shift | 9);
+        create::Dice dd(778);
+        for (int n = 0; n < 2000 && f.has(b.fx->mirror); ++n) {
+            party::Character& mc = pt->m[f.member];
+            mc.rec[0x1A4] = 200;
+            mc.rec[0x195] = party::Okay;
+            mc.rec[0x19A] = 0;
+            if (f.rec.whole() != mc.rec) {
+                f.rec[0x1A4] = 200;
+                f.rec[0x195] = party::Okay;
+                f.rec[0x19A] = 0;
+            }
+            f.rec[0x196] = 1;                   // (back in the fight: a blow that downed it - Secret's hits are hard)
+            b.f[a].attacks[0] = b.f[a].attacks[1] = 1;
+            b.f[t].received = 0;
+            const combat::Attack r = combat::attack(b, a, t, names, dd);
+            for (int h = 0; h < r.n; ++h) lost[on] += r.image[h];
+            if (getenv("X28LOG")) {
+                const int mi = [&] { for (int q = 0; q < *f.n_aff; ++q) if (f.aff[q][0] == b.fx->mirror) return q; return -1; }();
+                printf("  X28 on %d n %d lost %d byte %02X rn %d hit %d ac %d up %d aup %d plain %d shift %d secret %d\n", (int)on, n, lost[on], mi >= 0 ? f.aff[mi][3] : 0, r.n, r.n ? (int)r.hits[0].hit : -1, (int)f.rec[0x19A], (int)f.up(), (int)b.f[a].up(),
+                       (int)b.fx->mirror_plain, b.fx->mirror_shift, (int)b.fx->secret);
+            }
+        }
+    });
+    if (!ok) return (void)printf("  (toggles: X28 - no fight, mirror, member or monster)\n");
+    if (lists(bit))
+        expect(P, "X28 Mirror Image's Count: 3 images gone after 3 blows taken (fix on); off 42 - the byte 0x39 taken down a "
+                  "blow at a time until the count reads 0 (0x0F: no image left to take one, the effect on till its time)",
+               lost[1] == 3 && lost[0] == 42, "on %d, off %d", lost[1], lost[0]);
+    else
+        expect(P, "X28 Mirror Image's Count: not listed here - 3 images gone after 3 blows taken either way",
+               lost[1] == 3 && lost[0] == 3, "on %d, off %d", lost[1], lost[0]);
 }
 // X22 Haste / Slow on the Sheet: a member hasted, then slowed, the sheet's movement - doubled / halved with the fix
 // (PoolRad, Curse, Gateway); the other way round without; other games doubled / halved either way
@@ -1172,10 +1257,15 @@ void pool_treasure()
 {
     const rules::FixSet tb = rules::FixSet::one(rules::kFixPTreasure), xb = rules::FixSet::one(rules::kFixPExtraHeal);
     if (!boot() || !host || (!lists(tb) && !getenv("TRANYGAME"))) return;     // (TRANYGAME=1: another game's step looked at)
-    struct Count { int blank = 0, wand31 = 0, extra = 0, extra_b9 = 0, n = 0; } c[2];
+    struct Count { int blank = 0, wand31 = 0, extra = 0, extra_b9 = 0, n = 0, javelin = 0, jav_named = 0, shields = 0; } c[2];
+    // (TRROUNDS=n: n x 50 items each way - the Javelin of Lightning (a javelin's d5 of 5) and the 48 / 49 shield
+    //  are rare; their counts printed)
+    const int rounds = getenv("TRROUNDS") ? atoi(getenv("TRROUNDS")) : 60;
+    const treasure::Facts* tf = d->prof->random_items;
+    std::map<uint32_t, int> jav[2];
     for (int on = 0; on < 2; ++on) {
         rules::set_fixes_off(on ? rules::FixSet{} : tb | xb);
-        for (int round = 0; round < 60; ++round) {
+        for (int round = 0; round < rounds; ++round) {
             items::Ground& g = *ground;
             g.n = 0;
             host->random_items(50, g);
@@ -1188,6 +1278,8 @@ void pool_treasure()
                 // (a blank: no name words at all; the Wand of Lightning - row 0x31 - words 9D A7 45; row 1's potion:
                 // off "Extra of Potion" BB A7 40, on "Healing Extra Potion" B9 BB 40 - read last word first)
                 if ((t == 0x47 || t == 0x4E) && !it[0x2F] && !it[0x30] && !it[0x31]) ++c[on].blank;
+                if (tf && t == tf->javelin) ++c[on].javelin, ++jav[on][it[0x2F] | it[0x30] << 8 | it[0x31] << 16];
+                if (tf && t == tf->shield) ++c[on].shields;
                 if (t == 0x4E && it[0x2F] == 0x9D) ++c[on].wand31;
                 if (t == 0x47 && ((it[0x2F] == 0xBB && it[0x30] == 0xA7) || (it[0x2F] == 0xB9 && it[0x30] == 0xBB))) {
                     ++c[on].extra;
@@ -1198,6 +1290,12 @@ void pool_treasure()
         }
     }
     rules::set_fixes_off(rules::FixSet{});
+    for (int on = 0; on < 2; ++on) {
+        printf("  X24 fix %s: %d items, %d javelins, %d shields; javelin names (words 2F 30 31):", on ? "on " : "off", c[on].n,
+               c[on].javelin, c[on].shields);
+        for (const auto& kv : jav[on]) printf(" %06X x%d", kv.first, kv.second);
+        printf("\n");
+    }
     expect(P, "X24 Random Treasure: the game's TREASURE step - nameless potions / wands only off, the d3 wand's Wand of "
               "Lightning (row 0x31) only on", c[0].blank > 0 && c[1].blank == 0 && c[1].wand31 > 0 && c[0].wand31 == 0,
            "%d / %d items; blank on %d off %d, wand 0x31 on %d off %d", c[1].n, c[0].n, c[1].blank, c[0].blank,
@@ -1305,6 +1403,7 @@ void run()
     if (want("bozak")) bozak();
     if (want("vault")) new_vault();
     if (want("magres")) magic_res();
+    if (want("mirrorcount")) mirror_count();
     if (want("mirrorblows")) mirror_blows();
     if (want("sheet")) sheet();
     if (want("trainxp")) train_xp();

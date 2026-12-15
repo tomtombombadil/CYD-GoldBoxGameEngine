@@ -3502,6 +3502,12 @@ a PC, PortMaster handhelds):
 
 ## 12. Where the engine differs from the original games (Tom, 2026-10-10: keep this list up to date)
 
+- **v0.278.0** (Tom, 2026-12-15: magic resistance tested every way): a creature's own magic resistance (the record's
+  figure - Secret, Darkness, Treasures, the Krynn three) now also stops damage spells, as each original's damage event
+  does (the engine had it against effects only; Treasures' never stops its caster's own spell); the Dark Queen's
+  Mirror Image takes blows and keeps its count in the top three bits (its handler); a new Game Fix **Mirror Image's
+  Count** (Curse, Champions, Knights - their handlers take one off the caster's level kept beside the count); Script
+  Dice also the Queen's (its RANDOM has PoolRad's 0 - 254, its scripts use it).
 - **v0.277.0** (each game's program read): Race Adjustments for Curse, Gateway and Secret too (Secret's own never added
   them - the engine had); Magic Resistance signed in Darkness, Treasures and the Queen (their programs'), Mirror Image
   taking blows in Champions and Knights, Haste / Slow right on the sheet in every game but PoolRad / Curse / Gateway

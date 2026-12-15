@@ -992,6 +992,18 @@ struct Facts {
     // cast - the Mirror Image Blows fix (found 2026-12-15: the engine had Champions' and Death Knights' images
     // stop no blow)
     bool    mirror_blows = false;
+    // The record's own magic resistance in the damage routine as well as against a spell's effect: the originals
+    // call it from their damage event (6) and their effect event (9) - Secret GAME.OVR 0x3638F / 0x364BD, Darkness
+    // 0x31ED9 / 0x32045, Treasures 0x3B980 / 0x3BB28, Champions 0x346D4 / 0x347EA, Death Knights 0x303D8 / 0x30512,
+    // the Dark Queen DQK.EXE 0x7642 / 0x7896 (found 2026-12-15: the engine had it against effects only). When the
+    // damage is tested: 1 a spell's magic damage (Secret 0x35FE0, Champions 0x344B5), 2 a spell's or any magic
+    // damage (Darkness 0x31C2F, the Dark Queen 0x6FF5), 3 magic damage (Death Knights 0x301A4), 4 as 2 but never
+    // the caster's own (Treasures 0x3B5C8 - its effect event too)
+    uint8_t rec_mr = 0;
+    // Mirror Image's count above this many bits of the caster's level (Curse's and the later games' 4); the Dark
+    // Queen's in the top three (DQK.EXE 0x4E429: the byte / 0x20; 0x4E4C6 puts the count back there, the level in
+    // the low five)
+    uint8_t mirror_shift = 4;
 };
 
 // ---- Monsters (LOAD MONSTER): a group per load (the record its copies
@@ -1624,6 +1636,7 @@ struct Harm {
     int save = -1, on_save = 0, bonus = 0;
     bool single = false;                // a spell at picked creatures (not an area): Mirror Image can take it
     bool hostile = false;               // its row's byte 14 (the computer casts it at foes): Gateway's images take it
+    int caster = -1;                    // the spell's caster (Treasures: its own magic resistance never stops it)
 };
 int harm(Battle& b, int c, int amount, const Harm& h, create::Dice& d, bool* down, bool* resisted = nullptr);
 // Magic resistance against a spell's effect on fighter c (`effect`: the

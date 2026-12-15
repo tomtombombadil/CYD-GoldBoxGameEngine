@@ -1920,11 +1920,15 @@ const FixInfo kFixes[kFixCount] = {
     {kFixPBracers, "Bracers AC 2", kPool,
      "The nomad shaman's Bracers AC 2 give AC 2. Its pair in the game's files carries the AC 4 pair's bonus; a pair "
      "already carried in a saved game keeps it."},
-    {kFixPRand, "Script Dice", kPool,
-     "A PoolRad script's roll of 0 to 255 can come up 255. The original's stops at 254."},
+    {kFixPRand, "Script Dice", kPool | kQueen,
+     "A script's roll of 0 to 255 can come up 255. These originals stop at 254 (the Dark Queen's scripts roll it in "
+     "four places)."},
     {kFixPDamage, "Script Damage Flags", kPool,
      "A PoolRad script's damage without a saving throw reads its whole-party and no-roll flags as such. The "
      "original counts them as hits - 64 or more. No script of the game uses them; for anyone's own scripts."},
+    {kFixMirrorCount, "Mirror Image's Count", kCurse | kChamp | kKnights,
+     "Each blow or spell an image takes costs one image. These originals take one off the caster's level kept "
+     "beside the count instead, so the images last many times as long as they should."},
 };
 
 const AdndInfo kAdnd[kAdndCount] = {
