@@ -1932,6 +1932,9 @@ const FixInfo kFixes[kFixCount] = {
     {kFixMrSpread, "Resist Confusion/Cloudkill", kSecret | kDark | kTreas | kChamp | kKnights | kQueen,
      "A creature's own magic resistance stops Confusion and Cloudkill as it stops other spells. These originals "
      "let both through it."},
+    {kFixAreaImages, "Area Spells Hit Images", kAll,
+     "A spell that covers an area (a Fireball, a Stinking Cloud) strikes every mirror image at once: they are all "
+     "gone, and the caster is still harmed by it. The originals' images only ever stop spells aimed at one creature."},
 };
 
 const AdndInfo kAdnd[kAdndCount] = {

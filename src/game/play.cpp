@@ -20138,7 +20138,7 @@ template <typename Has> uint16_t panel_fx_of(Has has)
     if (on(fx.charm)) b |= kPxCharmed;
     if (on(fx.fear)) b |= kPxAfraid;
     if (on(fx.mon.poisoned)) b |= kPxPoisoned;
-    // (the mummy's rot too - PoolRad's 0x32 / 0x39, the Dark Queen's 0xD7 / 0xAC: v0.279.1, a player's report -
+    // (the mummy's rot too - PoolRad's 0x32 / 0x39, the Dark Queen's 0xD7 / 0xAC: v0.280.1, a player's report -
     // the panel said OK until the member rotted away)
     if (on(fx.sp.ill) || on(fx.sp.sick) || on(fx.sp.weak) || on(fx.mon.rot) || on(fx.mon.rot_clock)) b |= kPxDiseased;
     if (on(fx.blinded)) b |= kPxBlind;

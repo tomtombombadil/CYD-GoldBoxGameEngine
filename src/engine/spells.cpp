@@ -291,10 +291,10 @@ int cast(party::Party& p, int caster, int target, const CampSpell& cs, const cla
         break;
     }
     case Does::FireShield: {
-        // Hot: "is protected"; cold: nothing said (both: data 0, the zap too)
+        // Hot: "is protected"; cold: nothing said (both: data 0; the zap the caster's level)
         const uint8_t shield = flame == 2 ? f.cold : f.hot;
         if (shield) give(me, shield, minutes, 0, false);
-        if (f.zap) give(me, f.zap, minutes, 0, false);
+        if (f.zap) give(me, f.zap, minutes, pw & 0xFF, false);   // (the caster's level: the zap's resistance roll)
         if (flame != 2 && cs.word) o.say(caster, Said::Word);
         break;
     }

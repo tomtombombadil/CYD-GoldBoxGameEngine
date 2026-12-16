@@ -871,7 +871,7 @@ bool Vm::init_script(bool reload)
     // The area's "no spells / no items' Use" word cleared as each script starts, with 0x7ED2 / 0x7ED3 above - the
     // same routine in PoolRad (GAME.OVR 0x771B), Curse (0x8352), Secret (0x92B8), Gateway (0x970E) and Champions
     // (0x8CBB): a script that wants it sets it again (PoolRad's lizard men's keep, ECL8 block 16, the only one).
-    // Not cleared before 0.279.1: the keep's no-magic followed the party everywhere after it (a player's report).
+    // Not cleared before 0.280.1: the keep's no-magic followed the party everywhere after it (a player's report).
     // (Death Knights' and Darkness's scripts clear their own; those two programs don't.)
     set(0x4BE5, 0);
     return true;
