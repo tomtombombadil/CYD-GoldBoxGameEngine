@@ -348,7 +348,7 @@ static void panel_shot(const char* name)
         if (!play::panel_member(i, m)) continue;
         printf("  READY %d %s lv", i, m.name);
         for (int c = 0; c < 8; ++c) printf(" %d", m.lv[c]);
-        printf(" exp %u ready=%02X\n", (unsigned)play::pt->m[i].exp(), m.ready);
+        printf(" exp %u ready=%02X health %d fx=%04X\n", (unsigned)play::pt->m[i].exp(), m.ready, m.health, m.fx);
     }
     std::string base(name);
     base.resize(base.size() - 4);

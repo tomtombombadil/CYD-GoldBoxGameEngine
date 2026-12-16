@@ -398,6 +398,18 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.279.1 (a player's report via Tom, 2026-12-16, PoolRad on Android: "Anti magic shell from lizard men
+  catacombs still affecting my party. Also one character appears fine but will change to gone for no reason"):
+  (1) the area word 0x4BE5 (no spells, no items' Use) was never cleared - PoolRad's keep (ECL8 block 16, the only
+  script that sets it) left the party unable to cast anywhere after it. The originals clear it as each script starts,
+  with 0x7ED2 / 0x7ED3: the same routine read in PoolRad (GAME.OVR 0x771B), Curse (0x8352), Secret (0x92B8), Gateway
+  (0x970E), Champions (0x8CBB); Darkness's, Death Knights' and the Dark Queen's scripts clear their own (set and
+  cleared in the same blocks), Treasures' never use it. Seen in the playsim on the player's save: before, Cast at
+  the Nomad Camp refused; now the spell list; the keep still forbids (a save made there, loaded again: 1), and leaving
+  it for the camp clears it. (2) "gone": the mummy's rot (0x32 / 0x39) on SNORRI and SOLOMON - the original's
+  disease ("Rots...", then "Dies rots away" - a week's rest in the playsim took SOLOMON); the Map / Party panel said
+  OK for it - now "Diseased" (the Dark Queen's rot too). The cure is the game's: Cure Disease, which the keep's
+  no-magic had kept them from casting.
 - [x] v0.279.0 (Tom, 2026-12-16: "Continue" - the open items of v0.278.0): **Confusion and Cloudkill against a
   creature's own magic resistance** - every original with that resistance (Secret 0x36036, Darkness 0x31C7E,
   Treasures 0x3B628, Champions 0x3450E, Knights 0x30206, the Queen DQK.EXE 0x7040) leaves those two spells going
