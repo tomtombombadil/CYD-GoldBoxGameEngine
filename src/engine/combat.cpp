@@ -3431,8 +3431,16 @@ Attack attack(Battle& b, int a, int c, const items::Names* names, create::Dice& 
             // A fire shield: one hitting it from next to it takes twice the blow (magic)
             if (b.fx && dmg > 0 && hasx(tg, b.fx->sp.zap) && at.up() && adjacent(b, a, c)) {
                 add_event(out, a, Ev::Zapped);
+                // (magic: the attacker's magic resistance against it at the shield's caster's level - the zap's
+                // byte, else its magic-user level, else 11 - Tom, 2026-12-16)
                 Harm zh;
                 zh.kind = 8;
+                zh.spell = 0x55;
+                zh.caster = c;
+                {
+                    const int zi = find_aff(tg, b.fx->sp.zap);
+                    zh.level = zi >= 0 && tg.aff[zi][3] ? tg.aff[zi][3] : tg.rec[0x10E] ? tg.rec[0x10E] : 11;   // (a creature's own: 11, the rule's base)
+                }
                 bool dn = false;
                 const int done = harm(b, a, (2 * dmg) & 0xFF, zh, d, &dn);
                 g_kind = 0;
@@ -3727,6 +3735,14 @@ bool resists(Battle& b, int c, int effect, const Harm& h, create::Dice& d)
             return true;
         }
     }
+    // An area spell's effect meets every image at once: all gone (the Area Spells Hit Images fix)
+    if (fx.mirror && h.spell > 0 && !h.single && h.hostile && effect > 0 && rules::fix(rules::kFixAreaImages)) {
+        const int ai = find_aff(f, fx.mirror);
+        if (ai >= 0) {
+            drop_aff(b.f[c], ai);
+            b.images_gone = c;
+        }
+    }
     // Magic resistance by the caster's level (byte sums: a sum under 0 wraps
     // round to always resisted, as in the original - PoolRad's ovl12:2915,
     // poolrad-decomp; with the Magic Resistance fix the sum kept to 0 - 100,
@@ -3826,6 +3842,15 @@ int harm(Battle& b, int c, int amount, const Harm& h, create::Dice& d, bool* dow
             lose_image(b, f, mi);
             return 0;
         }
+        // An area spell meets every image at once: all gone, the creature still harmed (Tom, 2026-12-16 - the
+        // Area Spells Hit Images fix; the originals' images take spells at picked creatures only)
+        if (b.fx->mirror && h.spell > 0 && !h.single && h.hostile && rules::fix(rules::kFixAreaImages)) {
+            const int ai = find_aff(f, b.fx->mirror);
+            if (ai >= 0) {
+                drop_aff(f, ai);
+                b.images_gone = c;
+            }
+        }
         // Shield: Magic Missile stopped
         if (b.fx->sp.shield && h.spell == 0x0F && f.has(b.fx->sp.shield)) safe = true;
         // (the Dark Queen's Aurak in its energy form: a spell's damage 0 -
@@ -3874,7 +3899,8 @@ int harm(Battle& b, int c, int amount, const Harm& h, create::Dice& d, bool* dow
         }
         if (hasx(f, m.oil_bane) && (h.kind & 9)) dmg += h.dice;    // (Pool's mummy: a point more a die)
         auto chance = [&](uint8_t type, int base) {
-            if (!(h.kind & 8) || !hasx(f, type)) return false;
+            // (every spell's damage, and any magic damage - per target, Tom 2026-12-16)
+            if ((!(h.kind & 8) && h.spell <= 0) || !hasx(f, type)) return false;
             // (Pool's code takes the level's part away: weak casters get through more easily)
             const bool mr_fix = rules::fix(rules::kFixMagicRes);
             const int odds = m.mr_low && !mr_fix ? base - (11 - h.level) * 5 : base + (11 - h.level) * 5;
@@ -3884,13 +3910,12 @@ int harm(Battle& b, int c, int amount, const Harm& h, create::Dice& d, bool* dow
             return d.roll(100, 1) <= v;
         };
         if (chance(m.mr50, 50) || chance(m.mr15, 15)) safe = true;
-        // The record's own magic resistance: the originals' damage event runs it too (Facts::rec_mr - which
-        // damage it tests); magic damage with no caster's level known (a fire shield's zap) not tested - the
-        // level the originals take there is not worked out yet (docs/TODO.md)
+        // The record's own magic resistance against damage (the originals' damage event runs it too): Tom's rule
+        // (2026-12-16) - each target of a spell on its own, every spell's damage and any other magic damage with
+        // a caster's level; never by the originals' carried affect byte (docs/TODO.md v0.280.0). Treasures' never
+        // stops its caster's own spell.
         if (!safe && f.magic_res && b.fx->rec_mr && (h.spell || h.level > 0)) {
-            const int r = b.fx->rec_mr;
-            const bool mg = (h.kind & 8) != 0;
-            const bool tested = r == 1 ? h.spell && mg : r == 3 ? mg : (h.spell || mg) && !(r == 4 && c == h.caster);
+            const bool tested = (h.spell > 0 || (h.kind & 8)) && !(b.fx->rec_mr == 4 && c == h.caster);
             if (tested) {
                 const int odds = f.magic_res + (11 - h.level) * 5;
                 const int v = rules::fix(rules::kFixMagicRes) || b.fx->mr_signed ? (odds < 0 ? 0 : odds > 100 ? 100 : odds)
@@ -5363,7 +5388,11 @@ int cast(Battle& b, const classes::Tables& st, int caster, int spell, const Figh
     // A spell's effect on fighter k: magic resistance first ("is Unaffected")
     auto resisted = [&](int k, int effect) {
         b.lost_image = -1;
-        if (!resists(b, who[k], effect ? effect : -1, hs, d)) return false;
+        b.images_gone = -1;
+        const bool r = resists(b, who[k], effect ? effect : -1, hs, d);
+        if (b.images_gone == who[k]) say(who[k], Did::LostImage, 0);
+        b.images_gone = -1;
+        if (!r) return false;
         say(who[k], b.lost_image == who[k] ? Did::LostImage : Did::Unaffected, 0);
         b.lost_image = -1;
         return true;
@@ -5621,11 +5650,14 @@ int cast(Battle& b, const classes::Tables& st, int caster, int spell, const Figh
             h.on_save = e.on_save;
             bool dn = false;
             g_dmg_dice = dice;
+            b.images_gone = -1;
             const int done = harm(b, who[k], dmg, h, d, &dn);
             if (b.lost_image == who[k]) {
                 say(who[k], Did::LostImage, 0);
                 continue;
             }
+            if (b.images_gone == who[k]) say(who[k], Did::LostImage, 0);
+            b.images_gone = -1;
             if (done <= 0) {
                 say(who[k], Did::Unaffected, 0);
                 continue;
@@ -6001,7 +6033,8 @@ int cast(Battle& b, const classes::Tables& st, int caster, int spell, const Figh
         }
         const uint8_t shield = flame == 1 ? b.fx->sp.hot : b.fx->sp.cold;
         if (shield) give_aff(me, shield, minutes, 0, false);
-        if (b.fx->sp.zap) give_aff(me, b.fx->sp.zap, minutes, 0, false);
+        // (the zap's byte: the caster's level - its magic resistance roll against it; the originals' 0)
+        if (b.fx->sp.zap) give_aff(me, b.fx->sp.zap, minutes, pw & 0xFF, false);
         if (flame == 1) say(caster, Did::Word, 0);   // (the cold one: nothing said)
         break;
     }

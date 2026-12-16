@@ -431,6 +431,7 @@ enum Fix : uint8_t {
     kFixPDamage,        // Script Damage Flags: PoolRad's DAMAGE without bit 7 reads bits 6 / 5 as modes
     kFixMirrorCount,    // Mirror Image's Count: Curse, Champions, Death Knights lose an image a hit, not a level
     kFixMrSpread,       // Resist Confusion/Cloudkill: a creature's own magic resistance stops them too
+    kFixAreaImages,     // Area Spells Hit Images: an area spell takes every image (and still harms the caster)
     kFixCount
 };
 // The fixes switched off, a bit each (k: word k / 64, bit k % 64) - two words since the 65th fix (v0.276.0, Tom's

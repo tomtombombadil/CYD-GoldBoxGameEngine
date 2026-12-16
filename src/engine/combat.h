@@ -998,8 +998,9 @@ struct Facts {
     // the Dark Queen DQK.EXE 0x7642 / 0x7896 (found 2026-12-15: the engine had it against effects only). When the
     // damage is tested: 1 a spell's magic damage (Secret 0x35FE0, Champions 0x344B5), 2 a spell's or any magic
     // damage (Darkness 0x31C2F, the Dark Queen 0x6FF5), 3 magic damage (Death Knights 0x301A4), 4 as 2 but never
-    // the caster's own (Treasures 0x3B5C8 - its effect event too). (The originals' "a spell" is an affect byte
-    // carried from the last affect added - docs/TODO.md v0.279.0; the engine takes the spell cast now)
+    // the caster's own (Treasures 0x3B5C8 - its effect event too). The originals' tests hang on an affect byte
+    // carried from the last affect added; the engine (Tom, 2026-12-16) tests every spell's damage and any magic
+    // damage, each target on its own - only 4's caster rule kept from these values
     uint8_t rec_mr = 0;
     // Mirror Image's count above this many bits of the caster's level (Curse's and the later games' 4); the Dark
     // Queen's in the top three (DQK.EXE 0x4E429: the byte / 0x20; 0x4E4C6 puts the count back there, the level in
@@ -1275,6 +1276,7 @@ struct Battle {
     // clouds), the fire shield's flame (1 hot, 2 cold, 0 the computer's pick)
     int     aim_x = -1, aim_y = -1, flame = 0;
     int     lost_image = -1;            // harm(): the one whose mirror image took it ("lost an image")
+    int     images_gone = -1;           // an area spell took all its images (the Area Spells Hit Images fix)
     // Gateway: the one that just got up again as it fell (its 0x63 - "stands
     // up and grins"; -1 none), a surrender that adds to the area word
     int     risen = -1;

@@ -3502,6 +3502,9 @@ a PC, PortMaster handhelds):
 
 ## 12. Where the engine differs from the original games (Tom, 2026-10-10: keep this list up to date)
 
+- **v0.280.0** (Tom, 2026-12-16): Fire Shield's zap is resisted by the attacker's magic resistance at the caster's
+  level; a new Game Fix **Area Spells Hit Images** - an area spell strikes every mirror image (all gone) and still
+  harms the caster.
 - **v0.279.0**: a new Game Fix **Resist Confusion/Cloudkill** (Secret, Darkness, Treasures, the Krynn three):
   a creature's own magic resistance stops them as any spell; the originals let both through it.
 - **v0.278.0** (Tom, 2026-12-15: magic resistance tested every way): a creature's own magic resistance (the record's

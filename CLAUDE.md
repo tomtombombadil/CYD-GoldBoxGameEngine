@@ -537,6 +537,16 @@ their headers; update `THIRD_PARTY_NOTICES.md` when anything is brought in.
   elf Dex 7 - 19 / Con 6 - 18, halfling Dex 8 - 18 / Con 10 - 19, dwarf Con 12 - 19 / Cha 3 - 16): a halfling's
   rolled 18 Dex +1 is 19, held to 18 - and the same at the low end: a roll pushed under the race's minimum is raised
   to it. Modify Character and the Character Editor keep the same table.
+- **Mirror Image** (Tom, 2026-12-16): any hit, strike or spell effect that hits an image uses that image up - an
+  item's power too (the Dark Queen's original spares the images then: not copied). **An area spell (a Fireball)
+  strikes every image at once: all of them gone, and the caster still harmed** - the Game Fix Area Spells Hit
+  Images (the originals' images only meet spells at picked creatures).
+- **Magic resistance, each target on its own** (Tom, 2026-12-16 13:46): when a spell is cast, every creature it
+  affects is evaluated individually - has it magic resistance? roll for it and act on the result; then the saving
+  throw and any other resistances adjust the damage. Nothing carried from an earlier spell decides it (the
+  originals' left-over affect byte is not copied, no switch).
+- **Fire Shield's zap** (Tom, 2026-12-16): it is the spell's damage, so the attacker's magic resistance applies, at
+  the shield's caster's level (the zap effect's byte keeps it).
 - **poolrad-decomp** (github.com/episcopus/poolrad-decomp; Tom, 2026-12-14): a reference only - its licence covers
   the project's tools and C host; the decompiled program (`src/`, `c/game/`) is SSI's: read it, never copy its
   code or tables into any of our repos.

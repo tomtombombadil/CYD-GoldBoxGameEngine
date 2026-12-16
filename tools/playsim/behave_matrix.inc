@@ -514,6 +514,71 @@ void mr_spread()
                !hit[1][1] && hit[0][1], "on %s, off %s", hit[1][1] ? "poisoned" : "untouched", hit[0][1] ? "poisoned" : "untouched");
 }
 
+// ---- Fire Shield's zap against the attacker's magic resistance (Tom, 2026-12-16: the attacker resists the
+// spell's damage at the shield's caster's level): a blow that lands (dice highest) on a shielded fighter; the
+// attacker given 100% of its own resistance (the record's figure) or the 50% effect at a level-1 caster's shield
+// (50 + 50) - always resisted; with none, it takes the zap
+void zap_mr()
+{
+    combat::Battle& b = play::fg->b;
+    const combat::Facts& fx = *b.fx;
+    if (!fx.sp.zap) return (void)printf("  (matrix: Fire Shield's zap - no Fire Shield here)\n");
+    int took[2] = {};
+    for (int res = 0; res < 2; ++res) {
+        put(A, 0, 10, 10, 200);
+        put(B, 1, 11, 10, 200);
+        add_aff(B, fx.sp.zap, fx.mon.mr50 ? 1 : 11);
+        if (res) {
+            if (fx.mon.mr50 && !F(A).magic_res) add_aff(A, fx.mon.mr50, 0);
+            else F(A).magic_res = 100;
+        }
+        create::g_die_hook = m_die_max;
+        play::fg->cur = A;
+        const int before = F(A).hp();
+        combat::attack(b, A, B, play::names, play::rng);
+        dice_off();
+        took[res] = before - F(A).hp();
+    }
+    expect(P, "Fire Shield's zap: the attacker takes it without magic resistance, resists it with 100% at the "
+              "shield's caster's level", took[0] > 0 && took[1] == 0, "without %d, with %d", took[0], took[1]);
+}
+
+// ---- Area Spells Hit Images (a Game Fix, every game with Mirror Image): a hostile Fireball's damage (an area -
+// not picked creatures) at a creature with 3 images, save failed: with the fix every image is gone and it is
+// harmed; off (the originals) the images stay and it is harmed
+void area_images()
+{
+    combat::Battle& b = play::fg->b;
+    const combat::Facts& fx = *b.fx;
+    if (!fx.mirror) return (void)printf("  (matrix: Area Spells Hit Images - no Mirror Image here)\n");
+    const rules::FixSet keep = rules::fixes_off();
+    int left[2] = {}, hurt[2] = {};
+    for (int on = 0; on < 2; ++on) {
+        put(B, 1, 11, 10, 200);
+        add_aff(B, fx.mirror, fx.mirror_plain ? 3 : 3 << fx.mirror_shift | 9);
+        rules::set_fixes_off(rules::with_fix(keep, rules::kFixAreaImages, on));
+        combat::Harm h;
+        h.kind = 9;
+        h.spell = 0x1F;
+        h.level = 11;
+        h.single = false;
+        h.hostile = true;
+        h.dice = 1;
+        bool dn = false;
+        const int before = F(B).hp();
+        combat::harm(b, B, 10, h, play::rng, &dn);
+        hurt[on] = before - F(B).hp();
+        int k = -1;
+        for (int j = 0; F(B).n_aff && j < *F(B).n_aff && k < 0; ++j)
+            if (F(B).aff[j][0] == fx.mirror) k = j;
+        left[on] = k < 0 ? 0 : fx.mirror_plain ? F(B).aff[k][3] : F(B).aff[k][3] >> fx.mirror_shift;
+    }
+    rules::set_fixes_off(keep);
+    expect(P, "Area Spells Hit Images: an area spell's damage - every image gone and harmed (fix on), the images kept "
+              "and harmed (off)", left[1] == 0 && hurt[1] > 0 && left[0] == 3 && hurt[0] > 0,
+           "on: %d images, %d harm; off: %d images, %d harm", left[1], hurt[1], left[0], hurt[0]);
+}
+
 // ---- Harm (a Game Fix, every game with the spell): its victim down to 1d4
 // hit points - with fewer than the roll the fix leaves it be; off, the
 // originals' sum wraps round and kills. The dice at their top (4), the
@@ -1460,6 +1525,8 @@ void run()
     held_step();
     harm_fix();
     mr_spread();
+    zap_mr();
+    area_images();
     cleric_xp();
     stirge();
     cloud_still();

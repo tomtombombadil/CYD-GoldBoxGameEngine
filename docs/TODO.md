@@ -398,6 +398,51 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.280.0 (Tom, 2026-12-16 13:36 - his answers): **Fire Shield's zap** - the attacker's magic resistance
+  (its own figure or the 15% / 50% effects) against it at the shield's caster's level (Fire Shield puts its level in
+  the zap effect's byte, camp and fight; one without - an older save, a creature's own shield - its magic-user
+  level, else 11); in every game. **The Dark Queen's item powers use up images** as any hit (the engine already
+  did; its original's skip not copied). New Game Fix **Area Spells Hit Images** (all nine): a hostile area spell
+  takes every image and still harms the caster (damage and effect paths). **A creature's own magic resistance
+  against damage** (Tom, 13:46: "each target the spell effects should be evaluated individually. Do they have magic
+  resistance? If so, roll for it then act appropriately. Adjust damage due to saving throws or other resistances"):
+  every spell's damage and any magic damage, each target on its own - never the originals' carried affect byte
+  (each original's damage-event roll waits on a byte the add-an-affect routine leaves set: Secret 0x87D3, Champions
+  0x6B2F, Darkness 0xA7D1, Treasures 0x9E19, Knights 0xBE6B, the Queen 0xB181); the 15% / 50% effects the same.
+  No switch. Checked: matrix, every game; X20.
+- [x] v0.279.0 (Tom, 2026-12-16: "Continue" - the open items of v0.278.0): **Confusion and Cloudkill against a
+  creature's own magic resistance** - every original with that resistance (Secret 0x36036, Darkness 0x31C7E,
+  Treasures 0x3B628, Champions 0x3450E, Knights 0x30206, the Queen DQK.EXE 0x7040) leaves those two spells going
+  when its roll stops them (only their damage zeroed - the spell's byte kept, else a confused / clouded group would
+  lose the spell for the rest): Game Fix **Resist Confusion/Cloudkill** (on: stopped as any spell; off: as
+  the originals). The engine had stopped Confusion always and never tested Cloudkill. Checked: matrix (each of the
+  six, a 100% resistant victim, saves failed: on untouched, off confused / poisoned). The matrix's Mirror Image
+  check brought up to v0.276 - v0.278 (it still expected PoolRad's and Curse's images to take no blows, and the
+  Queen's count at the old bits): every game passes. The full behave run's other failures were there before
+  (oracle files not made here; Champions' money M1 / M3; Secret's M8 / M9 after the other parts - not alone).
+- [x] v0.278.0 (Tom, 2026-12-15: "OK, so you tested it and it works as described? If so, go on with the other
+  unfinished items"). v0.277.0's magic resistance had been seen only through the effect routine at 15%:
+  - **Magic resistance, every path**: X20 now gives a member each resistance its game has (15% / 50% effects, or the
+    record's figure), casters of levels 1 / 11 / 15, against a spell's effect and a damage spell, both ways, 400 tries a
+    case - all nine right. Found: **the record's own figure never stopped a damage spell** - every original with one
+    calls it from its damage event (6) as well as the effect event (9): Secret GAME.OVR 0x3638F, Darkness 0x31ED9,
+    Treasures 0x3B980, Champions 0x346D4, Knights 0x303D8, the Queen DQK.EXE 0x7642 (`Facts::rec_mr`, each game's
+    test of which damage). Treasures' never stops the caster's own spell (0x3B5C8 - `Harm::caster`).
+  - **Training's Experience**: every original read - Curse GAME.OVR 0x25237, Secret 0x22555, Darkness 0x18B9F, Gateway
+    0x2BC01, Treasures 0x1E3CA, Champions 0x25391, Knights 0x19780, the Queen DQK.EXE 0x3F8A0 all cut the experience
+    before the refusals and the Yes, as PoolRad's: the switch on every game is right.
+  - **Mirror Image**: the Queen's handler (DQK.EXE 0x4E410) is in its blow event 5 - its images take blows (the engine
+    had them take none) - and keeps the count in the top three bits (`Facts::mirror_shift` 5; the camp's cast too).
+    Curse's, Champions' and Knights' handlers (0x1067F, 0x11674, 0x1C551) take one off the whole byte - the caster's
+    level beside the count -, so three images last 42 blows: a Game Fix of its own, **Mirror Image's Count** (X28).
+    Knights' images seen both ways now (X21's rig picked a member left out of the second fight).
+  - **Script Dice**: the Queen's RANDOM (DQK.EXE 0x320A3) has PoolRad's 0 - 254 and its scripts use RANDOM 255 four
+    times (ECL.GLB 46, 50, 63) - the switch covers it (`tools/devkit/ecl_scan.cpp` reads ECL.GLB now). Its DAMAGE has
+    its own flags (no PoolRad quirk).
+  - **Random Treasure**: 100,000 items each way (X24, TRROUNDS=2000) - the Javelin of Lightning named on (132), its
+    broken name off (116); shields 2,412 on / 1,223 off (the 48 / 49 rolls).
+  - **Race limits in Modify and the Character Editor**: every game's members (dwarves, elves, half-elves, the Krynn
+    races) show their game's table, the adjusted ends included (19 / 17 ...); halflings only in PoolRad's party.
 - [x] v0.279.0 (Tom, 2026-12-16: "Continue" - the open items of v0.278.0): **Confusion and Cloudkill against a
   creature's own magic resistance** - every original with that resistance (Secret 0x36036, Darkness 0x31C7E,
   Treasures 0x3B628, Champions 0x3450E, Knights 0x30206, the Queen DQK.EXE 0x7040) leaves those two spells going
@@ -442,9 +487,6 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [ ] A fire shield's zap (magic, no spell) against a creature with its own magic resistance: Darkness, Treasures,
   Knights and the Queen roll it; the level they take is from Darkness's 0xA7D5 (a spell number set by the caller,
   through 0xEC:0xD4 - an overlay routine not read). Not rolled by the engine.
-- [ ] The Queen's Mirror Image handler (DQK.EXE 0x4E410) skips while 0xC280 is set - set by 0x7F9B while a
-  fighter's 0x18B (an item's power) is used - unless the caster's table entry (0xB2EA) allows: an item's power
-  doesn't take an image. Not in the engine (its images take blows and single spells).
 - [x] v0.277.0 (Tom, 2026-12-15: "did you verify that all of these new fixes work in the games as intended ... And did
   you check all of the other games for the same issues?" - v0.276.0's report had overstated it). Every game's program
   read for each mistake, every switch's effect seen in the game both ways (`behave toggles` X8, X20 - X27 on the
