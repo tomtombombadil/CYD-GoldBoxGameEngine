@@ -476,6 +476,44 @@ void held_step()
            x_after[1] == 10 && x_after[0] == 9, "on x %d, off x %d (from 10)", x_after[1], x_after[0]);
 }
 
+// ---- Resist Confusion/Cloudkill (a Game Fix; the games where a creature carries its own magic
+// resistance): a victim of 100% resistance (caster level 11 - no change), the spells cast at it, every save failed:
+// with the fix it is untouched; off, as the originals, Confusion confuses it and Cloudkill's poison takes it
+void mr_spread()
+{
+    if (!play::fg || !play::fg->b.fx || !play::fg->b.fx->rec_mr) return (void)printf("  (matrix: Resisting Confusion "
+                                                                                       "and Cloudkill - no own resistance here)\n");
+    const combat::FightSpell* conf = play::fight_spell(0x52);
+    const combat::FightSpell* cloud = play::fight_spell(0x5B);
+    const rules::FixSet keep = rules::fixes_off();
+    bool hit[2][2] = {};                // [on][confusion, cloudkill]
+    for (int on = 0; on < 2; ++on)
+        for (int which = 0; which < 2; ++which) {
+            const combat::FightSpell* fs = which ? cloud : conf;
+            if (!fs) continue;
+            put(A, 0, 10, 10);
+            put(B, 1, 11, 10, 60);
+            F(B).magic_res = 100;
+            rules::set_fixes_off(rules::with_fix(keep, rules::kFixMrSpread, on));
+            create::g_die_hook = [](int n) { return n == 20 ? 0 : n - 1; };      // (saves failed; 2d8 at 16)
+            combat::SpellLine lines[8];
+            const int tg[1] = {B};
+            combat::cast(play::fg->b, play::mrules->tables, A, fs->spell, *fs, tg, 1, play::rng, lines, 8, 11);
+            dice_off();
+            const uint8_t cf = play::fg->b.fx->sp.confuse;
+            hit[on][which] = which ? (!F(B).up() || F(B).rec[0x195] != party::Okay) : (cf && F(B).has(cf));
+        }
+    rules::set_fixes_off(keep);
+    if (conf)
+        expect(P, "Resist Confusion/Cloudkill: Confusion at a creature of 100% own resistance - stopped (fix on), "
+                  "confuses it (off - the originals)",
+               !hit[1][0] && hit[0][0], "on %s, off %s", hit[1][0] ? "confused" : "untouched", hit[0][0] ? "confused" : "untouched");
+    if (cloud)
+        expect(P, "Resist Confusion/Cloudkill: Cloudkill at a creature of 100% own resistance - stopped (fix on), "
+                  "poisons it (off - the originals)",
+               !hit[1][1] && hit[0][1], "on %s, off %s", hit[1][1] ? "poisoned" : "untouched", hit[0][1] ? "poisoned" : "untouched");
+}
+
 // ---- Harm (a Game Fix, every game with the spell): its victim down to 1d4
 // hit points - with fewer than the roll the fix leaves it be; off, the
 // originals' sum wraps round and kills. The dice at their top (4), the
@@ -1055,8 +1093,10 @@ void darts()
 
 // ---- T11 Mirror Image and Displacement against blows (dice highest: the
 // image die takes it when the game's images take blows). Mirror: Curse's /
-// Pool's images only take spells (coab's MirrorImage: spell_id > 0); Secret's
-// and Gateway's take blows too (their handlers in the blow's damage phase).
+// Pool's images only take spells (coab's MirrorImage: spell_id > 0) - blows too
+// with the Mirror Image Blows fix; Secret's, Gateway's, Champions', Death
+// Knights' and the Dark Queen's take blows (their handlers in the blow's damage
+// phase - Facts::mirror_blows). The Queen keeps its count in the top three bits.
 // Displacement (coab's AffectDisplace): the first attack on it misses
 void images()
 {
@@ -1065,17 +1105,17 @@ void images()
     if (fx.mirror) {
         put(A, 0, 10, 10);
         put(B, 1, 11, 10);
-        add_aff(B, fx.mirror, fx.mirror_plain ? 3 : 0x30);
+        add_aff(B, fx.mirror, fx.mirror_plain ? 3 : 3 << fx.mirror_shift);
         create::g_die_hook = m_die_max;
         play::fg->cur = A;
         const int before = F(B).hp();
         combat::attack(b, A, B, play::names, play::rng);
         dice_off();
-        const bool blows = fx.secret || fx.gw.mirror;
+        const bool blows = fx.secret || fx.gw.mirror || fx.mirror_blows || rules::fix(rules::kFixPMirror);
         int k = -1;
         for (int j = 0; F(B).n_aff && j < *F(B).n_aff && k < 0; ++j)
             if (F(B).aff[j][0] == fx.mirror) k = j;
-        const int left = k < 0 ? 0 : fx.mirror_plain ? F(B).aff[k][3] : F(B).aff[k][3] >> 4;
+        const int left = k < 0 ? 0 : fx.mirror_plain ? F(B).aff[k][3] : F(B).aff[k][3] >> fx.mirror_shift;
         snprintf(w, sizeof w, "mirror images x a blow: %s", blows ? "an image lost, no harm" : "it lands, the images kept");
         expect(P, w, blows ? (F(B).hp() == before && left == 2) : (F(B).hp() < before && left == 3), "hp %d of %d, images %d",
                F(B).hp(), before, left);
@@ -1419,6 +1459,7 @@ void run()
     oil();
     held_step();
     harm_fix();
+    mr_spread();
     cleric_xp();
     stirge();
     cloud_still();

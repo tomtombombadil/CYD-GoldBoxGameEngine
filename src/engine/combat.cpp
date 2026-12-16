@@ -3744,8 +3744,12 @@ bool resists(Battle& b, int c, int effect, const Harm& h, create::Dice& d)
     if (chance(m.mr50, 50) || chance(m.mr15, 15)) return true;
     // The record's own magic resistance (Secret GAME.OVR 0x35FCA and the later games' - Facts::rec_mr; Treasures'
     // never stops its caster's own spell, 0x3B5C8)
+    // Confusion (0x52) and Cloudkill (0x5B): each original's routine leaves them going when the roll stops them
+    // (Secret 0x36036, Darkness 0x31C7E, Treasures 0x3B628, Champions 0x3450E, Knights 0x30206, the Queen DQK.EXE
+    // 0x7040: the spell kept, only its damage gone) - unless the Resist Confusion/Cloudkill fix
     if (magic && f.magic_res && !(fx.rec_mr == 4 && c == h.caster) &&
-        d.roll(100, 1) <= mr_sum(f.magic_res + (11 - h.level) * 5))
+        d.roll(100, 1) <= mr_sum(f.magic_res + (11 - h.level) * 5) &&
+        !(fx.rec_mr && (h.spell == 0x52 || h.spell == 0x5B) && !rules::fix(rules::kFixMrSpread)))
         return true;
     const bool sleep_charm = effect > 0 && ((m.sleep && effect == m.sleep) || (fx.charm && effect == fx.charm));
     const bool paralysis = effect > 0 && m.paralyzed && effect == m.paralyzed;
@@ -5513,9 +5517,11 @@ int cast(Battle& b, const classes::Tables& st, int caster, int spell, const Figh
         }
         break;
     case SpellDoes::Poison:
-        // (the cloud is laid by the caller: lay_cloud(poison); these are those inside)
+        // (the cloud is laid by the caller: lay_cloud(poison); these are those inside - a creature's own magic
+        // resistance stops it with the Resist Confusion/Cloudkill fix: the originals let it through)
         for (int k = 0; k < m; ++k)
-            if (breathe_poison(b, who[k], d)) {
+            if (b.fx && b.fx->rec_mr && rules::fix(rules::kFixMrSpread) && b.f[who[k]].magic_res && resisted(k, 0)) continue;
+            else if (breathe_poison(b, who[k], d)) {
                 say(who[k], Did::Word, 0);
                 say(who[k], Did::Down, 0);
             }

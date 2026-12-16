@@ -398,6 +398,16 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.279.0 (Tom, 2026-12-16: "Continue" - the open items of v0.278.0): **Confusion and Cloudkill against a
+  creature's own magic resistance** - every original with that resistance (Secret 0x36036, Darkness 0x31C7E,
+  Treasures 0x3B628, Champions 0x3450E, Knights 0x30206, the Queen DQK.EXE 0x7040) leaves those two spells going
+  when its roll stops them (only their damage zeroed - the spell's byte kept, else a confused / clouded group would
+  lose the spell for the rest): Game Fix **Resist Confusion/Cloudkill** (on: stopped as any spell; off: as
+  the originals). The engine had stopped Confusion always and never tested Cloudkill. Checked: matrix (each of the
+  six, a 100% resistant victim, saves failed: on untouched, off confused / poisoned). The matrix's Mirror Image
+  check brought up to v0.276 - v0.278 (it still expected PoolRad's and Curse's images to take no blows, and the
+  Queen's count at the old bits): every game passes. The full behave run's other failures were there before
+  (oracle files not made here; Champions' money M1 / M3; Secret's M8 / M9 after the other parts - not alone).
 - [x] v0.278.0 (Tom, 2026-12-15: "OK, so you tested it and it works as described? If so, go on with the other
   unfinished items"). v0.277.0's magic resistance had been seen only through the effect routine at 15%:
   - **Magic resistance, every path**: X20 now gives a member each resistance its game has (15% / 50% effects, or the
@@ -421,13 +431,20 @@ later versions, the Project's notes and the other repos; the closed ones are at 
     broken name off (116); shields 2,412 on / 1,223 off (the 48 / 49 rolls).
   - **Race limits in Modify and the Character Editor**: every game's members (dwarves, elves, half-elves, the Krynn
     races) show their game's table, the adjusted ends included (19 / 17 ...); halflings only in PoolRad's party.
-- [ ] The record's magic resistance in the originals leaves Cloudkill (0x5B) and Confusion (0x52) going when it succeeds
-  (each routine's `cmp 0x5B / 0x52` - only the damage is stopped); the engine stops them. Not yet worked out what the
-  originals then do with those two spells - a fix candidate for Tom.
+- [ ] A creature's own magic resistance against damage (each original's damage event): it is rolled only while the
+  routine's affect byte (Secret 0x87D3, Champions 0x6B2F, Darkness 0xA7D1, Treasures 0x9E19, Knights 0xBE6B, the
+  Queen 0xB181) is not 0 - a byte set by the add-an-affect routine (Secret 0x37ECC) and cleared when the roll stops
+  one: whatever was added last, carried from earlier (found 2026-12-16). So in the originals whether a Fireball is
+  resisted depends on the affect added before it; and Darkness, Treasures and the Queen also roll it against a
+  breath or other non-magic damage then. The engine (v0.278.0) rolls it against a spell's magic damage (Secret,
+  Champions), any magic damage (Darkness, Treasures, the Queen; Knights magic only) - AD&D's. Copying the carried
+  byte, and a switch for it, is Tom's to say.
 - [ ] A fire shield's zap (magic, no spell) against a creature with its own magic resistance: Darkness, Treasures,
-  Knights and the Queen test it, by a caster level the engine doesn't know there (not tested by the engine).
-- [ ] The Queen's Mirror Image handler skips while its 0xC280 flag is set (set around 0x7F9B) unless a table's entry
-  allows - not worked out; the engine lets its images take every blow and single spells.
+  Knights and the Queen roll it; the level they take is from Darkness's 0xA7D5 (a spell number set by the caller,
+  through 0xEC:0xD4 - an overlay routine not read). Not rolled by the engine.
+- [ ] The Queen's Mirror Image handler (DQK.EXE 0x4E410) skips while 0xC280 is set - set by 0x7F9B while a
+  fighter's 0x18B (an item's power) is used - unless the caster's table entry (0xB2EA) allows: an item's power
+  doesn't take an image. Not in the engine (its images take blows and single spells).
 - [x] v0.277.0 (Tom, 2026-12-15: "did you verify that all of these new fixes work in the games as intended ... And did
   you check all of the other games for the same issues?" - v0.276.0's report had overstated it). Every game's program
   read for each mistake, every switch's effect seen in the game both ways (`behave toggles` X8, X20 - X27 on the

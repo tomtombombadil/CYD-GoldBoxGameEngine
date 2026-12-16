@@ -1929,6 +1929,9 @@ const FixInfo kFixes[kFixCount] = {
     {kFixMirrorCount, "Mirror Image's Count", kCurse | kChamp | kKnights,
      "Each blow or spell an image takes costs one image. These originals take one off the caster's level kept "
      "beside the count instead, so the images last many times as long as they should."},
+    {kFixMrSpread, "Resist Confusion/Cloudkill", kSecret | kDark | kTreas | kChamp | kKnights | kQueen,
+     "A creature's own magic resistance stops Confusion and Cloudkill as it stops other spells. These originals "
+     "let both through it."},
 };
 
 const AdndInfo kAdnd[kAdndCount] = {

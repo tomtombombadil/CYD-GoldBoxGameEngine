@@ -3502,6 +3502,8 @@ a PC, PortMaster handhelds):
 
 ## 12. Where the engine differs from the original games (Tom, 2026-10-10: keep this list up to date)
 
+- **v0.279.0**: a new Game Fix **Resist Confusion/Cloudkill** (Secret, Darkness, Treasures, the Krynn three):
+  a creature's own magic resistance stops them as any spell; the originals let both through it.
 - **v0.278.0** (Tom, 2026-12-15: magic resistance tested every way): a creature's own magic resistance (the record's
   figure - Secret, Darkness, Treasures, the Krynn three) now also stops damage spells, as each original's damage event
   does (the engine had it against effects only; Treasures' never stops its caster's own spell); the Dark Queen's
