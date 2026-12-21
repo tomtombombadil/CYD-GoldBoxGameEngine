@@ -398,6 +398,20 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.280.2 (a player's Send Logs via Tom, 2026-12-21, Champions on an RG351MP: "[ecl 16:8798] opcode 41 passed
+  over"): **Champions never gave its scripts' experience awards** - op 0x41 (EXPERIENCE) decoded but had no handler in
+  Champions' set, so all 34 of its uses (ECL1-3, 300 to 30,000 points) were
+  passed over. Its program does it as Secret's (GAME.OVR 0x4048, the
+  dispatch's 0x41 at 0x443F): the amount / the classes held - of its 8, the knight's too (0x40C3) - to each member
+  in action, "Congratulations the party gains experience!" / "Congratulations NAME gains experience!" (0x3FF8 /
+  0x4024 / 0x4035): `s.xp_award`, `s.xp_classes = 8`, its script words. All nine read for the same gap: the opcodes
+  each game's scripts use (tools/devkit/ecl_scan) against the machine's handlers - Pool of Radiance and Curse never use
+  0x41; Secret and Gateway had it; Darkness, Death Knights, Treasures and the Dark Queen by their own handler; the only
+  other opcode passed over anywhere is 0x1F in Pool / Curse / Secret / Champions, which their originals' dispatch
+  passes over too (Secret 0x469C, Champions 0x42EA: no entry). A saved game made before keeps its missed awards (the
+  save doesn't say which were missed). Check: `behave events` EVPART=xp on all nine (the award to the party and the
+  selected, who gets it by each game's rule; Champions' exact shares, its words, and its ECL1 block 16 award run from
+  the game's own script).
 - [x] v0.280.1 (a player's report via Tom, 2026-12-16, PoolRad on Android: "Anti magic shell from lizard men
   catacombs still affecting my party. Also one character appears fine but will change to gone for no reason"):
   (1) the area word 0x4BE5 (no spells, no items' Use) was never cleared - PoolRad's keep (ECL8 block 16, the only

@@ -34,7 +34,7 @@ enum ScriptWord {
     // Darkness (darkness_facts.md S10): PRESS KEY's prompt, JOURNAL's
     // sentence (two parts), WHAT MENU's question, YES NO's menu
     kWDkPressKey, kWDkJournal, kWDkJournalEnd, kWDkWhatDo, kWDkYesNo,
-    // Secret's experience award (op 0x41): "Congratulations the party gains
+    // Secret's and Champions' experience award (op 0x41): "Congratulations the party gains
     // experience!", "Congratulations " + NAME + " gains experience!"
     kWPartyGainsXp, kWCongrats, kWGainsXp,
     // Gateway's (its interpreter's 0x41, GAME.OVR 0x41F2): the amount told,
@@ -97,6 +97,7 @@ struct OpSet {
     // 0x43FF): its 2nd operand's experience to everyone (1st operand not 0)
     // or the selected member (0), each its share by the classes held
     bool xp_award = false;
+    int  xp_classes = 7;                        // (its share: the amount / the classes held of this many - Champions 8, the knight's too)
     // Darkness: one more opcode that ends an instruction stream (its END,
     // 0x23: the text window cleared, the view back, EXIT; 0: none - EXIT
     // itself)

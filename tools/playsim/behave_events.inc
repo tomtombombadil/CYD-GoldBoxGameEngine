@@ -1048,6 +1048,88 @@ static void b_encounter()
 // The fight's surprise word 0x7ECB as the scripts SAVE it: the original's
 // initiative takes 6 from a side when (its team + 1) & the word - 1 the
 // party, 2 the monsters (ovr014 sub_3E000); cleared after the first round
+// ---- EXPERIENCE (op 0x41), every game whose scripts give it (2026-12-21: Champions' 34 awards - 300 to 30,000 -
+// had been passed over: a player's log, "[ecl 16:8798] opcode 41 passed over"). Each game: the award to the
+// party and to the selected reaches those it should and no one else, never logged as passed over. Champions
+// (GAME.OVR 0x4048, the dispatch's 0x41 at 0x443F): the amount / the classes held, to each member in action
+// (its in-memory 0x189), its own words (0x3FF8 / 0x4024 / 0x4035), then its ECL1 block 16's own award (0x8798,
+// the party, 1000). Pool of Radiance and Curse never use it (their scripts scanned: none).
+static void b_xp()
+{
+    using namespace play;
+    const int game = getenv("GAME") ? atoi(getenv("GAME")) : 0;
+    if (game == 1 || game == 2) {
+        printf("  (events: EXPERIENCE - Pool of Radiance's and Curse's scripts never use op 0x41)\n");
+        return;
+    }
+    const bool champ = game == 5;
+    char w[160];
+    for (int who = 1; who >= 0; --who) {
+        if (!boot() || !pt || pt->count < 2) {
+            expect("events", "EXPERIENCE: a party", false);
+            return;
+        }
+        BAsm a;
+        a.entry(0, a.here());
+        a.op(0x41).b(static_cast<uint8_t>(who)).w(1000).op(0x00);
+        uint32_t before[8];
+        for (int i = 0; i < pt->count; ++i) before[i] = pt->m[i].exp();
+        const int out = pt->count - 1;          // (one out of action)
+        pt->m[out].rec[0x196] = 0;
+        pt->selected = 0;
+        ecl::Stop st = b_run(a, static_cast<uint16_t>(0x8000 + 20));
+        const std::string txt = vm->wait() == ecl::Wait::Print ? vm->text() : std::string();
+        for (int k = 0; k < 6 && st == ecl::Stop::Waiting; ++k) st = vm->resume();
+        pt->m[out].rec[0x196] = 1;
+        bool ok = true;
+        std::string got;
+        // (who counts: Secret / Gateway / Champions those in action - record 0x196; the Darkness family's
+        // handler those whose health is Okay. The classes held: the Krynn games' 8 - the knight's too)
+        const bool by_health = game == 4 || game == 6 || game == 7 || game == 9;
+        const int kinds = game >= 5 && game <= 7 ? 8 : 7;
+        for (int i = 0; i < pt->count; ++i) {
+            int n = 0;
+            for (int k = 0; k < kinds; ++k) n += pt->m[i].level(k) > 0;
+            const bool able = by_health ? pt->m[i].health() == party::Okay : i != out;
+            const bool gets = (who || i == 0) && able && n > 0;
+            const uint32_t now = pt->m[i].exp();
+            got += " " + std::to_string(static_cast<long>(now) - static_cast<long>(before[i]));
+            if (champ) ok = ok && now == before[i] + (gets ? 1000u / n : 0u);
+            // (Secret / Gateway: in action - record 0x196; the Darkness family's: a member whose health is Okay)
+            else ok = ok && (gets ? now > before[i] : now == before[i]);
+            got += "/" + std::to_string(n) + (able ? "" : "x");
+        }
+        snprintf(w, sizeof w, "EXPERIENCE to %s: %s", who ? "the party" : "the selected",
+                 champ ? "1000 / the classes held, each member in action (Champions, GAME.OVR 0x4048)" : "given (not passed over)");
+        expect("events", w, ok, "gains%s", got.c_str());
+        if (champ) {
+            char nm[20] = {};
+            pt->m[0].name(nm, sizeof nm);
+            for (size_t n = strlen(nm); n > 0 && nm[n - 1] == ' '; --n) nm[n - 1] = 0;
+            const std::string want = who ? std::string("Congratulations the party gains experience!")
+                                         : std::string("Congratulations ") + nm + " gains experience!";
+            snprintf(w, sizeof w, "EXPERIENCE to %s: Champions' words", who ? "the party" : "the selected");
+            expect("events", w, txt == want, "\"%s\"", txt.c_str());
+        }
+    }
+    if (champ && boot()) {
+        d->gs.script = 16;
+        uint32_t before[8];
+        for (int i = 0; i < pt->count; ++i) before[i] = pt->m[i].exp();
+        bool ok = host->load_script(16, d->gs.code, &d->gs.code_len) && vm->init_script();
+        if (ok) {
+            ecl::Stop st = vm->run(0x8798);
+            ok = st == ecl::Stop::Waiting && vm->wait() == ecl::Wait::Print;
+            for (int i = 0; i < pt->count; ++i) {
+                int n = 0;
+                for (int k = 0; k < 8; ++k) n += pt->m[i].level(k) > 0;
+                ok = ok && (!pt->m[i].rec[0x196] || !n || pt->m[i].exp() == before[i] + 1000u / n);
+            }
+        }
+        expect("events", "Champions' ECL1 block 16 (0x8798 - the player's log's): its EXPERIENCE 1000 shared", ok);
+    }
+}
+
 static void b_surprise()
 {
     using namespace play;
@@ -1717,6 +1799,7 @@ static void behave_events()
         if (!boot()) return;
         b_encounter();
     }
+    if (want("xp")) b_xp();
     if (want("surprise")) b_surprise();
     if (want("steps")) b_steps();
     if (want("rest")) b_rest();

@@ -2865,7 +2865,7 @@ Stop Vm::step()
         h_.party_changed();
         return Stop::Running;
     }
-    case 0x41:                                  // Secret: EXPERIENCE (GAME.OVR 0x43FF)
+    case 0x41:                                  // Secret / Champions: EXPERIENCE (GAME.OVR 0x43FF / 0x4048)
         if (set_.xp_award) {
             if (!need(2)) return Stop::Error;
             const bool all = (value(o[0]) & 0xFF) != 0;
@@ -2874,7 +2874,7 @@ Stop Vm::step()
             // those whose record 0x1A7 (Curse's 0x196) is set
             auto award = [&](party::Character& c) {
                 int n = 0;
-                for (int k = 0; k < 7; ++k) n += c.level(k) > 0;
+                for (int k = 0; k < set_.xp_classes; ++k) n += c.level(k) > 0;
                 if (!n || !c.rec[0x196]) return;
                 const uint32_t e = party::exp_plus(c.exp(), amount / n);
                 for (int i = 0; i < 4; ++i) c.rec[0x127 + i] = static_cast<uint8_t>(e >> (8 * i));

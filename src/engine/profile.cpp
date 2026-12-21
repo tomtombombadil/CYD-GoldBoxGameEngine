@@ -1816,6 +1816,11 @@ constexpr ecl::OpSet kChampionsEcl = [] {
     s.area_by_block = true;
     s.moons = true;
     s.krynn_coins = true;
+    // (op 0x41: the experience award, Secret's - GAME.OVR 0x4048: the amount / the classes held, to each member
+    // in action, "Congratulations the party gains experience!" or "Congratulations NAME gains experience!";
+    // its 34 uses had been passed over - a player's log, 2026-12-21)
+    s.xp_award = true;
+    s.xp_classes = 8;               // (GAME.OVR 0x40C3: its 8 class levels counted - a knight's share is the whole amount)
     return s;
 }();
 
@@ -3581,7 +3586,7 @@ const Profile kProfiles[] = {
                 // (the kapak's acid pool: GAME.OVR 0x12F1F)
                 .berserk = 0x6B, .acid_ground = 0x1D, .taunted = 0x5B, .hit_needs_damage = true, .mirror_blows = true, .rec_mr = 1},
                kChampionsFight, sizeof kChampionsFight / sizeof kChampionsFight[0]},
-     .script_words = {0x2D2D, 0x2D3E, 0xAA9C, 0xAAA4, 0xAAB1, 0x35AD},
+     .script_words = {0x2D2D, 0x2D3E, 0xAA9C, 0xAAA4, 0xAAB1, 0x35AD, 0, 0, 0, 0, 0, 0x3FF8, 0x4024, 0x4035},
      .random_items = &kChampionsRandom, .random_rows = 0x0B8A,
      // Its effects: Secret's driver in START.EXE's segment 0x7E8 (the tables
      // at +0x4A8 / +0x550, 21 entries, its byte code to +0x12C1; its Tandy
