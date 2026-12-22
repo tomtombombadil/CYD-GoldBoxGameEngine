@@ -3134,7 +3134,15 @@
   },
   {
    "title": "Descent To The Depths",
-   "maps": [],
+   "maps": [
+    [
+     [
+      1,
+      35
+     ],
+     null
+    ]
+   ],
    "entries": [
     {
      "n": "1",
@@ -3365,7 +3373,8 @@
       ]
      ]
     }
-   ]
+   ],
+   "fix": "2026-12-22: joined to GEO1:35 (its walls on the book's lines; script 35's words - the drow coach, the abbess)"
   },
   {
    "title": "Silk and the Slaves of the Drow",
@@ -5892,7 +5901,15 @@
   },
   {
    "title": "Cave of the Beholder",
-   "maps": [],
+   "maps": [
+    [
+     [
+      1,
+      36
+     ],
+     null
+    ]
+   ],
    "entries": [
     {
      "n": "1",
@@ -5906,10 +5923,10 @@
       ],
       [
        35,
-       435.0,
-       66.9,
-       511.9,
-       100.5
+       428.0,
+       376.9,
+       590.0,
+       404.7
       ]
      ]
     },
@@ -6056,13 +6073,6 @@
        517.9,
        194.0,
        546.7
-      ],
-      [
-       36,
-       240.0,
-       137.9,
-       341.0,
-       156.8
       ],
       [
        36,
@@ -6277,7 +6287,8 @@
       ]
      ]
     }
-   ]
+   ],
+   "fix": "2026-12-22: joined to GEO1:36 (its six pieces placed); entry 1's end and entry 15's were boxes of the map's labels - the right ones"
   },
   {
    "title": "Dark Phlan",

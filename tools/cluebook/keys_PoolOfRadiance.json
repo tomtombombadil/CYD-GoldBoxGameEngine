@@ -1732,7 +1732,15 @@
   },
   {
    "title": "Sorcerer's Island, Level 1",
-   "maps": [],
+   "maps": [
+    [
+     [
+      7,
+      22
+     ],
+     null
+    ]
+   ],
    "entries": [
     {
      "n": "1",

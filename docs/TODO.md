@@ -291,8 +291,8 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       (PoolRad 3, Treasures 13, Gateway's GEO6 10 - the book has no grid map of them); Curse's town dungeons and ruins
       (the book's are bigger than and unlike the game's 16 x 16 blocks); Pools' Moander (GEO1:52 / 53 - its minis
       matched only weakly, misregistered: left out), Limbo, the Domain, Arcam's Caves, Drow Slavers, GEO1:1; Knights' Temple of Takhisis (Graveyard and Voice Wood: done
-      v0.283.0 - they were drawn, the search had missed them); PoolRad's Sorcerer's Island Level 1 (one half matches,
-      under heavy hatching).
+      v0.283.0 - they were drawn, the search had missed them; PoolRad's Sorcerer's Island Level 1 and Pools' Cave of the
+      Beholder / Descent to the Depths: done v0.284.0).
 - [ ] **Portals and stairs** (Tom, 2026-11-30: Champions' Flying Citadel 5,15 E / 8,15 W and Curse's Teshwave ruins
       (GEO6:69) - "the 'one-way doors' you have marked on the map aren't one-way doors, they're effectively
       teleporters/portals to other places on that same 16x16 grid", and so in other maps of the series; the cluebooks
@@ -355,14 +355,15 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.247.0: Secret's, Curse's and Gateway's keys (Steam); the GOG books are the same scans and get them too.
 - [ ] **Key sections with no map joined - every one has its map in the book** (Tom, 2026-12-22: "Why do you seem to think
       there are map keys without maps? ... The Death Knights Graveyard map is on page 27, the map key for it starts right
-      below the map"). Left after v0.283.0 (each looked at on its page): Pools' Cave of the Beholder (GEO1:36 - drawn in
-      six pieces on pages 65 - 66: the Chancellor and Outer Chambers 11 columns wide, the Labyrinth, Arcam's
-      Antechambers, the Sentinel Halls, the Hall of the Dead, Arcam's Chamber - to place by the game's squares, as
-      Curse's), the Web Dimension minis (Ruined Temple, Stockade, Ramparts of Lava - page 41), the Moander minis (Cult
-      of Moander, Entrance to Heart, Ear, Mouth, Brain, Large Wound - keys_ "8" -, Hair, Depression - pages 57 - 59),
-      Descent to the Depths (page 35: 24 columns, two blocks), Dark Phlan (page 69: 14 columns); the game maps without
-      a picture: GEO1 1, 18 (no walls), 35, 39, 52. The Dark Queen's Hulderfolk Wood and the Abyss; Gateway's Final
-      Combat; PoolRad's Sorcerer's Island Level 1; Secret's Temple of Tyr D - to look at each on its page.
+      below the map"). Every section is joined to its game map since v0.284.0 (a key shows without a picture). Pictures
+      not placed yet (each looked at on its page): Pools' Web Dimension minis (Ruined Temple, Stockade, Ramparts of Lava -
+      page 41; the 10 x 10 mazes match no map's walls tried yet - GEO1:39 the likely one, the Web Dimension's overland),
+      the Moander minis (Cult of Moander, Entrance to Heart, Ear, Mouth, Brain, Large Wound, Hair, Depression - pages
+      57 - 59, GEO1:52: windows too small to search - to place by the game's events), Dark Phlan (page 69: 14 columns;
+      script 18 loads GEO1:18, which has no walls); the Dark Queen's Hulderfolk Wood (map 26, 22 x 22 - its key joined,
+      its picture not placed). No grid in the book - keys only, joined: the Dark Queen's Abyss, Gateway's Final Combat.
+      Markers not placed: the Cave of the Beholder's 18, 29, 30 and Descent's 18 - 20 (drawn in the book's columns past
+      the game's 16).
 - [ ] The markers (Tom, 2026-11-28): a matrix of our own in this repo - game, map, area name, square, marker number
       (no legend text: the scan reads each numbered entry's words from the player's PDF, as the names; our own short
       wording only for the editions with no text layer). Positions: tools/cluebook/markers.py - the book's own digits
@@ -398,6 +399,15 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.284.0 (Tom, 2026-12-22, "Go ahead. Continue."): the rest of the unjoined key sections, each looked at on its
+  page. Pools: the Cave of the Beholder (GEO1:36 - six pieces on pages 65 - 66 placed by the game's squares and its
+  scripts' words: the Outer Chambers, the Hall of the Dead at 10,0, the Labyrinth's door 11,4, Arcam's Antechambers, the
+  Sentinel Halls, Arcam's Chamber at 12,13; three strips the book leaves blank drawn from the game), Descent to the
+  Depths (GEO1:35, page 35 - the drow area), their keys and markers. PoolRad: Sorcerer's Island Level 1 (GEO7:22, pages
+  31 - 32 - the game's rows 0 - 7 drawn as the west half, rows 8 - 15 as the east half, column 15 the corridor between them;
+  each wall checked by an overlay), its key and markers 1 / 2. Keys joined with no picture: the Dark Queen's Hulderfolk
+  Wood (26) and the Abyss (66 - its entry 2 had run into the monster pages: cut to its own box), Gateway's Final Combat
+  (GEO6:27). Secret's false section "D. TEMPLE OF TYR" (a heading read twice) folded into the real one.
 - [x] v0.283.0 (Tom, 2026-12-22): **the maps whose keys were in the table but not their maps** - the search (findmaps,
   0.5 the bar) had scored them low and they were called "drawn unlike the game's blocks" without anyone looking: the
   Graveyard's low fences are dotted lines, Voice Wood's archways arches, a mini drawn apart from its neighbour.

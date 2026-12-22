@@ -11200,7 +11200,7 @@ static void test_cluebook()
         } sink;
         dax::MemorySource ms(reinterpret_cast<const uint8_t*>(pdf.data()), pdf.size());
         CHECK(cluebook::make(ms, games::Game::GatewayToTheSavageFrontier, sink) == 20 && sink.n == 20 &&
-              sink.black == 20 && sink.names == 20 && sink.pages == 20 && sink.keys == 0);
+              sink.black == 20 && sink.names == 20 && sink.pages == 21 && sink.keys == 0);   // (pages: a key page a key map - the Final Combat's too, no map)
     }
     {
         const cluebook::Layout* t = cluebook::layout(games::Game::CurseOfTheAzureBonds, 6, 69);

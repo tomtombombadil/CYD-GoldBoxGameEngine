@@ -243,5 +243,55 @@
    ],
    "name": "Nomad Camp"
   }
+ ],
+ "GEO7.DAX:22": [
+  {
+   "page": 18,
+   "at": [
+    223,
+    631
+   ],
+   "rects": [
+    [
+     0,
+     0,
+     15,
+     8
+    ]
+   ],
+   "name": "Sorcerer's Island, Level 1, West Half"
+  },
+  {
+   "page": 18,
+   "at": [
+    624,
+    312
+   ],
+   "rects": [
+    [
+     0,
+     8,
+     15,
+     16
+    ]
+   ],
+   "name": "Sorcerer's Island, Level 1, East Half"
+  },
+  {
+   "page": 18,
+   "at": [
+    262,
+    470
+   ],
+   "rects": [
+    [
+     15,
+     0,
+     16,
+     16
+    ]
+   ],
+   "name": "Sorcerer's Island, Level 1"
+  }
  ]
 }

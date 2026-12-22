@@ -5014,7 +5014,15 @@
   },
   {
    "title": "Final Combat",
-   "maps": [],
+   "maps": [
+    [
+     [
+      6,
+      27
+     ],
+     null
+    ]
+   ],
    "entries": [
     {
      "n": "19",
@@ -5113,7 +5121,7 @@
      ]
     }
    ],
-   "fix": "2026-12-08, by eye on the page (Tom: entries missing / of another map) - the next page's Final Combat map, not Ascore"
+   "fix": "2026-12-22: joined to GEO6:27 (script 27 - Vaalgamon, the altar; the book draws it in 3D, no grid: the key over our own drawn map)"
   }
  ]
 }
