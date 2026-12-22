@@ -467,16 +467,38 @@
    ]
   },
   {
-   "page": 0,
+   "page": 10,
+   "at": [
+    990,
+    346
+   ],
+   "c": 20.0,
+   "name": "Small Set of Huts",
    "rects": [
     [
      0,
      8,
+     3,
+     12
+    ]
+   ]
+  },
+  {
+   "page": 11,
+   "at": [
+    155,
+    263
+   ],
+   "c": 20.0,
+   "name": "Way House",
+   "rects": [
+    [
+     3,
+     8,
      6,
      12
     ]
-   ],
-   "name": ""
+   ]
   }
  ],
  "GEO1.DAX:50": [
@@ -547,6 +569,25 @@
     ]
    ],
    "name": "Temple of Tyr, Cellar"
+  }
+ ],
+ "GEO1.DAX:53": [
+  {
+   "page": 33,
+   "at": [
+    83,
+    119
+   ],
+   "c": 22.6,
+   "name": "Moander's Heart",
+   "rects": [
+    [
+     0,
+     0,
+     16,
+     16
+    ]
+   ]
   }
  ]
 }

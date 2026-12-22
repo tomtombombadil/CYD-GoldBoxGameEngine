@@ -1316,6 +1316,37 @@ static void b_queentower()
     dev_end();
 }
 
+// ---- Death Knights' Dulcimer (2026-12-22, Tom: its map and key in the book, pages 29 - 30): script 81 loads Cerberus's
+// map GEO3:80 - the cluebook's map 181 (Dulcimer's drawing); Cerberus's scripts 80 and 84 keep 80
+static void b_dulcimer()
+{
+    using namespace play;
+    const int game = getenv("GAME") ? atoi(getenv("GAME")) : 0;
+    if (game != 6) return;
+    if (!boot()) {
+        expect("events", "dulcimer: a party", false);
+        return;
+    }
+    std::string dir = std::string(d->cache_dir) + "/_DEVT";
+    plat::mkdir(dir.c_str());
+    if (!dev_begin(dir.c_str())) {
+        expect("events", "dulcimer: Developer Mode on", false);
+        return;
+    }
+    dev_options(true, false);
+    for (int sc : {80, 81, 84}) {
+        const bool j = dev_jump(3, sc, 7, 13, 0);
+        pump(20000);
+        char mf[16];
+        const int mb = map_source(mf, sizeof mf);
+        char w[160];
+        snprintf(w, sizeof w, "dulcimer: script %d on map 80 - the cluebook's map %d", sc, sc == 81 ? 181 : 80);
+        expect("events", w, j && d->map_block == 80 && mb == (sc == 81 ? 181 : 80), "jump %d map %s %d -> %d", (int)j, mf,
+               d->map_block, mb);
+    }
+    dev_end();
+}
+
 static void b_surprise()
 {
     using namespace play;
@@ -1988,6 +2019,7 @@ static void behave_events()
     if (want("xp")) b_xp();
     if (want("citadel")) b_citadel();
     if (want("queentower")) b_queentower();
+    if (want("dulcimer")) b_dulcimer();
     if (getenv("PORTALS")) b_portals();
     if (want("surprise")) b_surprise();
     if (want("steps")) b_steps();

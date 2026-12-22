@@ -575,7 +575,20 @@
   },
   {
    "title": "Small Set of Huts",
-   "maps": [],
+   "maps": [
+    [
+     [
+      1,
+      20
+     ],
+     [
+      0,
+      8,
+      3,
+      12
+     ]
+    ]
+   ],
    "entries": [
     {
      "n": "1",
@@ -613,7 +626,8 @@
       ]
      ]
     }
-   ]
+   ],
+   "fix": "2026-12-22: joined to its map (Tom: maps and keys in the book all along)"
   },
   {
    "title": "Small Stockade",
@@ -672,7 +686,20 @@
   },
   {
    "title": "Way House",
-   "maps": [],
+   "maps": [
+    [
+     [
+      1,
+      20
+     ],
+     [
+      3,
+      8,
+      6,
+      12
+     ]
+    ]
+   ],
    "entries": [
     {
      "n": "1",
@@ -710,7 +737,8 @@
       ]
      ]
     }
-   ]
+   ],
+   "fix": "2026-12-22: joined to its map (Tom: maps and keys in the book all along)"
   },
   {
    "title": "Small Village",
@@ -5451,7 +5479,15 @@
   },
   {
    "title": "Moander's Heart",
-   "maps": [],
+   "maps": [
+    [
+     [
+      1,
+      53
+     ],
+     null
+    ]
+   ],
    "entries": [
     {
      "n": "1",
@@ -5557,7 +5593,7 @@
        610.0,
        428.9,
        774.0,
-       582.7
+       494.9
       ],
       [
        34,
@@ -5565,6 +5601,18 @@
        52.9,
        194.0,
        93.7
+      ]
+     ]
+    },
+    {
+     "n": "10",
+     "boxes": [
+      [
+       33,
+       610.0,
+       495.0,
+       774.0,
+       582.7
       ]
      ]
     },
@@ -5640,7 +5688,8 @@
       ]
      ]
     }
-   ]
+   ],
+   "fix": "2026-12-22: joined to its map (Tom: maps and keys in the book all along); entry 10 split from 9 (its \"10\" read \"116\")"
   },
   {
    "title": "Mulmaster",

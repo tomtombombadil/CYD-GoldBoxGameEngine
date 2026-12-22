@@ -2590,8 +2590,16 @@
    ]
   },
   {
-   "title": "hi. Graveyard",
-   "maps": [],
+   "title": "N. Graveyard",
+   "maps": [
+    [
+     [
+      2,
+      64
+     ],
+     null
+    ]
+   ],
    "entries": [
     {
      "n": "1",
@@ -2797,11 +2805,20 @@
       ]
      ]
     }
-   ]
+   ],
+   "fix": "2026-12-22: joined to its map (Tom: the map and its key were in the book all along; the search had dropped the maps for their fences / arches)"
   },
   {
-   "title": "a 7 116",
-   "maps": [],
+   "title": "O. Dulcimer",
+   "maps": [
+    [
+     [
+      3,
+      181
+     ],
+     null
+    ]
+   ],
    "entries": [
     {
      "n": "1",
@@ -2978,11 +2995,20 @@
       ]
      ]
     }
-   ]
+   ],
+   "fix": "2026-12-22: joined to its map (Tom: the map and its key were in the book all along; the search had dropped the maps for their fences / arches)"
   },
   {
-   "title": "P Voice Wood",
-   "maps": [],
+   "title": "P. Voice Wood",
+   "maps": [
+    [
+     [
+      3,
+      82
+     ],
+     null
+    ]
+   ],
    "entries": [
     {
      "n": "1",
@@ -3183,7 +3209,8 @@
       ]
      ]
     }
-   ]
+   ],
+   "fix": "2026-12-22: joined to its map (Tom: the map and its key were in the book all along; the search had dropped the maps for their fences / arches)"
   },
   {
    "title": "Q. Dargaard Keep -First Floor",
@@ -3766,7 +3793,20 @@
   },
   {
    "title": "T. Shipwreck",
-   "maps": [],
+   "maps": [
+    [
+     [
+      3,
+      83
+     ],
+     [
+      0,
+      0,
+      8,
+      8
+     ]
+    ]
+   ],
    "entries": [
     {
      "n": "1",
@@ -3840,11 +3880,25 @@
       ]
      ]
     }
-   ]
+   ],
+   "fix": "2026-12-22: joined to its map (Tom: the map and its key were in the book all along; the search had dropped the maps for their fences / arches)"
   },
   {
-   "title": "U. CURSED VQ .LAGE",
-   "maps": [],
+   "title": "U. Cursed Village",
+   "maps": [
+    [
+     [
+      3,
+      83
+     ],
+     [
+      8,
+      8,
+      16,
+      16
+     ]
+    ]
+   ],
    "entries": [
     {
      "n": "1",
@@ -3918,7 +3972,8 @@
       ]
      ]
     }
-   ]
+   ],
+   "fix": "2026-12-22: joined to its map (Tom: the map and its key were in the book all along; the search had dropped the maps for their fences / arches)"
   },
   {
    "title": "10 KEY M [I]",
@@ -4049,7 +4104,20 @@
   },
   {
    "title": "W. Father of Trees",
-   "maps": [],
+   "maps": [
+    [
+     [
+      3,
+      83
+     ],
+     [
+      8,
+      0,
+      16,
+      8
+     ]
+    ]
+   ],
    "entries": [
     {
      "n": "1",
@@ -4123,7 +4191,8 @@
       ]
      ]
     }
-   ]
+   ],
+   "fix": "2026-12-22: joined to its map (Tom: the map and its key were in the book all along; the search had dropped the maps for their fences / arches)"
   }
  ]
 }

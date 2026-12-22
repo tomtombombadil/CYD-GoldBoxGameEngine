@@ -23500,6 +23500,12 @@ int map_source(char* file, size_t cap)
     if (d->prof && d->prof->game == games::Game::DarkQueenOfKrynn && d->map_block == 62 &&
         strcasecmp(d->map_file, "GEO.GLB") == 0 && d->gs.script != 65)
         return 162;
+    // (Death Knights' Dulcimer, script 81, is Cerberus's map - GEO3:80 - with its own drawing, key and markers in the
+    // book (page 29: "the map for Dulcimer is identical to the Cerberus map"): the tables' map 181; Cerberus's own
+    // scripts 80 and 84 keep 80)
+    if (d->prof && d->prof->game == games::Game::DeathKnightsOfKrynn && d->map_block == 80 &&
+        strcasecmp(d->map_file, "GEO3.DAX") == 0 && d->gs.script == 81)
+        return 181;
     return d->map_block;
 }
 

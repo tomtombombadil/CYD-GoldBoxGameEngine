@@ -290,8 +290,8 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [ ] Cluebook maps not shown (46, reviewed 2026-11-29 with every tool, by eye): wildernesses and overland travel maps
       (PoolRad 3, Treasures 13, Gateway's GEO6 10 - the book has no grid map of them); Curse's town dungeons and ruins
       (the book's are bigger than and unlike the game's 16 x 16 blocks); Pools' Moander (GEO1:52 / 53 - its minis
-      matched only weakly, misregistered: left out), Limbo, the Domain, Arcam's Caves, Drow Slavers, GEO1:1; Knights' Graveyard, Voice Wood,
-      Temple of Takhisis (drawn unlike the game's blocks); PoolRad's Sorcerer's Island Level 1 (one half matches,
+      matched only weakly, misregistered: left out), Limbo, the Domain, Arcam's Caves, Drow Slavers, GEO1:1; Knights' Temple of Takhisis (Graveyard and Voice Wood: done
+      v0.283.0 - they were drawn, the search had missed them); PoolRad's Sorcerer's Island Level 1 (one half matches,
       under heavy hatching).
 - [ ] **Portals and stairs** (Tom, 2026-11-30: Champions' Flying Citadel 5,15 E / 8,15 W and Curse's Teshwave ruins
       (GEO6:69) - "the 'one-way doors' you have marked on the map aren't one-way doors, they're effectively
@@ -353,9 +353,16 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [x] v0.246.0: Death Knights', Pool of Radiance's and Treasures' keys (Steam editions). Knights' Graveyard,
       Dulcimer, Voice Wood, Shipwreck, Cursed Village and Father of Trees have keys but no map in the table yet.
 - [x] v0.247.0: Secret's, Curse's and Gateway's keys (Steam); the GOG books are the same scans and get them too.
-- [ ] Keys read but not shown, no map in the cluebook table yet: Death Knights' Graveyard, Dulcimer, Voice Wood, Shipwreck, Cursed
-      Village, Father of Trees; Curse's Oxam's Tower Levels 3 - 7, Shadowdale; Pools' / Champions' sections not
-      joined (above). GOG Secret / GOG Gateway: no text layer and no maps (our own wording when their maps come).
+- [ ] **Key sections with no map joined - every one has its map in the book** (Tom, 2026-12-22: "Why do you seem to think
+      there are map keys without maps? ... The Death Knights Graveyard map is on page 27, the map key for it starts right
+      below the map"). Left after v0.283.0 (each looked at on its page): Pools' Cave of the Beholder (GEO1:36 - drawn in
+      six pieces on pages 65 - 66: the Chancellor and Outer Chambers 11 columns wide, the Labyrinth, Arcam's
+      Antechambers, the Sentinel Halls, the Hall of the Dead, Arcam's Chamber - to place by the game's squares, as
+      Curse's), the Web Dimension minis (Ruined Temple, Stockade, Ramparts of Lava - page 41), the Moander minis (Cult
+      of Moander, Entrance to Heart, Ear, Mouth, Brain, Large Wound - keys_ "8" -, Hair, Depression - pages 57 - 59),
+      Descent to the Depths (page 35: 24 columns, two blocks), Dark Phlan (page 69: 14 columns); the game maps without
+      a picture: GEO1 1, 18 (no walls), 35, 39, 52. The Dark Queen's Hulderfolk Wood and the Abyss; Gateway's Final
+      Combat; PoolRad's Sorcerer's Island Level 1; Secret's Temple of Tyr D - to look at each on its page.
 - [ ] The markers (Tom, 2026-11-28): a matrix of our own in this repo - game, map, area name, square, marker number
       (no legend text: the scan reads each numbered entry's words from the player's PDF, as the names; our own short
       wording only for the editions with no text layer). Positions: tools/cluebook/markers.py - the book's own digits
@@ -391,6 +398,20 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.283.0 (Tom, 2026-12-22): **the maps whose keys were in the table but not their maps** - the search (findmaps,
+  0.5 the bar) had scored them low and they were called "drawn unlike the game's blocks" without anyone looking: the
+  Graveyard's low fences are dotted lines, Voice Wood's archways arches, a mini drawn apart from its neighbour.
+  **A map the search scores low is looked at on its page before it is called not drawn.** Death Knights (all its 22
+  sections now joined): the Graveyard GEO2:64 (page 27), Voice Wood GEO3:82 (page 31), Dulcimer (page 29 - Cerberus's
+  map GEO3:80 in script 81: the tables' map 181, `play::map_source` / `cluebook::game_block`, as the Queen's 162; script 81
+  checked as Dulcimer by its own words - the lich, the phylactery), and GEO3:83's three quarters: the Shipwreck (page 38
+  - its hold and deck drawn a square apart: two pieces), Father of Trees, the Cursed Village (page 39). Section X,
+  the Challenge (GEO3:99), is a grid of question marks in the book - the game's own drawn map stays. Pools: the Small
+  Set of Huts and the Way House (GEO1:20's last region, the overland minis), Moander's Heart (GEO1:53, page 60); entry
+  10 of the heart split from 9 (its "10" read "116"). Each key entry's words read from its boxes and checked; markers
+  placed (the reading's, checked on the review picture, and by eye where a number stands against an archway or the
+  key was not yet joined). Checked: the pictures with the game's walls over them; EVPART=dulcimer (scripts 80 / 84 ->
+  80, 81 -> 181); makemaps reads every new key from the PDF.
 - [x] v0.282.0 (Tom, 2026-12-21: "continue on and complete as many of them as you can"): **the Dark Queen's Tower of
   Flame Level 0** - map 62 is Level 0 before the Abyss (script 62) and Level 4 after it (script 65), on the same
   squares: `play::map_source` gives the tables' block 162 in script 62 (Level 0's drawing, page 25, the rest of the

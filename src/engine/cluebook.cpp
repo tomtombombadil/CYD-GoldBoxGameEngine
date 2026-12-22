@@ -347,6 +347,8 @@ uint8_t game_block(games::Game game, uint8_t geo, uint8_t block)
     if (game == games::Game::ChampionsOfKrynn && geo == 3 && block >= 202 && block <= 219) return 96;
     // (the Dark Queen's Tower of Flame before the Abyss: map 62 with Level 0's drawing for Level 4's - play::map_source)
     if (game == games::Game::DarkQueenOfKrynn && geo == kGlb && block == 162) return 62;
+    // (Death Knights' Dulcimer: Cerberus's map with Dulcimer's drawing - play::map_source)
+    if (game == games::Game::DeathKnightsOfKrynn && geo == 3 && block == 181) return 80;
     return block;
 }
 
