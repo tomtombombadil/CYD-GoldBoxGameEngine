@@ -96,12 +96,7 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       N stopped (K fills inside card reads)" counts them). And the title music starts with the title's
       first screen on show (it began a good second before - the 4.0" S3, Tom). Tom: listen on a
       classic board (Death Knights, the Dark Queen); if a drop-out stays, at which screen.
-- [ ] Places table (`engine/places.cpp`, 2026-11-17): names from the
-      blocks' own words, the Gold Box Companion's map names (facts only)
-      and the guides; a few blocks have none yet (Treasures 22/25/29/49/50,
-      the games' debug / intro blocks) and the Dark Queen none (its saves
-      aren't shown). Tom: say if a name reads wrong.
-- [ ] **Buck Rogers games? (Tom, 2026-11-16: Countdown to Doomsday, Matrix
+- [ ] **Buck Rogers games? SET ASIDE (Tom, 2026-11-16: "disregard the Buck Rogers games for now" - don't raise it) (Tom, 2026-11-16: Countdown to Doomsday, Matrix
       Cubed - same engine, XXVc rules, no GOG / Steam, only 90s backups)**:
       Claude's assessment sent. The plan, if Tom goes ahead: after the Krynn
       games. First a file survey of his copies (zips in the Project, plus
@@ -110,22 +105,11 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       both games, and Countdown's space travel / ship combat. Library art:
       the scan makes the picture from the game's own title screen; no art of
       ours, no logos (Buck Rogers is a trademark). Tom to decide and upload.
-- [ ] Enhanced Map/Party Display Views (2026-11-01, Settings, on by default): 480x320 -
-      tap the map beside the game: Party (icons, HP bars, effects), then
-      in a fight Battle (the whole field: green party, red foes, grey
-      walls, blinking asleep / held / down, the screen's part outlined
-      blue); a fight starts on Battle. 320x240 / 5.0": the Map key in a
-      fight (also in the manual Move / Aim row, before Game) shows the
-      battlefield. Are 3 px squares on the 480x320 panel big enough (the
-      field is 50 x 25 in every game)? Effects words enough, or symbols?
 - [ ] Show Rolls (2026-10-31, Settings, on by default): in a fight the
       panel's last rows show "To Hit: 17+2=19" / "Needed: 14" /
       "Damage: 4+3=7", spells' saves and damage. Is the light grey
       readable on your screens? Is "Needed" (20 - AC, modifiers counted
       from THAC0 20) the form you want, or the THAC0 / AC themselves?
-- [ ] Send Logs goes to cyd.classic.games.logs@gmail.com (the Classic
-      Games address) - keep it, or name another (one line in
-      web/l/index.html).
 - [ ] Enhanced Map/Party Display buttons for the 5.0" strip's y 381-479 (Tom: to design);
       what the 5.0"'s Map key does with the strip on; taps on the strip
       (dropped for now). Tom: try the strip on the 5.0" (both Rotate 180
@@ -398,6 +382,10 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] 2026-12-21 (Tom: "Prune the stale entries"): taken off - the Places table's "say if a name reads wrong" (the
+      cluebooks' area names replaced its names on the Map / Party display), the 480x320 Map / Party Views' questions
+      (the battle map with hit points, v0.266.0, replaced that view) and Send Logs' address (kept: every platform sends to
+      cyd.classic.games.logs@gmail.com); Buck Rogers marked set aside, as in the PortMaster repo's list.
 - [x] v0.280.2 (a player's Send Logs via Tom, 2026-12-21, Champions on an RG351MP: "[ecl 16:8798] opcode 41 passed
   over"): **Champions never gave its scripts' experience awards** - op 0x41 (EXPERIENCE) decoded but had no handler in
   Champions' set, so all 34 of its uses (ECL1-3, 300 to 30,000 points) were
