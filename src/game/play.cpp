@@ -23483,6 +23483,7 @@ int pos_y()
 int dir() { return d ? d->gs.dir : 0; }
 namespace {
 int big_block();
+int citadel_block();
 }
 int map_source(char* file, size_t cap)
 {
@@ -23491,8 +23492,36 @@ int map_source(char* file, size_t cap)
     strlcpy(file, d->map_file, cap);
     // (the Mines: a block of the level's own for its drawing - the map is shared by eight levels)
     if (const int bb = big_block()) return bb;
+    // (the Flying Citadel's tower levels: two boxes of the map for seventeen levels - the level's own drawing)
+    if (const int cb = citadel_block()) return cb;
     return d->map_block;
 }
+
+// Champions' Flying Citadel (GEO3:96, script 96): the game plays the towers' levels in two 2 x 2 boxes of its map -
+// A at 9 - 10, 8 - 9 and B at 9 - 10, 10 - 11 - moving the party between them by the stairs (box A's stairs lead to
+// B, B's to A); the level in 0x4C05 (the cluebook's level number, the ground 1), the tower in 0x4C06 (0 the west, 1
+// the east, 2 the main tower). The cluebook draws each level apart and numbers it: the west tower's levels 2 - 6 are
+// 2 - 6, the east's 8 - 12, the main's 2 - 7 14 - 19. In a box: the block 200 + that number - a drawing of its own in
+// the cluebook tables (tools/cluebook/citadel.py), its own marker; elsewhere 0. Up from the ground the west's and
+// main's level 2 is in A, the east's in B, so a level's box is known: a party whose counters don't fit the box it
+// stands in (a game read there by another version, a script's jump) gets the plain map - never a wrong level
+namespace {
+int citadel_block()
+{
+    if (!d || !d->prof || d->prof->game != games::Game::ChampionsOfKrynn || d->map_block != 96 ||
+        strcasecmp(d->map_file, "GEO3.DAX") != 0)
+        return 0;
+    const int x = d->gs.x, y = d->gs.y;
+    if (x < 9 || x > 10 || y < 8 || y > 11) return 0;
+    const bool in_a = y <= 9;
+    const int level = vm->get(0x4C05), tower = vm->get(0x4C06);
+    const int top = tower == 2 ? 7 : 6;
+    if (tower < 0 || tower > 2 || level < 2 || level > top) return 0;
+    const bool even = level % 2 == 0;
+    if (in_a != (tower == 1 ? !even : even)) return 0;
+    return 200 + (tower == 0 ? 0 : tower == 1 ? 6 : 12) + level;
+}
+}   // namespace
 
 // ---- Secret of the Silver Blades' big areas (Tom, 2026-12-04: "start on the Crevasses and continue until you're
 // finished with the Secret maps")

@@ -340,6 +340,14 @@ void box_text(const pdf::TextLine* lines, int n, const float box[4], const char*
     out[w] = 0;
 }
 
+uint8_t game_block(games::Game game, uint8_t geo, uint8_t block)
+{
+    // (the Flying Citadel's tower levels: 200 + the book's number - the west tower's 2 - 6, the east's 8 - 12, the main
+    // tower's 14 - 19; tools/cluebook/citadel.py)
+    if (game == games::Game::ChampionsOfKrynn && geo == 3 && block >= 202 && block <= 219) return 96;
+    return block;
+}
+
 namespace {
 
 // The first row of the map whose row i is (a map in pieces: its rows in a row)
@@ -449,7 +457,7 @@ void draw_blanks(const Book& b, int k0, int k1, uint8_t* pic, int nw, int nh, in
     if (!any) return;
     geo::Map* gm = new (std::nothrow) geo::Map;
     if (!gm) return;
-    if (!out.map(b.maps[k0].geo, b.maps[k0].block, *gm)) {
+    if (!out.map(b.maps[k0].geo, game_block(b.game, b.maps[k0].geo, b.maps[k0].block), *gm)) {
         delete gm;
         return;
     }

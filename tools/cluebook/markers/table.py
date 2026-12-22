@@ -78,6 +78,16 @@ for b, g in BOOKS:
     for nm, e in OVR.get(b, {}).items():
         geo, block = (int(v) for v in nm[3:].split('_'))
         for x, y, n in e['add']: rows.add((geo, block, y, x, n))
+    # (a map of the tables' own drawn on another - the Flying Citadel's tower levels, tools/cluebook/citadel.py: "like"
+    # takes that map's numbers, less those in its "drop" rectangles [x0, y0, x1, y1])
+    for nm, e in OVR.get(b, {}).items():
+        if 'like' not in e: continue
+        geo, block = (int(v) for v in nm[3:].split('_'))
+        lg, lb = (int(v) for v in e['like'][3:].split('_'))
+        for g2, b2, y, x, n in list(rows):
+            if (g2, b2) != (lg, lb): continue
+            if any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in e.get('drop', [])): continue
+            rows.add((geo, block, y, x, n))
     out.append(f'const Marker kMarkers{g}[] = {{')
     line = '   '
     for geo, block, y, x, n in sorted(rows):

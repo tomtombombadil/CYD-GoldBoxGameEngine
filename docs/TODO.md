@@ -330,6 +330,13 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       few lines: pwarp_Champions_of_Krynn.json, a scratch file - a re-run of piecewarp.py needs the same). The rows
       put into cluebook_tables.cpp by hand from maketable.py's output (a whole re-run differs: Pools of Darkness's
       three added rows, the layouts' place). Next: the other packed maps.
+- [ ] **Manshoon's Tower's 17 - 20** (Pools, GEO1:48, script ECL1 block 48 - read 2026-12-21): its levels share the map's
+      squares as the Flying Citadel's do - the level in its word 0x00A1 ("YOU GO TO LEVEL n"), the stairs events 0x32 -
+      0x3A (A6 - 50 an index; their landings the tables 9406 / 9410: 5,13 2,14 5,2 8,8 5,3 13,0 13,6 15,5 15,11 6,0); the
+      Gelt (17) the events 0x18 - 0x1A (handler 8C1E - the ring's bottom row 9 cols 3 - 7 and its east side col 8 rows 3 -
+      8), the Lower Chamber (18) 0x1B / 0x1C (handler 8EFB: cols 4 - 6, rows 13 - 15; the necklace 5,14), "YOU ENTER THE
+      PALATIAL CHAMBER OF MANSHOON" (20) on arriving by event 50. To do as the Citadel: each level its own block from
+      0x00A1 (play::map_source), the book's level drawings in their places, the markers per level.
 - [ ] Exits (Tom 20:14: a shaded square, key word "Exit"): the squares whose step leaves for another map. Tried
       2026-11-27 (branch wip-exits: Vm::probe_exit - the arrival run (entry 1) and a step off the edge (entry 0, 0x7ED5),
       words passed, menus' first answer, PARTYSTRENGTH / the surprise rolls followed; NEWECL / LOAD FILES of another
@@ -382,6 +389,19 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.281.0 (Tom, 2026-12-21: "complete all those map functions" - "I thought we were done there!"): **Champions'
+  Flying Citadel tower levels, each its own map**. The game plays the seventeen levels in two 2 x 2 boxes of GEO3:96 (A
+  9 - 10, 8 - 9; B 9 - 10, 10 - 11) by script 96's counters - the level 0x4C05 (the book's own number), the tower 0x4C06
+  (0 west, 1 east, 2 main); box A's stairs lead to B and back (events 9 / 10 in A, 11 / 12 in B; the tables 9C13 /
+  9C2B), so the west's and main's even levels are in A, the east's odd ones. `play::map_source` gives block 200 + the
+  cluebook's number while the party is in a box (`citadel_block`: the west 2 - 6, the east 8 - 12, the main 14 - 19;
+  counters that don't fit the box - the plain map, never a wrong level); the tables have each level's rows
+  (tools/cluebook/citadel.py: GEO3:96's pieces with that level's own box drawing - its stairs, its number - and the
+  other box drawn from the game's map, `cluebook::game_block`), its markers (overrides.json's "like" / "drop" - table.py)
+  and its keys (sections 14 / 15, as GEO3:96). Checked: `behave events` EVPART=citadel (Champions) - every level of
+  the three towers climbed by real steps, its box, its counters and its block (19 checks); the dragon breath refusing
+  the west's and east's top stairs; past the main's 7th the Wind Captain's Chamber (11, 11) on the plain map;
+  makemaps' pictures looked at (each level's drawing in its box).
 - [x] 2026-12-21 (Tom: "Prune the stale entries"): taken off - the Places table's "say if a name reads wrong" (the
       cluebooks' area names replaced its names on the Map / Party display), the 480x320 Map / Party Views' questions
       (the battle map with hit points, v0.266.0, replaced that view) and Send Logs' address (kept: every platform sends to
@@ -2513,8 +2533,7 @@ later versions, the Project's notes and the other repos; the closed ones are at 
         rows 6 - 11 (16: 13,7 - its fight; 14: 13,9; 15: 11,9 / 15,9 - the ambush's fights). Column 11 and row 11
         were under the ground piece's blank paper - now the game's walls.
       **Not placed, say so**: Manshoon's 17 (Gelt's gaze - no event square; rows 10 - 11 somewhere) and the Top
-      Level's 18 - 20 (no 4-wide part of the game's map found for it); the Flying Citadel's tower levels (a marker
-      needs the level the party is on - an engine call, not a table row); (Secret's mines' markers done v0.275.5; the Ruins' done
+      Level's 18 - 20 (no 4-wide part of the game's map found for it); the Flying Citadel's tower levels (done v0.281.0); (Secret's mines' markers done v0.275.5; the Ruins' done
       v0.275.4); the Dark Queen (Tom's matrix). 5,454 rows.
       The sweep's events mode with BLOCK alone takes the monsters from the boot save's area (Champions' Duerghast
       showed "MON2CHA #16: no monster" - the tool's start, not the game: the files are by (area + 1) / 2).

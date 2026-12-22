@@ -1130,6 +1130,111 @@ static void b_xp()
     }
 }
 
+// ---- Champions' Flying Citadel tower levels (2026-12-21, Tom: "complete all those map functions"): each level the
+// party climbs to by real steps on the stairs - a stair's question answered Yes - is the level the script counts
+// (0x4C05, 0x4C06 the tower), the box it lands in is that level's (box A 9 - 10, 8 - 9 for the west's / main's even
+// levels and the east's odd ones, B 9 - 10, 10 - 11 the rest), and play::map_source names that level's own drawing
+// (200 + the cluebook's number: west 2 - 6, east 8 - 12, main 14 - 19); the top's stairs refused (the dragon breath)
+// or, in the main tower, the Wind Captain's Chamber (11, 11 - the map's own block again)
+static void b_citadel()
+{
+    using namespace play;
+    const int game = getenv("GAME") ? atoi(getenv("GAME")) : 0;
+    if (game != 5) return;
+    char w[200];
+    if (!boot()) {
+        expect("events", "citadel: a party", false);
+        return;
+    }
+    std::string dir = std::string(d->cache_dir) + "/_DEVT";
+    plat::mkdir(dir.c_str());
+    if (!dev_begin(dir.c_str())) {
+        expect("events", "citadel: Developer Mode on (the jump)", false);
+        return;
+    }
+    dev_options(true, false);
+    static DevMap dm[256];
+    const int nm = dev_maps(dm, 256);
+    int area = -1;
+    for (int i = 0; i < nm; ++i)
+        if (dm[i].script == 96 && dm[i].geo_file == 3) area = dm[i].area;
+    // (a step from (x, y) that way, the stair's question answered Yes - the sweep's pump answers menus at random)
+    auto settle = [&]() {
+        for (int it = 0; it < 40000; ++it) {
+            g_now += 20;
+            tick(g_now, C);
+            if (it % 50) continue;
+            if (screen != Screen::Game) break;
+            if (note_until && note_held) {
+                tap(2, 2, C);
+                continue;
+            }
+            if (!waiting) {
+                if (then == Then::Idle && !note_until) break;
+                continue;
+            }
+            if (vm->wait() == ecl::Wait::Menu) {
+                int yes = 0;
+                for (int k = 0; k < menu.count; ++k)
+                    if (menu.s[menu.start[k]] == 'Y') yes = k;
+                if (getenv("CITLOG")) printf("  citadel menu \"%s\" (%s): item %d\n", menu.s, menu.prompt, yes);
+                tap_item(yes);
+            } else if (vm->wait() == ecl::Wait::Print && page_prompt) {
+                if (getenv("CITLOG")) printf("  citadel text: %s\n", vm->text());
+                tap(10, 10, C);
+            } else if (vm->wait() == ecl::Wait::Key) tap(10, 10, C);
+        }
+    };
+    auto step = [&](int x, int y, int dir8) {
+        d->gs.x = static_cast<uint8_t>(x);
+        d->gs.y = static_cast<uint8_t>(y);
+        d->gs.dir = static_cast<uint8_t>(dir8);
+        after_move_redraw();
+        act(Act::Forward, C);
+        settle();
+    };
+    struct Tower { const char* name; int sx, sy, sdir, base, top; } towers[3] = {
+        {"west", 5, 15, 2, 0, 6}, {"east", 8, 15, 6, 6, 6}, {"main", 8, 9, 2, 12, 7}};
+    for (int t = 0; t < 3; ++t) {
+        const Tower& T = towers[t];
+        if (area < 0 || !dev_jump(area, 96, T.sx, T.sy, T.sdir)) {
+            snprintf(w, sizeof w, "citadel: the jump to the %s tower's ground stair", T.name);
+            expect("events", w, false, "area %d", area);
+            continue;
+        }
+        pump(20000);
+        step(T.sx, T.sy, T.sdir);
+        for (int level = 2; level <= T.top; ++level) {
+            const int lv = vm->get(0x4C05), tw = vm->get(0x4C06);
+            const bool even = level % 2 == 0;
+            const bool in_a = t == 1 ? !even : even;
+            char mf[16];
+            const int mb = map_source(mf, sizeof mf);
+            const int want = 200 + T.base + level;
+            const bool box_ok = d->gs.x >= 9 && d->gs.x <= 10 && (in_a ? d->gs.y >= 8 && d->gs.y <= 9 : d->gs.y >= 10 && d->gs.y <= 11);
+            snprintf(w, sizeof w, "citadel: the %s tower's level %d - in box %c, its own drawing (block %d)", T.name, level,
+                     in_a ? 'A' : 'B', want);
+            expect("events", w, lv == level && tw == t && box_ok && mb == want, "level %d tower %d at %d,%d map %s #%d", lv, tw,
+                   d->gs.x, d->gs.y, mf, mb);
+            // (up: box A's up stair - (10, 9) south for the west / main towers, (9, 9) west for the east; box B's - (10, 11)
+            // east for the west / main, (10, 10) north for the east)
+            if (in_a) step(t == 1 ? 9 : 10, 9, t == 1 ? 6 : 4);
+            else step(10, t == 1 ? 10 : 11, t == 1 ? 0 : 2);
+        }
+        const int lv = vm->get(0x4C05);
+        char mf[16];
+        const int mb = map_source(mf, sizeof mf);
+        if (t == 2) {
+            snprintf(w, sizeof w, "citadel: past the main tower's level 7 - the Wind Captain's Chamber (11, 11), the map's own block");
+            expect("events", w, d->gs.x == 11 && d->gs.y == 11 && mb == 96, "at %d,%d level %d map #%d", d->gs.x, d->gs.y, lv, mb);
+        } else {
+            snprintf(w, sizeof w, "citadel: the %s tower's top stair refused (the dragon breath) - still level 6", T.name);
+            expect("events", w, lv == 6 && mb == 200 + T.base + 6, "level %d at %d,%d map #%d", lv, d->gs.x, d->gs.y, mb);
+        }
+    }
+    dev_end();
+}
+
 static void b_surprise()
 {
     using namespace play;
@@ -1800,6 +1905,7 @@ static void behave_events()
         b_encounter();
     }
     if (want("xp")) b_xp();
+    if (want("citadel")) b_citadel();
     if (want("surprise")) b_surprise();
     if (want("steps")) b_steps();
     if (want("rest")) b_rest();

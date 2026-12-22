@@ -147,6 +147,11 @@ extern const int kMarkerBookCount;
 // That map's markers: how many, *first the first of them
 int markers(games::Game game, uint8_t geo, uint8_t block, const Marker** first);
 
+// The game's own map block a table's block stands for: a block of the tables' own (the Flying Citadel's tower levels,
+// GEO3 202 - 219, each its own drawing of GEO3:96 - play::map_source gives them) is the map it is drawn on; any other
+// block itself
+uint8_t game_block(games::Game game, uint8_t geo, uint8_t block);
+
 // The edition of that game's cluebook with that many pages whose first map page is that shape (aspect < 0: the
 // first with that many pages); nullptr: none known
 const Book* find(games::Game game, int pages, float aspect = -1);
