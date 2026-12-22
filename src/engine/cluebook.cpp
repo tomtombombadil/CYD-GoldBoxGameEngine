@@ -345,6 +345,8 @@ uint8_t game_block(games::Game game, uint8_t geo, uint8_t block)
     // (the Flying Citadel's tower levels: 200 + the book's number - the west tower's 2 - 6, the east's 8 - 12, the main
     // tower's 14 - 19; tools/cluebook/citadel.py)
     if (game == games::Game::ChampionsOfKrynn && geo == 3 && block >= 202 && block <= 219) return 96;
+    // (the Dark Queen's Tower of Flame before the Abyss: map 62 with Level 0's drawing for Level 4's - play::map_source)
+    if (game == games::Game::DarkQueenOfKrynn && geo == kGlb && block == 162) return 62;
     return block;
 }
 

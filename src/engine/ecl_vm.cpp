@@ -1290,7 +1290,10 @@ int Vm::probe(uint16_t address, bool walk)
         // (walk: a print passed over as read, a menu's first answer taken - "THERE IS A STAIRWAY HERE. DO YOU WISH
         // TO GO UP?" Yes; the screen's text and menu put back by probe_restore)
         const bool talk = walk && (op == 0x11 || op == 0x12 || op == 0x15 || op == 0x2B);
-        if (!talk && !probe_safe(op)) {
+        // (walk: CALL too - the step ahead / a redraw / a frame, done dry by the CALL's probe branch; not Gateway's
+        // CALL 0x80C, a question; the byte-map games' alone - the others' CALL draws)
+        const bool call = walk && op == 0x2D && set_.byte_map;
+        if (!talk && !call && !probe_safe(op)) {
             probe_stop_op_ = op;
 #ifdef CYD_TEST_HOOKS
             if (getenv("PORTALDEBUG")) { char b[48]; snprintf(b, sizeof b, "probe stop: op %02X at %04X", op, pc_ + kBase); fprintf(stderr, "%s\n", b); }
@@ -1704,6 +1707,16 @@ bool Vm::dk_step(Stop& r)
         // Treasures' inns: No puts the party back a square, CALL 1, and the
         // step script runs again on the square it is back on - DOSBox)
         const int w = o[0].code == 1 || o[0].code == 3 ? o[0].word() : value(o[0]);
+        if (probe_) {
+            // (a dry run - map_portal's: the step ahead taken, nothing drawn, no pause - the Flying Citadel's stairs
+            // step the party with CALL 2 before their level's move)
+            if (w == (set_.curse_bytes ? 0xC01E : 2)) {
+                s_.x = (s_.x + (s_.dir == 2 ? 1 : s_.dir == 6 ? -1 : 0)) & pos_mask();
+                s_.y = (s_.y + (s_.dir == 4 ? 1 : s_.dir == 0 ? -1 : 0)) & pos_mask();
+                s_.moved = true;
+            }
+            return true;
+        }
         if (set_.curse_bytes) {
             // (Death Knights' own CALL, GAME.OVR 0x2AB1: Curse-style
             // addresses - 0xC01E a step ahead (0x8519: x / y by the facing,

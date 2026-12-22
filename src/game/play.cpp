@@ -23494,6 +23494,12 @@ int map_source(char* file, size_t cap)
     if (const int bb = big_block()) return bb;
     // (the Flying Citadel's tower levels: two boxes of the map for seventeen levels - the level's own drawing)
     if (const int cb = citadel_block()) return cb;
+    // (the Dark Queen's Tower of Flame: Level 0 and Level 4 are the same squares of its map 62 - the cluebook draws
+    // them apart. Level 4 is the tower after the Abyss, its script 65; before it (script 62, or 7's landing) the
+    // squares are Level 0: the map with Level 0's drawing - the tables' map 162, cluebook::game_block)
+    if (d->prof && d->prof->game == games::Game::DarkQueenOfKrynn && d->map_block == 62 &&
+        strcasecmp(d->map_file, "GEO.GLB") == 0 && d->gs.script != 65)
+        return 162;
     return d->map_block;
 }
 
@@ -23716,6 +23722,9 @@ void portals_work_out(uint16_t at)
                 // (or turned round where it stands, the stairs refused - "YOU ARE FORCED BACK DOWN THE STAIRS")
                 if (!same_map || !moved || tx >= m.w || ty >= m.h) continue;
                 if (tx == x && ty == y && (face == dir || !(said & 4))) continue;
+                // (a step script that walks the party on itself - Krynn's CALL 2 - to the next square, saying nothing of
+                // stairs: an ordinary door)
+                if (tx == nx && ty == ny && !(said & 7)) continue;
                 d->portal[d->n_portals++] = Data::Portal{static_cast<uint8_t>(x), static_cast<uint8_t>(y),
                                                          static_cast<uint8_t>(dir), static_cast<uint8_t>(tx),
                                                          static_cast<uint8_t>(ty), said};

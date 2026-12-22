@@ -335,8 +335,8 @@ def overlay(pdf, geo, out):
 if __name__ == '__main__':
     a = sys.argv
     if a[1] == 'search':
-        ids = [int(i) for i in a[8].split(',')] if len(a) > 8 and a[8] else None
-        rng = tuple(map(float, a[9:12])) if len(a) > 11 else (13, 24, 0.5)
+        ids = [int(i) for i in a[9].split(',')] if len(a) > 9 and a[9] else None
+        rng = tuple(map(float, a[10:13])) if len(a) > 12 else (13, 24, 0.5)
         for r in search(a[2], a[3], int(a[4]), tuple(map(int, a[5:9])), ids, *rng, orient=bool(os.environ.get('ORIENT')))[:8]:
             print(r)
     elif a[1] == 'table':

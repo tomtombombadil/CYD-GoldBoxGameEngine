@@ -191,10 +191,7 @@ later versions, the Project's notes and the other repos; the closed ones are at 
 - [ ] The Dark Queen's left: Hulderfolk Wood (page 15; script 26 loads map 26, 22 x 22 - its walls drawn as trees,
       found by neither the lines nor the darkness; by the walkable shape a fit at c 15 that doesn't hold square for
       square - the book's maze may differ; the walkthrough's in-game points: start 7,5, the Mother of Trees 13,12,
-      Tasslehoff 1,6 - to register by in game); the Tower of Flame's Level 0 (page 25): map 62's [0, 16, 10, 22] matches
-      it 0.99 - but the same block matches Level 4's drawing on page 26 as well (the floors "line up"; script 65, the
-      tower after the Abyss, loads 62 and 63) - which floor the party is on needs the scripts, as the Mines' level
-      word; the Abyss (page 27): a schematic, not drawn to the map's scale (map 66: the Cage of Fools at 14 - 19, 1 - 5,
+      Tasslehoff 1,6 - to register by in game); (the Tower of Flame's Level 0: done, v0.282.0 - below); the Abyss (page 27): a schematic, not drawn to the map's scale (map 66: the Cage of Fools at 14 - 19, 1 - 5,
       the Antechamber on the long way at 27 - 31) - left to the drawn map; maps 2 (the start) and 24 (no script loads
       it) and 63 not in the book. Blackwater Glade's piece takes in the page's text under its map (its bounding rows).
 - [ ] The secret-door rule (play::map_secret: a passable side of a plain wall type, the step script asked) against
@@ -304,7 +301,7 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       passed, a menu's first answer - the Citadel's "THERE IS A STAIRWAY HERE. DO YOU WISH TO GO UP?") that sets the
       party's square; its words (up / down / stair) and NEWECL after it (an exit). Found: the Citadel 14 now (more as
       the story opens the towers), Teshwave 56 (29 of them to 0,0 - the engine's step goes there too; to check in
-      DOSBox). Next: (1) the Enhanced Map/Party Display's symbols for stairs / portals / exits (mock-up to Tom first); (2) these
+      DOSBox). (1) stairs: done, v0.282.0 (below) - portals that say no stairs a plain door, exits still open; (2) these
       maps' cluebook pictures from their pieces - each region between portals matched on its page (Teshwave's square
       ~17 px at 100 dpi, not 20; one region 0.91, the rest weak - the page's curve: per-region search with the warp);
       the Citadel's 17 tower levels are alike boxes - placed by the stairs' chain (level n's up -> n + 1), the Main
@@ -394,6 +391,19 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       18/91 strength and up, no Pick Locks; Knock - Pool: any magic-user) - rules::bash_door, door_choice.
 
 ## Done
+- [x] v0.282.0 (Tom, 2026-12-21: "continue on and complete as many of them as you can"): **the Dark Queen's Tower of
+  Flame Level 0** - map 62 is Level 0 before the Abyss (script 62) and Level 4 after it (script 65), on the same
+  squares: `play::map_source` gives the tables' block 162 in script 62 (Level 0's drawing, page 25, the rest of the
+  picture the game's map - `cluebook::game_block` 162 -> 62), 62 in 65; its key (section 13) and markers (overrides
+  "like" GEO255_62 without Level 4's rows). Checked: EVPART=queentower (Queen) - script 62 gives 162, 65 gives 62;
+  makemaps' picture looked at. **Stairs found where the step script walks the party itself**: a walk probe
+  (`Vm::probe(.., true)`) follows Krynn's CALL (the byte-map games' - CALL 2 the step ahead, dry: nothing drawn), so the
+  Flying Citadel's ground stairs (5,15 E, 8,15 W) and box B's up stair (10,11 E) are found (14 sides now, every one of
+  its stairs); a step that only walks to the next square and says nothing of stairs is no portal (an ordinary door).
+  Checked: EVPART=citadel with PORTALDEBUG's list; the port's drawn map (PM 0.78.0's rungs) shot at 1280 x 720 and
+  1920 x 1080. tools/cluebook/queen.py: its search's arguments read right. Not done: Champions' / Knights' / Queen's
+  every map listed before and after the probe change (PORTALS=1 in behave events lists them; most jumps from a
+  fresh party stopped at fights - only a few maps covered, those the same).
 - [x] v0.281.0 (Tom, 2026-12-21: "complete all those map functions" - "I thought we were done there!"): **Champions'
   Flying Citadel tower levels, each its own map**. The game plays the seventeen levels in two 2 x 2 boxes of GEO3:96 (A
   9 - 10, 8 - 9; B 9 - 10, 10 - 11) by script 96's counters - the level 0x4C05 (the book's own number), the tower 0x4C06

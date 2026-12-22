@@ -1203,6 +1203,11 @@ static void b_citadel()
             continue;
         }
         pump(20000);
+        if (getenv("PORTALDEBUG") && t == 0)
+            for (int yy = 0; yy < 16; ++yy) for (int xx = 0; xx < 16; ++xx) for (int dd = 0; dd < 8; dd += 2) {
+                int tx = 0, ty = 0, sd = 0;
+                if (map_portal(xx, yy, dd, &tx, &ty, &sd)) printf("  portal %d,%d dir %d -> %d,%d said %d\n", xx, yy, dd, tx, ty, sd);
+            }
         step(T.sx, T.sy, T.sdir);
         for (int level = 2; level <= T.top; ++level) {
             const int lv = vm->get(0x4C05), tw = vm->get(0x4C06);
@@ -1231,6 +1236,82 @@ static void b_citadel()
             snprintf(w, sizeof w, "citadel: the %s tower's top stair refused (the dragon breath) - still level 6", T.name);
             expect("events", w, lv == 6 && mb == 200 + T.base + 6, "level %d at %d,%d map #%d", lv, d->gs.x, d->gs.y, mb);
         }
+    }
+    dev_end();
+}
+
+// ---- every map's stairs / portals (PORTALS=1: listed, to set one engine against another)
+static void b_portals()
+{
+    using namespace play;
+    if (!boot()) return;
+    std::string dir = std::string(d->cache_dir) + "/_DEVP";
+    plat::mkdir(dir.c_str());
+    if (!dev_begin(dir.c_str())) return;
+    dev_options(true, false);
+    static DevMap dm[256];
+    static DevPortal pp[96];
+    const int nm = dev_maps(dm, 256);
+    for (int i = 0; i < nm; ++i) {
+        auto calm = [&]() {
+            for (int it = 0; it < 60000 && !cheats_ready_in(); ++it) {
+                g_now += 20;
+                tick(g_now, C);
+                if (it % 50) continue;
+                if (vm->wait() == ecl::Wait::Menu) tap_item(0);
+                else tap(10, 10, C);
+            }
+        };
+        if (i) dev_restore(dir.c_str(), C);
+        calm();
+        if (!dev_jump(dm[i].area, dm[i].script, 0, 0, 0)) {
+            printf("  map %d:%d (area %d script %d): no jump (screen %d)\n", dm[i].geo_file, dm[i].geo_block, dm[i].area,
+                   dm[i].script, (int)screen);
+            continue;
+        }
+        calm();
+        const int n = dev_portals(pp, 96);
+        printf("  map %d:%d (area %d script %d): %d\n", dm[i].geo_file, dm[i].geo_block, dm[i].area, dm[i].script, n);
+        for (int k = 0; k < n; ++k)
+            printf("    %d,%d dir %d -> %d,%d said %d\n", pp[k].x, pp[k].y, pp[k].dir, pp[k].tx, pp[k].ty, pp[k].said);
+    }
+    dev_end();
+}
+
+// ---- the Dark Queen's Tower of Flame (2026-12-21): its map 62 is Level 0 before the Abyss (script 62) and Level 4
+// after it (script 65) on the same squares - play::map_source gives the tables' map 162 (Level 0 drawn) in the first,
+// 62 in the second
+static void b_queentower()
+{
+    using namespace play;
+    const int game = getenv("GAME") ? atoi(getenv("GAME")) : 0;
+    if (game != 7) return;
+    if (!boot()) {
+        expect("events", "queen tower: a party", false);
+        return;
+    }
+    std::string dir = std::string(d->cache_dir) + "/_DEVT";
+    plat::mkdir(dir.c_str());
+    if (!dev_begin(dir.c_str())) {
+        expect("events", "queen tower: Developer Mode on", false);
+        return;
+    }
+    dev_options(true, false);
+    static DevMap dm[256];
+    const int nm = dev_maps(dm, 256);
+    for (int sc : {62, 65}) {
+        int area = -1;
+        for (int i = 0; i < nm; ++i)
+            if (dm[i].script == sc) area = dm[i].area;
+        const bool j = area >= 0 && dev_jump(area, sc, 3, 18, 0);
+        pump(20000);
+        char mf[16];
+        const int mb = map_source(mf, sizeof mf);
+        char w[160];
+        snprintf(w, sizeof w, "queen tower: script %d on map 62 - the cluebook's map %d (%s)", sc, sc == 62 ? 162 : 62,
+                 sc == 62 ? "Level 0 drawn" : "Level 4");
+        expect("events", w, j && d->map_block == 62 && mb == (sc == 62 ? 162 : 62), "jump %d (area %d) map %s %d -> %d", (int)j,
+               area, mf, d->map_block, mb);
     }
     dev_end();
 }
@@ -1906,6 +1987,8 @@ static void behave_events()
     }
     if (want("xp")) b_xp();
     if (want("citadel")) b_citadel();
+    if (want("queentower")) b_queentower();
+    if (getenv("PORTALS")) b_portals();
     if (want("surprise")) b_surprise();
     if (want("steps")) b_steps();
     if (want("rest")) b_rest();

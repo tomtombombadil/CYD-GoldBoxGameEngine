@@ -148,8 +148,8 @@ extern const int kMarkerBookCount;
 int markers(games::Game game, uint8_t geo, uint8_t block, const Marker** first);
 
 // The game's own map block a table's block stands for: a block of the tables' own (the Flying Citadel's tower levels,
-// GEO3 202 - 219, each its own drawing of GEO3:96 - play::map_source gives them) is the map it is drawn on; any other
-// block itself
+// GEO3 202 - 219, each its own drawing of GEO3:96; the Dark Queen's map 162 - its Tower of Flame's map 62 before the
+// Abyss, Level 0 drawn - play::map_source gives them) is the map it is drawn on; any other block itself
 uint8_t game_block(games::Game game, uint8_t geo, uint8_t block);
 
 // The edition of that game's cluebook with that many pages whose first map page is that shape (aspect < 0: the

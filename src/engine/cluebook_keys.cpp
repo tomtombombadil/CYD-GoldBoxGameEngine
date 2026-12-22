@@ -894,6 +894,7 @@ const KeyMap kKeyMaps2[] = {
     {kGlb, 50, 11, {0, 0, 0, 0}},
     {kGlb, 58, 12, {0, 0, 0, 0}},
     {kGlb, 62, 13, {0, 0, 0, 0}},
+    {kGlb, 162, 13, {0, 0, 0, 0}},   // (the Tower of Flame before the Abyss - Level 0 drawn: play::map_source)
 };
 const Key kKeys2[] = {
     {0, 4, "1", {1624, 2055, 2745, 2177}},
@@ -3712,7 +3713,7 @@ const Key kKeys8[] = {
 const KeyBook kKeyBooks[] = {
     {games::Game::ChampionsOfKrynn, 32, kKeyMaps0, 172, kKeys0, 410},
     {games::Game::CurseOfTheAzureBonds, 27, kKeyMaps1, 35, kKeys1, 249},
-    {games::Game::DarkQueenOfKrynn, 32, kKeyMaps2, 15, kKeys2, 413},
+    {games::Game::DarkQueenOfKrynn, 32, kKeyMaps2, 16, kKeys2, 413},
     {games::Game::DeathKnightsOfKrynn, 24, kKeyMaps3, 16, kKeys3, 257},
     {games::Game::GatewayToTheSavageFrontier, 33, kKeyMaps4, 20, kKeys4, 402},
     {games::Game::PoolOfRadiance, 34, kKeyMaps5, 28, kKeys5, 219},
