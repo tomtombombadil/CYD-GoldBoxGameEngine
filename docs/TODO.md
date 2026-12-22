@@ -330,13 +330,18 @@ later versions, the Project's notes and the other repos; the closed ones are at 
       few lines: pwarp_Champions_of_Krynn.json, a scratch file - a re-run of piecewarp.py needs the same). The rows
       put into cluebook_tables.cpp by hand from maketable.py's output (a whole re-run differs: Pools of Darkness's
       three added rows, the layouts' place). Next: the other packed maps.
-- [ ] **Manshoon's Tower's 17 - 20** (Pools, GEO1:48, script ECL1 block 48 - read 2026-12-21): its levels share the map's
+- [x] v0.281.1 **Manshoon's Tower's 17 - 20** placed by the script's own squares (Pools, GEO1:48, script ECL1 block 48 -
+      read 2026-12-21): 17 the Gelt's gaze at 5,9 (its events 0x18 - 0x1A, handler 8C1E - the ring's bottom centre, where
+      the book prints it on the Third Level; the events also run up the ring's east side, col 8, which the book leaves
+      unnumbered), 18 the Lower Chamber's diagram and necklace 5,14 (0x1B / 0x1C, handler 8EFB), 19 the passage 5,13
+      (event 0x33 - its stair to 2,14), 20 the Palatial Chamber 2,14 (event 50: "YOU ENTER THE PALATIAL CHAMBER OF
+      MANSHOON"). The pictures there are still the Ground Level's (the book draws the Top Level apart): its levels share the map's
       squares as the Flying Citadel's do - the level in its word 0x00A1 ("YOU GO TO LEVEL n"), the stairs events 0x32 -
       0x3A (A6 - 50 an index; their landings the tables 9406 / 9410: 5,13 2,14 5,2 8,8 5,3 13,0 13,6 15,5 15,11 6,0); the
       Gelt (17) the events 0x18 - 0x1A (handler 8C1E - the ring's bottom row 9 cols 3 - 7 and its east side col 8 rows 3 -
       8), the Lower Chamber (18) 0x1B / 0x1C (handler 8EFB: cols 4 - 6, rows 13 - 15; the necklace 5,14), "YOU ENTER THE
-      PALATIAL CHAMBER OF MANSHOON" (20) on arriving by event 50. To do as the Citadel: each level its own block from
-      0x00A1 (play::map_source), the book's level drawings in their places, the markers per level.
+      PALATIAL CHAMBER OF MANSHOON" (20) on arriving by event 50. Open: as the Citadel - each level its own block from
+      0x00A1 (play::map_source) with the book's level drawings in their places.
 - [ ] Exits (Tom 20:14: a shaded square, key word "Exit"): the squares whose step leaves for another map. Tried
       2026-11-27 (branch wip-exits: Vm::probe_exit - the arrival run (entry 1) and a step off the edge (entry 0, 0x7ED5),
       words passed, menus' first answer, PARTYSTRENGTH / the surprise rolls followed; NEWECL / LOAD FILES of another
